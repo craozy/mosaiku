@@ -1,0 +1,21 @@
+{
+ "donde": "commons.wikimedia.org",
+ "obras": {
+  "hunters-in-the-snow": {"es": "Cazadores en la nieve", "en": "Hunters in the Snow", "autor": "Pieter Bruegel", "fecha": "1565", "commons": "Pieter Bruegel the Elder - Hunters in the Snow (Winter) - Google Art Project.jpg"},
+  "view-of-delft": {"es": "Vista de Delft", "en": "View of Delft", "autor": "Johannes Vermeer", "fecha": "c. 1661", "commons": "Vermeer-view-of-delft.jpg"},
+  "monk-by-the-sea": {"es": "Monje a la orilla del mar", "en": "The Monk by the Sea", "autor": "Caspar David Friedrich", "fecha": "1810", "commons": "Caspar David Friedrich - Der Mönch am Meer - Google Art Project.jpg"},
+  "sea-of-fog": {"es": "El caminante sobre el mar de nubes", "en": "Wanderer above the Sea of Fog", "autor": "Caspar David Friedrich", "fecha": "c. 1818", "commons": "Caspar David Friedrich - Wanderer above the sea of fog.jpg"},
+  "moonrise-by-the-sea": {"es": "Salida de la luna sobre el mar", "en": "Moonrise by the Sea", "autor": "Caspar David Friedrich", "fecha": "1822", "commons": "Caspar David Friedrich - Mondaufgang am Meer - Google Art Project.jpg"},
+  "great-wave": {"es": "La gran ola de Kanagawa", "en": "The Great Wave off Kanagawa", "autor": "Katsushika Hokusai", "fecha": "c. 1831", "commons": "Tsunami by hokusai 19th century.jpg"},
+  "red-fuji": {"es": "Viento del sur, cielo claro", "en": "Fine Wind, Clear Morning", "autor": "Katsushika Hokusai", "fecha": "c. 1831", "commons": "Red Fuji southern wind clear morning.jpg"},
+  "ninth-wave": {"es": "La novena ola", "en": "The Ninth Wave", "autor": "Iván Aivazovski", "fecha": "1850", "commons": "Aivazovsky, Ivan - The Ninth Wave.jpg"},
+  "sierra-nevada": {"es": "Entre la Sierra Nevada, California", "en": "Among the Sierra Nevada, California", "autor": "Albert Bierstadt", "fecha": "1868", "commons": "Albert Bierstadt - Among the Sierra Nevada, California - Google Art Project.jpg"},
+  "yellowstone": {"es": "El Gran Cañón del Yellowstone", "en": "The Grand Canyon of the Yellowstone", "autor": "Thomas Moran", "fecha": "1901", "commons": "Thomas Moran - Grand Canyon of the Yellowstone - Smithsonian.jpg"},
+  "impression-sunrise": {"es": "Impresión, sol naciente", "en": "Impression, Sunrise", "autor": "Claude Monet", "fecha": "1872", "commons": "Monet - Impression, Sunrise.jpg"},
+  "grande-jatte": {"es": "Tarde de domingo en la isla de la Grande Jatte", "en": "A Sunday on La Grande Jatte", "autor": "Georges Seurat", "fecha": "1884", "commons": "Georges Seurat - A Sunday on La Grande Jatte -- 1884 - Google Art Project.jpg"},
+  "starry-night": {"es": "La noche estrellada", "en": "The Starry Night", "autor": "Vincent van Gogh", "fecha": "1889", "commons": "Van Gogh - Starry Night - Google Art Project.jpg"},
+  "wheat-field": {"es": "Campo de trigo con cipreses", "en": "Wheat Field with Cypresses", "autor": "Vincent van Gogh", "fecha": "1889", "commons": "Vincent van Gogh - Wheat Field with Cypresses - Google Art Project.jpg"},
+  "pine-forest": {"es": "Mañana en un pinar", "en": "Morning in a Pine Forest", "autor": "Iván Shishkin y Konstantín Savitski", "fecha": "1889", "commons": "Shishkin, Ivan - Morning in a Pine Forest.jpg"},
+  "cosmic-cliffs": {"es": "Los acantilados cósmicos de Carina", "en": "Cosmic Cliffs in the Carina Nebula", "autor": "NASA, ESA, CSA, STScI (James Webb)", "fecha": "2022", "commons": "NASA’s Webb Reveals Cosmic Cliffs, Glittering Landscape of Star Birth.jpg"}
+ }
+}

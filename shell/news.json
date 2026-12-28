@@ -1,0 +1,108 @@
+{
+ "1.0.0": {
+  "es": [
+   {
+    "i": "wallpaper",
+    "t": "Colores que salen de tu fondo",
+    "d": "Elige una imagen y la interfaz y tus apps se tiñen a juego"
+   },
+   {
+    "i": "toolbar",
+    "t": "Una barra con cuatro formas",
+    "d": "Y cuatro diseños para cada módulo, que se ordenan arrastrando"
+   },
+   {
+    "i": "height",
+    "t": "La barra, a tu medida",
+    "d": "Ajustes → Barra → Posición y forma: del 70 al 130 %"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Tres paisajes hechos de piezas",
+    "d": "Y dieciséis cuadros y fotos de dominio público"
+   },
+   {
+    "i": "apps",
+    "t": "Tus apps, listas desde el principio",
+    "d": "Strata, Zen, Neovim, kitty y zsh, con los colores de tu fondo"
+   },
+   {
+    "i": "keyboard_command_key",
+    "t": "Atajos cortos",
+    "d": "Super+Espacio apps, Super+Intro terminal, Super+Esc apagado. Super+K los enseña todos"
+   },
+   {
+    "i": "widgets",
+    "t": "22 widgets para el escritorio",
+    "d": "Clic derecho en el fondo y «Editar widgets»"
+   },
+   {
+    "i": "noise_control_on",
+    "t": "Micrófono sin ruido",
+    "d": "Actívalo desde las herramientas del panel"
+   },
+   {
+    "i": "blur_on",
+    "t": "Efectos de cámara",
+    "d": "Desenfoca tu fondo o cámbialo en las llamadas"
+   },
+   {
+    "i": "history",
+    "t": "Volver atrás, cuando quieras",
+    "d": "«mosaiku restore» deja tu equipo como estaba"
+   }
+  ],
+  "en": [
+   {
+    "i": "wallpaper",
+    "t": "Colors from your wallpaper",
+    "d": "Pick a picture and the shell and your apps are tinted to match"
+   },
+   {
+    "i": "toolbar",
+    "t": "One bar, four shapes",
+    "d": "And four designs for every module, sorted by dragging"
+   },
+   {
+    "i": "height",
+    "t": "A bar your size",
+    "d": "Settings → Bar → Position and shape: from 70 to 130%"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Three landscapes made of tiles",
+    "d": "And sixteen public-domain paintings and photos"
+   },
+   {
+    "i": "apps",
+    "t": "Your apps, ready from the start",
+    "d": "Strata, Zen, Neovim, kitty and zsh, in the colors of your wallpaper"
+   },
+   {
+    "i": "keyboard_command_key",
+    "t": "Short shortcuts",
+    "d": "Super+Space apps, Super+Enter terminal, Super+Esc power. Super+K shows them all"
+   },
+   {
+    "i": "widgets",
+    "t": "22 desktop widgets",
+    "d": "Right-click the wallpaper and choose “Edit widgets”"
+   },
+   {
+    "i": "noise_control_on",
+    "t": "Noise-free microphone",
+    "d": "Turn it on from the tools in the panel"
+   },
+   {
+    "i": "blur_on",
+    "t": "Camera effects",
+    "d": "Blur or replace your background in calls"
+   },
+   {
+    "i": "history",
+    "t": "Go back whenever you like",
+    "d": "“mosaiku restore” leaves your computer as it was"
+   }
+  ]
+ }
+}

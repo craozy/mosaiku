@@ -1,0 +1,229 @@
+import QtQuick
+import Quickshell.Io
+import qs.core
+import qs.ui
+import qs.services
+import qs.desk
+
+// elegir el fondo y los colores. Nada cambia hasta «Aplicar»; las muestras son los colores que saldrían de verdad
+Layer {
+    name: "wall"
+    color: Col.mid
+    pad: 20
+    content: Component {
+        FocusScope {
+            id: b
+            readonly property real room: (Window.window?.height ?? 900) - 24 - 40
+            readonly property bool low: room < 600
+            implicitWidth: Math.min(880, (Window.window?.width ?? 1280) - 80)
+            implicitHeight: col.implicitHeight
+            focus: true
+
+            property string group: "all"
+            readonly property var favs: Cfg.d.wall_fav
+            readonly property var list: Walls.list.filter(v => group === "all" || group === "fav" && favs.includes(v.path) || v.kind === group)
+            property string path: Cfg.d.wall
+            readonly property int at: list.findIndex(v => v.path === path)
+            readonly property var now: Walls.list.find(v => v.path === path) ?? null
+            property string scheme: Cfg.d.scheme
+            property string palette: Cfg.d.palette
+            property string tone: Cfg.d.tone
+            property bool light: Cfg.d.light
+            property string sent: ""            // el último aplicado (Cfg.d.wall guarda la ruta sin enlaces)
+            readonly property bool dirty: path !== Cfg.d.wall && path !== sent || scheme !== Cfg.d.scheme || palette !== Cfg.d.palette || tone !== Cfg.d.tone || light !== Cfg.d.light
+            property bool adding: false
+            Connections { target: Walls; function onFailedChanged() { if (Walls.failed) b.sent = ""; } }
+            Component.onCompleted: { Walls.failed = ""; Walls.scan(); car.forceActiveFocus(); }
+            onListChanged: if (list.length && !list.some(v => v.path === path)) path = list[0].path
+            onAtChanged: car.aim()
+
+            function go(d) { if (list.length) path = list[Math.max(0, Math.min(list.length - 1, at + d))].path; }
+            function fav() { if (path) Cfg.set("wall_fav", favs.includes(path) ? favs.filter(p => p !== path) : [...favs, path]); }
+            // la ola del mosaico sale de donde se pulsó
+            function apply(from) {
+                if (!dirty || !path || Walls.busy) return;
+                const p = from.mapToItem(null, from.width / 2, from.height / 2), s = Window.window?.screen;
+                Ui.at = Qt.point((s?.x ?? 0) + p.x, (s?.y ?? 0) + p.y + (Cfg.d.bar.pos === "bottom" ? 0 : Ui.barZone));
+                sent = path;
+                Walls.apply(path, { light: light, scheme: scheme, palette: palette, tone: tone });
+            }
+
+            // ---- los colores que saldrían
+            property var pal: null
+            property var known: ({})
+            readonly property string ask: path ? [path, "palette=" + palette, "scheme=" + scheme, "light=" + light].join("\n") : ""
+            onAskChanged: { if (known[ask]) pal = known[ask]; else soon.restart(); }
+            Timer { id: soon; interval: 160; onTriggered: if (!seer.running && b.ask) { seer.key = b.ask; seer.exec([Env.bin, "preview", ...b.ask.split("\n")]); } }
+            Process {
+                id: seer
+                property string key
+                stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); if (j.primary) { b.known = Object.assign({}, b.known, { [seer.key]: j }); if (seer.key === b.ask) b.pal = j; } } catch (e) {} } }
+                onExited: if (key !== b.ask) soon.restart()
+            }
+
+            Column {
+                id: col
+                width: parent.width
+                spacing: b.low ? 10 : 14
+                Item {
+                    width: parent.width; height: 40
+                    Tx { text: Tr.t("Fondo"); size: 26; w: 700; height: 40 }
+                    Row {
+                        anchors.right: parent.right
+                        spacing: 6
+                        Seg { h: 34; anchors.verticalCenter: parent.verticalCenter; value: b.group; onPick: v => b.group = v; options: [{ v: "all", t: Tr.t("Todos") }, { v: "mine", t: Tr.t("Míos") }, { v: "mosaiku", t: "Mosaiku" }, { v: "classic", t: Tr.t("Clásicos") }, { v: "fav", i: "favorite", tip: Tr.t("Favoritos") }] }
+                        IcBtn { icon: "create_new_folder"; tip: Tr.t("Añadir una carpeta"); on: b.adding; onClicked: { b.adding = !b.adding; if (b.adding) dir.grab(); } }
+                        IcBtn { icon: "close"; tip: Tr.t("Cerrar"); onClicked: Ui.close() }
+                    }
+                }
+                Field {
+                    id: dir
+                    visible: b.adding
+                    width: parent.width
+                    icon: "folder"
+                    hint: Tr.t("Carpeta con tus fondos, por ejemplo ~/Fondos")
+                    onAccepted: {
+                        const p = text.trim().replace(/^~(?=\/|$)/, Env.home).replace(/\/+$/, "");
+                        if (!p.startsWith("/")) return;
+                        if (!(Cfg.d.wall_dirs ?? []).includes(p)) Cfg.set("wall_dirs", [...(Cfg.d.wall_dirs ?? []), p]);
+                        text = "";
+                        b.adding = false;
+                        b.group = "mine";
+                        Walls.scan();
+                        car.forceActiveFocus();
+                    }
+                }
+                Flickable {
+                    id: car
+                    width: parent.width
+                    height: Math.max(110, Math.min(190, b.room - 450 + (b.low ? 66 : 0) - (b.adding ? 66 : 0)))
+                    readonly property int count: b.list.length
+                    // con pocos, llenan el ancho; con muchos, se desliza
+                    readonly property real room: width - 8 * (count - 1)
+                    readonly property real big: count > 1 ? Math.min(400, Math.max(96, room / (count + 2.2)) * 3.2) : width
+                    readonly property real small: count > 1 ? Math.max(96, (room - big) / (count - 1)) : width
+                    contentWidth: Math.max(1, count * (small + 8) - 8 + big - small)
+                    contentHeight: height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    activeFocusOnTab: true
+                    Keys.onLeftPressed: b.go(-1)
+                    Keys.onRightPressed: b.go(1)
+                    Keys.onReturnPressed: b.apply(car)
+                    Keys.onSpacePressed: b.fav()
+                    function aim() {
+                        if (b.at < 0) return;
+                        slide.to = Math.max(0, Math.min(contentWidth - width, b.at * (small + 8) + big / 2 - width / 2));
+                        slide.restart();
+                    }
+                    onContentWidthChanged: aim()
+                    onWidthChanged: aim()
+                    NumberAnimation { id: slide; target: car; property: "contentX"; duration: Mo.off ? 0 : 380; easing.type: Easing.OutCubic }
+                    WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => b.go(e.angleDelta.y + e.angleDelta.x > 0 ? -1 : 1) }
+                    Repeater {
+                        model: b.list
+                        Item {
+                            id: spot
+                            required property var modelData
+                            required property int index
+                            readonly property bool on: b.path === modelData.path
+                            x: index * (car.small + 8) + (index > b.at && b.at >= 0 ? car.big - car.small : 0)
+                            width: on ? car.big : car.small
+                            height: car.height
+                            property bool ready: false
+                            Component.onCompleted: ready = true
+                            Behavior on x { enabled: spot.ready; AMed {} }
+                            Behavior on width { enabled: spot.ready; AMed {} }
+                            // solo se leen las imágenes cercanas a lo que se ve
+                            Loader {
+                                anchors.fill: parent
+                                active: spot.x + spot.width > car.contentX - 500 && spot.x < car.contentX + car.width + 500
+                                sourceComponent: Component {
+                                    WallCard {
+                                        id: card
+                                        path: spot.modelData.path
+                                        name: spot.modelData.name
+                                        on: spot.on
+                                        fav: b.favs.includes(path)
+                                        duo: on && b.tone === "duo" && b.pal ? b.pal.primary : null
+                                        wait: on && Walls.busy
+                                        onPicked: { car.forceActiveFocus(); b.path = path; }
+                                        onChosen: b.apply(card)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Column {
+                        x: (car.width - width) / 2; y: (car.height - height) / 2
+                        visible: Walls.ready && !b.list.length
+                        spacing: 10
+                        Ic { anchors.horizontalCenter: parent.horizontalCenter; name: b.group === "fav" ? "favorite" : "wallpaper"; size: 40; color: Col.p }
+                        Tx { text: b.group === "fav" ? Tr.t("Marca un fondo con el corazón y sale aquí") : b.group === "classic" ? Tr.t("Los clásicos se descargan de Wikimedia Commons") : Tr.t("No hay fondos en tu carpeta de imágenes"); color: Col.soft }
+                        Btn { visible: b.group === "classic"; anchors.horizontalCenter: parent.horizontalCenter; icon: "download"; text: Walls.fetching ? Tr.t("Descargando…") : Tr.t("Descargar"); enabled: !Walls.fetching; onClicked: Walls.fetch() }
+                    }
+                }
+                Item {
+                    width: parent.width; height: 48
+                    IcBtn { id: heart; enabled: !!b.now; anchors.verticalCenter: parent.verticalCenter; icon: "favorite"; tip: Tr.t("Favorito"); on: b.favs.includes(b.path); onClicked: b.fav() }
+                    Column {
+                        anchors { left: heart.right; leftMargin: 10; right: sws.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                        Tx { width: parent.width; text: b.now?.name ?? ""; size: 20; w: 700 }
+                        Tx { width: parent.width; text: b.now?.sub ?? ""; color: Col.soft }
+                    }
+                    Row {
+                        id: sws
+                        anchors { right: parent.right; verticalCenter: parent.verticalCenter }
+                        spacing: 4
+                        Repeater {
+                            model: ["primary", "primary_container", "secondary", "secondary_container", "tertiary", "tertiary_container"]
+                            Rectangle {
+                                required property string modelData
+                                required property int index
+                                width: 43; height: 36
+                                topLeftRadius: index ? 8 : 18; bottomLeftRadius: topLeftRadius
+                                topRightRadius: index === 5 ? 18 : 8; bottomRightRadius: topRightRadius
+                                color: b.pal ? b.pal[modelData] : Col.top
+                                Behavior on color { ColorAnimation { duration: Mo.off ? 0 : 300 } }
+                            }
+                        }
+                    }
+                }
+                Flow {
+                    width: parent.width
+                    spacing: 8
+                    Seg { value: b.scheme; onPick: v => b.scheme = v; options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }] }
+                    Seg { value: b.light; onPick: v => b.light = v; options: [{ v: false, t: Tr.t("Oscuro"), i: "dark_mode" }, { v: true, t: Tr.t("Claro"), i: "light_mode" }] }
+                    Seg { value: b.tone; onPick: v => b.tone = v; options: [{ v: "duo", t: Tr.t("Dos tonos") }, { v: "original", t: Tr.t("Original") }] }
+                }
+                Head { visible: !b.low; text: Tr.t("Paleta") }
+                Flow {
+                    width: parent.width
+                    spacing: 6
+                    Repeater {
+                        model: [["auto", Tr.t("Automática"), ""], ["violet", Tr.t("Violeta"), "#7f56d9"], ["wine", Tr.t("Vino"), "#a83e5c"], ["denim", Tr.t("Vaquero"), "#3f6bc4"], ["slate", Tr.t("Pizarra"), "#566f8c"], ["moss", Tr.t("Musgo"), "#5f8a3c"], ["sand", Tr.t("Arena"), "#b89650"], ["mint", Tr.t("Menta"), "#2fae82"], ["peach", Tr.t("Melocotón"), "#e08a56"], ["sky", Tr.t("Cielo"), "#2f9fd0"], ["plum", Tr.t("Ciruela"), "#a64fb5"], ["lemon", Tr.t("Limón"), "#bfa92a"], ["ocean", Tr.t("Océano"), "#1f8a96"], ["rust", Tr.t("Óxido"), "#b2542a"], ["ash", Tr.t("Ceniza"), "#8a8d94"], ["forest", Tr.t("Bosque"), "#2f8f55"], ["dusk", Tr.t("Crepúsculo"), "#6a63c4"], ["amber", Tr.t("Ámbar"), "#d6962a"], ["coral", Tr.t("Coral"), "#e0614f"], ["teal", Tr.t("Turquesa"), "#24a69a"], ...(/^#/.test(Cfg.d.palette) ? [[Cfg.d.palette, Tr.t("Tuya"), Cfg.d.palette]] : [])]
+                        Chip {
+                            required property var modelData
+                            readonly property var auto_: b.known[[b.path, "palette=auto", "scheme=" + b.scheme, "light=" + b.light].join("\n")]
+                            text: modelData[1]
+                            dot: modelData[2] || (auto_?.primary ?? Col.p)
+                            on: b.palette === modelData[0]
+                            onClicked: b.palette = modelData[0]
+                        }
+                    }
+                }
+                Item {
+                    width: parent.width; height: 48
+                    Tx { anchors { left: parent.left; right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: Walls.failed; color: Col.e; w: 500 }
+                    Row {
+                        id: acts
+                        anchors.right: parent.right
+                        spacing: 8
+                        Btn { height: 48; kind: "text"; text: Tr.t("Cerrar"); onClicked: Ui.close() }
+                        Btn { id: ok; height: 48; pad: 26; kind: "filled"; text: Walls.busy ? Tr.t("Aplicando…") : b.dirty ? Tr.t("Aplicar") : Tr.t("Puesto"); enabled: b.dirty && !Walls.busy; onClicked: b.apply(ok) }
+                    }
+                }
+            }
+        }
+    }
+}

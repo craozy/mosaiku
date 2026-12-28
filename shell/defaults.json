@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "lang": "auto",
+  "light": false,
+  "scheme": "expressive",
+  "palette": "auto",
+  "tone": "duo",
+  "motion": "full",
+  "round": 24,
+  "gap": 12,
+  "font": "Google Sans Flex",
+  "icon_fill": true,
+  "wall": "",
+  "wall_fx": "mosaic",
+  "wall_fav": [],
+  "apps_theme": true,
+  "apps_off": [],
+  "bar": {
+    "shape": "groups", "size": 100, "pos": "top", "screens": "all", "seconds": false, "hover": true, "notch_notifs": true,
+    "layout": {
+      "l": [["launcher"], ["workspaces"], ["media"]],
+      "c": [["date", "clock"]],
+      "r": [["privacy", "updates"], ["tray", "battery", "notifs"], ["quick"]],
+      "off": [["cpu", "ram", "temp", "disk", "uptime", "lock", "mood"]]
+    },
+    "mods": {"media": 2}
+  },
+  "dock": {"on": true, "pos": "bottom", "screens": "all", "size": 56, "magnify": true, "previews": true, "badges": true, "hide": "never", "apps": []},
+  "launcher": {"pos": "cc", "icons": "tint", "recent": true},
+  "notifs": {"pos": "tr", "dnd": false, "game_wait": true, "timeout": 6},
+  "lock": {"after": 15, "off": 20, "media": true},
+  "desk": {"on": true, "snap": true, "widgets": [
+    {"k": "blobclock", "x": 40, "y": 92, "ax": 0, "ay": 0},
+    {"k": "clock", "x": 252, "y": 96, "ax": 0, "ay": 0},
+    {"k": "calendar", "x": 28, "y": 312, "ax": 0, "ay": 0},
+    {"k": "stats", "x": 28, "y": 612, "ax": 0, "ay": 0},
+    {"k": "weather", "x": 28, "y": 92, "ax": 1, "ay": 0},
+    {"k": "media", "x": 28, "y": 322, "ax": 1, "ay": 0}
+  ]},
+  "monitors": {},
+  "input": {},
+  "keys": {},
+  "apps": {"terminal": "", "files": "", "browser": "", "editor": ""},
+  "game_auto": true,
+  "night": {"on": false, "temp": 4000}, "bright_link": true,
+  "noise": {"on": false, "vad": 50},
+  "camera": {"on": false, "effect": "blur", "image": ""},
+  "weather": {"city": ""},
+  "guide_done": false,
+  "news_seen": ""
+}

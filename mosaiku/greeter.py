@@ -1,0 +1,118 @@
+"""La pantalla de acceso: greetd con la interfaz de Mosaiku.
+
+Regla de oro: nunca dejar a nadie fuera. greetd arranca un guion que, si la interfaz falla o se cierra enseguida,
+lanza la pantalla de acceso que había antes, y si no había ninguna, la de texto.
+"""
+import os
+import re
+import shlex
+import shutil
+import tomllib
+
+from .paths import REPO
+from .theme import GREETER
+
+SHARE = "/usr/local/share/mosaiku-greeter"
+SESSION = "/usr/local/bin/mosaiku-greeter-session"
+CONF = "/etc/greetd/config.toml"
+
+SCRIPT = """#!/bin/sh
+# Mosaiku: pantalla de acceso. Si no llega a funcionar, arranca la que había antes.
+state={greeter}/run
+fallback() {{
+{fallback}
+  exec agreety --cmd /bin/sh      # no $SHELL: aquí es el del usuario de greetd, que suele ser nologin
+}}
+# dos fallos seguidos: ni se intenta hasta que alguien borre el contador (mosaiku greeter reset)
+n=$(cat "$state/fails" 2>/dev/null || echo 0)
+[ "$n" -ge 2 ] 2>/dev/null && fallback
+command -v quickshell >/dev/null && command -v Hyprland >/dev/null && [ -f {share}/greeter/shell.qml ] || fallback
+echo $((n + 1)) > "$state/fails" 2>/dev/null
+rm -f "$state/ok" "$state/bad"
+[ -n "$LANG" ] || {{ [ -r /etc/locale.conf ] && . /etc/locale.conf && export LANG; }}
+export XDG_SESSION_TYPE=wayland XDG_CURRENT_DESKTOP=Hyprland HYPRLAND_NO_SD_NOTIFY=1 MOSAIKU_GREETER={greeter}
+start=$(date +%s)
+Hyprland --config {share}/hypr.lua > "$state/greeter.log" 2>&1
+# la interfaz escribe "ok" al mostrarse, y "bad" queda si se cayó tres veces; si duró un rato, no fue un fallo
+if [ ! -f "$state/bad" ] && {{ [ -f "$state/ok" ] || [ $(($(date +%s) - start)) -gt 20 ]; }}; then
+  rm -f "$state/ok"; echo 0 > "$state/fails"; exit 0
+fi
+echo $((n + 1)) > "$state/fails" 2>/dev/null
+fallback
+"""
+
+
+def current(paths):
+    """la orden de greetd que hay ahora y su usuario"""
+    try:
+        with open(paths.sys(CONF), "rb") as f:
+            s = tomllib.load(f).get("default_session", {})
+    except (OSError, ValueError):
+        return "", "greeter"
+    return s.get("command", ""), s.get("user", "greeter")
+
+
+def previous(paths):
+    """la que había antes de Mosaiku (al reinstalar, la que apunta nuestro guion)"""
+    cmd, user = current(paths)
+    if SESSION in cmd:
+        try:
+            with open(paths.sys(SESSION)) as f:
+                m = re.search(r"(?m)^  # antes: (.*)$", f.read())
+            return (m[1] if m else ""), user
+        except OSError:
+            return "", user
+    return cmd, user
+
+
+def config(user):
+    return f'# Mosaiku: pantalla de acceso (la configuración anterior vuelve con "mosaiku restore")\n[terminal]\nvt = 1\n\n[default_session]\ncommand = "{SESSION}"\nuser = "{user}"\n'
+
+
+def script(before):
+    before = " ".join(before.split("\n"))
+    fb = f"  # antes: {before}\n  sh -c {shlex.quote('exec ' + before)} && exit 0" if before else "  :"
+    return SCRIPT.format(fallback=fb, share=SHARE, greeter=GREETER)
+
+
+def install(paths, j, me):
+    """escribe todo a través del registro; no arranca ni para nada: se verá al cerrar sesión o reiniciar"""
+    before, user = previous(paths)
+    for d, _, fs in os.walk(f"{REPO}/greeter"):
+        for f in fs:
+            if f.endswith((".pyc",)):
+                continue
+            src = os.path.join(d, f)
+            with open(src, "rb") as h:
+                dst = f"{SHARE}/greeter/{os.path.relpath(src, f'{REPO}/greeter')}"
+                j.root_write(dst if not f.endswith("hypr.lua") else f"{SHARE}/hypr.lua", h.read(), 0o644)
+    # comparte el núcleo de la interfaz: colores, formas, movimiento y textos
+    for sub in ("core", "ui"):
+        for f in sorted(os.listdir(f"{REPO}/shell/{sub}")):
+            if f.endswith((".qml", ".js")):
+                with open(f"{REPO}/shell/{sub}/{f}", "rb") as h:
+                    j.root_write(f"{SHARE}/greeter/{sub}/{f}", h.read(), 0o644)
+    for f in ("defaults.json", "en.json"):
+        with open(f"{REPO}/shell/{f}", "rb") as h:
+            j.root_write(f"{SHARE}/greeter/{f}", h.read(), 0o644)
+    font = f"{REPO}/assets/fonts/GoogleSansFlex.ttf"
+    if os.path.exists(font):
+        with open(font, "rb") as h:
+            j.root_write("/usr/local/share/fonts/mosaiku/GoogleSansFlex.ttf", h.read(), 0o644)
+    # la carpeta del tema es de la persona (para teñir sin contraseña); la de estado, del usuario de greetd
+    base = paths.sys(GREETER)
+    j.root_run(["install", "-dm755", base])
+    j.root_run(["install", "-dm755", *(["-o", me] if not paths.root else []), base + "/theme"])
+    j.root_run(["install", "-dm755", *(["-o", user] if not paths.root else []), base + "/run"])
+    j.root_write(SESSION, script(before), 0o755)
+    j.root_write(CONF, config(user), 0o644)
+    return before
+
+
+def remove_state(paths, root_run):
+    if os.path.isdir(paths.sys(GREETER)):
+        root_run(["rm", "-rf", paths.sys(GREETER)])
+
+
+def available():
+    return bool(shutil.which("greetd") or os.path.exists("/usr/lib/systemd/system/greetd.service"))

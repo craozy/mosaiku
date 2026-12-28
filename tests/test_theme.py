@@ -1,0 +1,143 @@
+import collections
+import json
+import os
+import shutil
+import sys
+import tempfile
+import tomllib
+import unittest
+import unittest.mock
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mosaiku import settings, theme  # noqa: E402
+from mosaiku.journal import restore  # noqa: E402
+from mosaiku.paths import Paths  # noqa: E402
+from util import put, snapshot  # noqa: E402
+
+REAL = shutil.which("matugen") and shutil.which("magick")
+WALL = os.environ.get("MOSAIKU_TEST_WALL", "")
+
+
+def lum(c):
+    v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    v = [x / 12.92 if x <= .03928 else ((x + .055) / 1.055) ** 2.4 for x in v]
+    return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]
+
+
+def contrast(a, b):
+    a, b = sorted((lum(a), lum(b)), reverse=True)
+    return (a + .05) / (b + .05)
+
+
+class Theme(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.p = Paths(home=self.tmp, root=self.tmp + "/sys")
+        os.makedirs(f"{self.tmp}/.local/share")
+        x = self.p.xdg
+        put(f"{x}/kitty/kitty.conf", "background_opacity 0.6\ninclude themes/noctalia.conf\n")
+        put(f"{x}/alacritty/alacritty.toml", '[general]\nimport = ["~/.config/alacritty/themes/noctalia.toml"]\nlive_config_reload = true\n\n[env]\nTERM = "x"\n')
+        put(f"{x}/gtk-4.0/gtk.css", '@import url("noctalia.css");\nbutton { color: red; }')
+        put(f"{x}/gtk-3.0/gtk.css", "")
+        put(f"{x}/qt6ct/qt6ct.conf", "[Appearance]\ncolor_scheme_path=/x/noctalia.conf\ncustom_palette=false\nstyle=Fusion\n")
+        put(f"{x}/btop/btop.conf", 'color_theme = "Default"\nupdate_ms = 2000\n')
+        put(f"{x}/foot/foot.ini", "[main]\nfont=X:size=10\n")
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def test_el_acceso_se_entera_del_teclado_y_el_idioma(self):
+        d = self.p.sys(theme.GREETER) + "/theme"
+        os.makedirs(d)
+        put(f"{self.tmp}/f.jpg", "imagen")
+        put(self.p.colors, '{"light": false, "primary": "#112233"}')
+        put(f"{self.p.state}/wall.json", json.dumps({"image": f"{self.tmp}/f.jpg"}))
+        settings.update(self.p, **{"lang": "en", "input.layout": "latam"})
+        theme.resync(self.p)
+        with open(d + "/colors.json") as f:
+            c = json.load(f)
+        self.assertEqual((c["lang"], c["kb_layout"], c["primary"]), ("en", "latam", "#112233"))
+
+    def test_ajustes_rotos(self):
+        put(self.p.settings, "{roto")
+        s = settings.load(self.p)
+        self.assertEqual(s["bar"]["pos"], "top")
+        self.assertTrue([f for f in os.listdir(self.p.conf) if ".roto-" in f])
+
+    def test_ajustes_de_otro_tipo_se_ignoran(self):
+        put(self.p.settings, json.dumps({"light": "si", "round": 12.0, "bar": {"pos": "bottom", "seconds": 3}, "dock": 7, "futuro": 1}))
+        s = settings.load(self.p)
+        self.assertEqual((s["light"], s["round"], s["bar"]["pos"], s["bar"]["seconds"], s["dock"]["on"], s["futuro"]), (False, 12.0, "bottom", False, True, 1))
+
+    def test_update_no_pierde_nada(self):
+        put(self.p.settings, json.dumps({"bar": {"pos": "bottom"}, "x": 1}))
+        settings.update(self.p, **{"bar.shape": "notch", "light": True})
+        self.assertEqual(json.load(open(self.p.settings)), {"bar": {"pos": "bottom", "shape": "notch"}, "x": 1, "light": True})
+
+    def test_alacritty_de_todas_las_formas(self):
+        me, f = "~/.config/alacritty/mosaiku.toml", f"{self.p.xdg}/alacritty/alacritty.toml"
+        cases = (('[general]\nimport = [\n  "a.toml" # uno\n]\n', ["a.toml"], {}), ('[general]\nimport = [\n  "a.toml", # uno\n]\n', ["a.toml"], {}), ('[general] # lo mio\nk = 1\n', [], {"k": 1}),
+                 ('general.k = 1\n[env]\nA = "b"\n', [], {"k": 1}), ('[env]\nA = "b"\n', [], {}), ("", [], {}), ("[general]\nimport = []\n", [], {}))
+        with unittest.mock.patch.object(theme, "ansi", lambda c, light: ["#000000"] * 16):
+            for text, old, rest in cases:
+                with self.subTest(text=text):
+                    put(f, text)
+                    out = theme.alacritty(self.p, collections.defaultdict(lambda: "#000000"), {"light": False})[f][0]
+                    self.assertEqual(tomllib.loads(out)["general"], {"import": [*old, me], **rest})
+                    put(f, out)
+                    self.assertEqual(theme.alacritty(self.p, collections.defaultdict(lambda: "#000000"), {"light": False})[f][0], out)
+
+    def test_bloque(self):
+        t = theme.with_block("a\n", "b")
+        self.assertEqual(theme.with_block(theme.with_block(t, "c"), ""), "a\n")
+        self.assertEqual(theme.with_block(t, "b"), t)
+
+    @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
+    def test_de_verdad(self):
+        before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))
+        for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}):
+            with self.subTest(**kw):
+                r = theme.apply(self.p, WALL, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
+                c = r["colors"]
+                self.assertTrue(os.path.getsize(r["image"]) > 1000)
+                for a, b in (("on_primary", "primary"), ("on_surface", "surface"), ("on_surface", "surface_container_highest"), ("on_tertiary", "tertiary"),
+                             ("on_primary_container", "primary_container"), ("on_secondary_container", "secondary_container")):
+                    self.assertGreater(contrast(c[a], c[b]), 4.4, (a, b, c[a], c[b]))
+                for i, v in enumerate(theme.ansi(c, kw.get("light", False))[1:7]):
+                    self.assertGreater(contrast(v, c["surface_container_low"]), 3.4, (i, v))
+        x = self.p.xdg
+        al = tomllib.load(open(f"{x}/alacritty/alacritty.toml", "rb"))
+        self.assertEqual(al["general"]["import"], ["~/.config/alacritty/themes/noctalia.toml", "~/.config/alacritty/mosaiku.toml"])
+        tomllib.load(open(f"{x}/alacritty/mosaiku.toml", "rb"))
+        self.assertEqual(open(f"{x}/kitty/kitty.conf").read().count("include mosaiku.conf"), 1)
+        g = open(f"{x}/gtk-4.0/gtk.css").read()
+        self.assertLess(g.index("noctalia.css"), g.index("mosaiku.css"))
+        self.assertLess(g.index("mosaiku.css"), g.index("button"))
+        self.assertIn('color_theme = "mosaiku"', open(f"{x}/btop/btop.conf").read())
+        self.assertEqual(restore(self.p).edited, [])
+        self.assertEqual(before, snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache")))
+
+
+@unittest.skipUnless(shutil.which("ffmpeg"), "necesita ffmpeg")
+class Moving(unittest.TestCase):
+    def test_un_video_da_una_imagen_y_uno_roto_lo_dice(self):
+        import subprocess
+        with tempfile.TemporaryDirectory() as t:
+            p, v = Paths(home=t, root=t + "/sys"), f"{t}/un vídeo's.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=red:size=64x64:duration=0.4", "file:" + v], check=True)
+            a = theme.still(p, v)
+            self.assertEqual(theme.probe(a), (64, 64))
+            self.assertEqual(theme.still(p, v), a)
+            self.assertEqual(theme.still(p, "/x/foto.jpg"), "/x/foto.jpg")
+            raro = f"{t}/100%d [mar] ¿sí?.png"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=blue:size=32x32", "-frames:v", "1", "-update", "1", "file:" + t + "/x.png"], check=True)
+            os.rename(t + "/x.png", raro)
+            self.assertEqual(theme.probe(theme.still(p, raro)), (32, 32))
+            put(f"{t}/roto.webm", "no es un vídeo")
+            with self.assertRaises(theme.ThemeError):
+                theme.still(p, f"{t}/roto.webm")
+
+
+if __name__ == "__main__":
+    unittest.main()

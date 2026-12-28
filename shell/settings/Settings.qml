@@ -1,0 +1,171 @@
+import QtQuick
+import Quickshell
+import qs.core
+import qs.services
+import qs.ui
+
+// la ventana de ajustes: existe solo mientras Ui.settings
+Scope {
+    LazyLoader {
+        active: Ui.settings
+        FloatingWindow {
+            id: win
+            title: "Mosaiku · " + Tr.t("Ajustes")
+            implicitWidth: Math.min(1000, (screen?.width ?? 1200) - 40)
+            implicitHeight: Math.min(760, (screen?.height ?? 900) - 192)      // centrada, sin tocar la barra ni el dock
+            minimumSize: Qt.size(480, 340)
+            color: Col.mid
+            onClosed: Ui.settings = false
+            // ya estaba abierta: se va a ella, esté en el espacio que esté
+            Connections { target: Ui; function onSettingsAsked() { const w = Hypr.windows.find(w => w.title === win.title && /quickshell/i.test(w.class)); if (w) Hypr.focusWin(w.address); } }
+
+            readonly property var pages: [
+                ["look", "palette", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock],
+                ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock], ["notifs", "notifications", Tr.t("Notificaciones"), notifs],
+                ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["input", "keyboard", Tr.t("Ratón y teclado"), input], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
+            ]
+            readonly property var page: pages.find(p => p[0] === Ui.page) ?? pages[0]
+            Component { id: look; LookPage {} }
+            Component { id: style; StylePage {} }
+            Component { id: bar; BarPage {} }
+            Component { id: dock; DockPage {} }
+            Component { id: desktop; DeskPage {} }
+            Component { id: launcher; LauncherPage {} }
+            Component { id: lock; LockPage {} }
+            Component { id: notifs; NotifPage {} }
+            Component { id: monitors; MonitorsPage {} }
+            Component { id: input; InputPage {} }
+            Component { id: keys; KeysPage { host: win } }
+            Component { id: system; SystemPage {} }
+            Component { id: about; AboutPage {} }
+            Ask { args: ["ours"]; onGot: j => Act.ours = j }
+
+            // lo que encuentra el buscador: página, fila (con su título exacto), otras palabras y pestaña de la barra
+            readonly property var index: [
+                ["look", Tr.t("Fondo de pantalla"), "wallpaper imagen"], ["look", Tr.t("Modo claro"), "oscuro dark light tema"], ["look", Tr.t("Estilo de color"), "expresiva suave esquema"], ["look", Tr.t("Imagen"), "dos tonos original"], ["look", Tr.t("Transición"), "mosaico fundido"], ["look", Tr.t("Colorear también las apps"), "kitty gtk qt terminal paleta"],
+                ["style", Tr.t("Idioma"), "language español english"], ["style", Tr.t("Animaciones"), "movimiento motion"], ["style", Tr.t("Esquinas de las ventanas"), "redondeo radio"], ["style", Tr.t("Separación entre ventanas"), "hueco gap margen"], ["style", Tr.t("Fuente"), "letra tipografía font"], ["style", Tr.t("Iconos"), "llenos línea"],
+                ["bar", Tr.t("Orden de los módulos"), "arrastrar grupos izquierda centro derecha", "order"], ["bar", Tr.t("Diseño de los módulos"), "animado estático", "mods"], ["bar", Tr.t("Forma de la barra"), "grupos zonas entera notch", "shape"], ["bar", Tr.t("Posición de la barra"), "arriba abajo", "shape"], ["bar", Tr.t("Segundos"), "reloj hora", "shape"],
+                ["dock", Tr.t("Mostrar el dock"), ""], ["dock", Tr.t("Posición del dock"), "izquierda abajo derecha"], ["dock", Tr.t("Tamaño"), "dock iconos"], ["dock", Tr.t("Esconderse"), "ocultar dock"], ["dock", Tr.t("Ampliar al pasar"), "dock"], ["dock", Tr.t("Vista previa de ventanas"), "dock miniatura"], ["dock", Tr.t("Avisos sobre los iconos"), "dock insignia"],
+                ["desktop", Tr.t("Widgets en el escritorio"), ""], ["desktop", Tr.t("Editar widgets"), ""], ["desktop", Tr.t("Ajustar a la cuadrícula"), ""], ["desktop", Tr.t("Ciudad"), "tiempo clima weather"],
+                ["launcher", Tr.t("Dónde se abre el lanzador"), "posición"], ["launcher", Tr.t("Iconos de las apps"), "lanzador"], ["launcher", Tr.t("Primero lo que más usas"), "lanzador recientes"],
+                ["lock", Tr.t("Bloquear tras"), "reposo inactividad"], ["lock", Tr.t("Apagar las pantallas tras"), "reposo energía"], ["lock", Tr.t("Música en el bloqueo"), ""], ["lock", Tr.t("Ver la pantalla de bloqueo"), ""],
+                ["notifs", Tr.t("Dónde aparecen los avisos"), "notificaciones posición"], ["notifs", Tr.t("No molestar"), "silencio"], ["notifs", Tr.t("Esperar mientras juegas"), ""], ["notifs", Tr.t("Cuánto se quedan"), "duración segundos"],
+                ["monitors", Tr.t("Resolución"), "pantalla monitor"], ["monitors", Tr.t("Frecuencia"), "hz hercios"], ["monitors", Tr.t("Escala"), "tamaño dpi"], ["monitors", Tr.t("Girar"), "rotar vertical"], ["monitors", Tr.t("HDR"), "color brillo"], ["monitors", Tr.t("Refresco variable (VRR)"), "freesync gsync"],
+                ["input", Tr.t("Distribución del teclado"), "idioma layout español"], ["input", Tr.t("La tecla Bloq Mayús"), "caps escape"], ["input", Tr.t("Espera antes de repetir"), "teclado"], ["input", Tr.t("Velocidad al repetir"), "teclado"], ["input", Tr.t("Velocidad del puntero"), "ratón sensibilidad"], ["input", Tr.t("Aceleración"), "ratón"], ["input", Tr.t("Desplazamiento natural"), "rueda scroll"], ["input", Tr.t("Para zurdos"), "ratón"], ["input", Tr.t("Tocar para hacer clic"), "panel táctil touchpad"],
+                ["keys", Tr.t("Cambiar un atajo"), "teclas combinación"],
+                ["system", Tr.t("Navegador"), "app predeterminada"], ["system", Tr.t("Terminal"), "app predeterminada"], ["system", Tr.t("Archivos"), "app predeterminada"], ["system", Tr.t("Modo juego automático"), "game"], ["system", Tr.t("Modo juego ahora"), "game"], ["system", Tr.t("Limpiar mi voz"), "ruido micrófono"], ["system", Tr.t("Efectos de cámara"), "desenfocar webcam obs"],
+                ["about", Tr.t("Versión"), "novedades"], ["about", Tr.t("Guía de inicio"), ""], ["about", Tr.t("Volver a la configuración anterior"), "restaurar desinstalar"]
+            ]
+            readonly property string q: Apps.fold(find.text.trim())
+            readonly property var hits: q ? index.filter(i => q.split(/\s+/).every(w => Apps.fold(i[1] + " " + i[2] + " " + title_(i[0])).includes(w))) : []
+            function title_(p) { return pages.find(o => o[0] === p)[2]; }
+            function go(p) { Ui.page = p; wide = false; }
+            function visit(h) { if (h[3]) Ui.barTab = h[3]; go(h[0]); find.text = ""; Act.seek = h[1]; }
+
+            readonly property bool slim: width < 700        // el riel, solo iconos
+            property bool wide: false                       // riel abierto por encima en estrecho
+            readonly property bool full: !slim || wide
+
+            FocusScope {
+                id: root
+                anchors.fill: parent
+                focus: true
+                Keys.onEscapePressed: { if (find.text) find.text = ""; else if (win.wide) win.wide = false; else Ui.settings = false; }
+                Keys.onPressed: e => { if (e.key === Qt.Key_F && e.modifiers & Qt.ControlModifier) { win.wide = win.slim; find.grab(); e.accepted = true; } }
+
+                // ---- página
+                Item {
+                    anchors { fill: parent; leftMargin: win.slim ? 68 : 236 }
+                    Row {
+                        id: hd
+                        x: win.width - parent.anchors.leftMargin < 560 ? 14 : 24; y: 18; height: 48
+                        Tx { height: parent.height; width: pn.width - hd.x * 2 - 40; text: win.page[2]; size: 30; w: 700; font.letterSpacing: -0.3 }
+                        IcBtn { anchors.verticalCenter: parent.verticalCenter; icon: "close"; tip: Tr.t("Cerrar"); onClicked: Ui.settings = false }
+                    }
+                    Item {
+                        id: pn
+                        anchors { fill: parent; topMargin: 72 }
+                        Note { id: bad; visible: Cfg.broken; x: hd.x; width: parent.width - 2 * x; bad: true; icon: "error"; text: Tr.t("settings.json está mal escrito: se usan los últimos valores buenos, y el próximo cambio lo reescribe.") }
+                        Loader {
+                            id: ld
+                            anchors { fill: parent; topMargin: bad.visible ? bad.height + 10 : 0 }
+                            sourceComponent: win.page[3]
+                            onLoaded: { up.y = 26; up.restart_(); }
+                            transform: Translate { id: up; function restart_() { if (Mo.off) y = 0; else rise.restart(); } }
+                            AMed { id: rise; target: up; property: "y"; to: 0 }
+                        }
+                    }
+                }
+                MouseArea { anchors.fill: parent; visible: win.slim && win.wide; onPressed: win.wide = false; Rectangle { anchors.fill: parent; color: "black"; opacity: 0.4 } }
+
+                // ---- riel
+                Rectangle {
+                    width: win.full ? 236 : 68
+                    height: parent.height
+                    color: Col.low
+                    Behavior on width { AMed {} }
+                    clip: true
+                    IcBtn { visible: !win.full; x: 14; y: 18; icon: "search"; tip: Tr.t("Buscar"); onClicked: { win.wide = true; find.grab(); } }
+                    Field {
+                        id: find
+                        visible: win.full
+                        x: 12; y: 16; width: 212; implicitHeight: 44
+                        icon: "search"; hint: Tr.t("Buscar")
+                        onAccepted: if (win.hits.length) win.visit(win.hits[0])
+                        input.font.pixelSize: 15
+                        Keys.onDownPressed: nextItemInFocusChain(true).nextItemInFocusChain(true)?.forceActiveFocus()
+                    }
+                    Flickable {
+                        id: fl
+                        anchors { fill: parent; topMargin: 70 }
+                        contentHeight: col.height + 16
+                        boundsBehavior: Flickable.StopAtBounds
+                        clip: true
+                        Column {
+                            id: col
+                            x: win.full ? 12 : 10; width: win.full ? 212 : 48
+                            spacing: 2
+                            Repeater { model: win.q ? [] : win.pages; Nav { required property var modelData; icon: modelData[1]; text: modelData[2]; on: win.page[0] === modelData[0]; onClicked: win.go(modelData[0]) } }
+                            Repeater { model: win.hits; Nav { required property var modelData; icon: win.pages.find(p => p[0] === modelData[0])[1]; text: modelData[1]; sub: win.title_(modelData[0]); onClicked: win.visit(modelData) } }
+                            Tx { visible: win.q !== "" && !win.hits.length; width: parent.width; wrapMode: Text.WordWrap; x: 8; color: Col.soft; text: Tr.t("Nada con ese nombre") }
+                        }
+                    }
+                }
+                component Nav: Rectangle {
+                    id: n
+                    property string icon
+                    property string text
+                    property string sub
+                    property bool on: false
+                    signal clicked()
+                    width: parent.width; height: sub ? 54 : 44
+                    radius: on ? 22 : 16
+                    color: on ? Col.sc : "transparent"
+                    Behavior on color { ATint {} }
+                    Behavior on radius { AFast {} }
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.PageTab
+                    Accessible.name: text
+                    Keys.onReturnPressed: clicked()
+                    Keys.onSpacePressed: clicked()
+                    Keys.onDownPressed: nextItemInFocusChain(true)?.forceActiveFocus()
+                    Keys.onUpPressed: nextItemInFocusChain(false)?.forceActiveFocus()
+                    Rectangle { anchors.fill: parent; radius: parent.radius; color: Col.on; opacity: na.containsMouse && !n.on ? 0.07 : 0 }
+                    Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 3; border.color: Col.t; visible: n.activeFocus }
+                    Ic { x: 13; name: n.icon; color: n.on ? Col.inkSc : Col.soft; anchors.verticalCenter: parent.verticalCenter }
+                    Column {
+                        visible: win.full
+                        x: 47; width: parent.width - 55
+                        anchors.verticalCenter: parent.verticalCenter
+                        Tx { width: parent.width; text: n.text; w: 600; size: n.sub ? 14 : 15; color: n.on ? Col.inkSc : Col.on }
+                        Tx { visible: n.sub !== ""; width: parent.width; text: n.sub; size: 12; color: Col.soft }
+                    }
+                    MouseArea { id: na; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: n.clicked() }
+                }
+                // las listas desplegables, por encima de todo
+                Loader { anchors.fill: parent; active: Act.menu !== null; focus: active; sourceComponent: PickList {} }
+            }
+            Component.onDestruction: Act.menu = null
+        }
+    }
+}

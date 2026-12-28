@@ -1,0 +1,633 @@
+"""Capturas, grabación, volumen, brillo, luz nocturna, micrófono sin ruido, cámara, letras y demás órdenes sueltas."""
+import json
+import os
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+
+from . import hypr, settings
+from .apps import EDIT
+from .i18n import T
+from .journal import Journal
+from .shellctl import end, ipc, procs, spawn
+
+
+def out(*cmd, **kw):
+    try:
+        r = subprocess.run(cmd, capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=kw.pop("timeout", 20), **kw)
+        return r.stdout if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def have(*names):
+    return all(shutil.which(n) for n in names)
+
+
+def notify(title, body="", icon="", urgent=False):
+    if have("notify-send"):
+        subprocess.run(["notify-send", "-a", "Mosaiku", *(["-i", icon] if icon else []), *(["-u", "critical"] if urgent else []), "--", title, body], stderr=subprocess.DEVNULL)
+
+
+def need(pkg, *names):
+    if have(*names):
+        return True
+    notify(T("Falta un programa"), T("Instala %1 para usar esto", pkg))
+    return False
+
+
+def pictures(sub):
+    base = out("xdg-user-dir", "PICTURES" if sub != "rec" else "VIDEOS").strip() or os.path.expanduser("~/Pictures" if sub != "rec" else "~/Videos")
+    d = os.path.join(base, {"shot": "Screenshots", "rec": "Recordings"}[sub])
+    os.makedirs(d, exist_ok=True)
+    return os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S"))
+
+
+def region(windows=False):
+    """una zona elegida con el ratón, o solo ventanas enteras; "" si se cancela"""
+    wins = [f"{w['at'][0]},{w['at'][1]} {w['size'][0]}x{w['size'][1]}" for w in hypr.ask("clients") or [] if w.get("mapped") and not w.get("hidden") and visible(w)]
+    r = subprocess.run(["slurp", *(["-r"] if windows else ["-d"]), "-b", "00000088", "-c", "ffffffcc", "-w", "2"], input="\n".join(wins), capture_output=True, text=True)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
+def visible(w):
+    on = {m["activeWorkspace"]["id"] for m in hypr.ask("monitors") or []}
+    return w["workspace"]["id"] in on
+
+
+def output():
+    return next((m["name"] for m in hypr.ask("monitors") or [] if m.get("focused")), "")
+
+
+# ---------------------------------------------------------------- capturas
+def shot(p, how="area"):
+    if not need("grim, slurp", "grim", "slurp"):
+        return 1
+    f = pictures("shot") + ".png"
+    if how == "full":
+        o = output()
+        cmd = ["grim", *(["-o", o] if o else []), f]
+    else:
+        g = region(how == "window")
+        if not g:
+            return 0
+        cmd = ["grim", "-g", g, f]
+    if subprocess.run(cmd).returncode:
+        notify(T("No se pudo capturar"))
+        return 1
+    copy_image(f)
+    if not ipc(p, "shotEdit" if how == "edit" else "shot", f)[0]:
+        notify(T("Captura copiada"), os.path.basename(f), f)
+    return 0
+
+
+def copy_image(f):
+    if have("wl-copy"):
+        with open(f, "rb") as h:
+            subprocess.run(["wl-copy", "--type", "image/png"], stdin=h, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def copy_text(t):
+    if have("wl-copy"):
+        subprocess.run(["wl-copy"], input=t, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def grab():
+    g = region()
+    if not g:
+        return ""
+    f = tempfile.mktemp(suffix=".png", prefix="mosaiku-")
+    return f if subprocess.run(["grim", "-g", g, f]).returncode == 0 else ""
+
+
+def ocr_file(f):
+    langs = [x for x in out("tesseract", "--list-langs").split()[5:] if x in ("spa", "eng")] or ["eng"]
+    big = f + ".big.png"
+    # ampliar y pasar a gris ayuda mucho con letra pequeña
+    src = big if have("magick") and subprocess.run(["magick", f, "-colorspace", "gray", "-resize", "250%", "-normalize", big], stderr=subprocess.DEVNULL).returncode == 0 else f
+    t = out("tesseract", src, "-", "-l", "+".join(langs), "--psm", "6", timeout=60)
+    if src == big:
+        os.remove(big)
+    return re.sub(r"\n{3,}", "\n\n", t).strip()
+
+
+def ocr(p, f=None):
+    if not need("tesseract", "tesseract"):
+        return 1
+    mine = not f
+    f = f or grab()
+    if not f:
+        return 0
+    t = ocr_file(f)
+    if mine:
+        os.remove(f)
+    if t:
+        copy_text(t)
+        notify(T("Texto copiado"), t[:200])
+    else:
+        notify(T("No se encontró texto"))
+    return 0
+
+
+def qr_file(f):
+    return out("zbarimg", "-q", "--raw", f).strip()
+
+
+def qr(p, f=None):
+    if not need("zbar", "zbarimg"):
+        return 1
+    mine = not f
+    f = f or grab()
+    if not f:
+        return 0
+    t = qr_file(f)
+    if mine:
+        os.remove(f)
+    if t:
+        copy_text(t)
+        notify(T("Código QR copiado"), t[:200])
+    else:
+        notify(T("No hay ningún código QR"))
+    return 0
+
+
+def pick(p):
+    if not need("hyprpicker", "hyprpicker"):
+        return 1
+    c = out("hyprpicker", "-f", "hex", "-r", timeout=120).strip()
+    if re.fullmatch(r"#?[0-9a-fA-F]{6}", c):
+        copy_text(c)
+        notify(T("Color copiado"), c)
+    return 0
+
+
+# ---------------------------------------------------------------- grabación
+def recording():
+    return [x for x, _ in procs("wf-recorder")]
+
+
+def rec(p, how="area", sound="on"):
+    ps = recording()
+    if ps:
+        for x in ps:
+            os.kill(x, signal.SIGINT)
+        t = time.time() + 10
+        while recording() and time.time() < t:
+            time.sleep(.1)
+        try:
+            with open(f"{p.state}/rec") as h:
+                f = h.read().strip()
+            os.remove(f"{p.state}/rec")
+        except OSError:
+            f = ""
+        ipc(p, "recording", "")
+        if f and os.path.exists(f):
+            ipc(p, "shot", f)
+        return 0
+    if not need("wf-recorder", "wf-recorder", "slurp"):
+        return 1
+    f = pictures("rec") + ".mp4"
+    cmd = ["wf-recorder", "-f", f, "-x", "yuv420p"]
+    if how == "full":
+        o = output()
+        cmd += ["-o", o] if o else []
+    else:
+        g = region()
+        if not g:
+            return 0
+        cmd += ["-g", g]
+    sink = out("pactl", "get-default-sink").strip() if have("pactl") and sound != "mute" else ""
+    if sink:
+        cmd.append(f"--audio={sink}.monitor")
+    os.makedirs(p.state, exist_ok=True)
+    with open(f"{p.state}/rec", "w") as h:
+        h.write(f)
+    spawn(cmd)
+    time.sleep(.6)
+    if not recording():
+        notify(T("No se pudo grabar"), T("wf-recorder se cerró al empezar"))
+        return 1
+    ipc(p, "recording", str(int(time.time())))
+    return 0
+
+
+# ---------------------------------------------------------------- volumen y brillo
+def vol(p, what):
+    if what == "mute":
+        subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"])
+    elif what == "micmute":
+        subprocess.run(["wpctl", "set-mute", "@DEFAULT_AUDIO_SOURCE@", "toggle"])
+    elif re.fullmatch(r"[+-]\d+", what):
+        subprocess.run(["wpctl", "set-volume", "-l", "1.0", "@DEFAULT_AUDIO_SINK@", f"{what[1:]}%{what[0]}"])
+    else:
+        return 2
+    ipc(p, "osd", "mic" if what == "micmute" else "vol")
+    return 0
+
+
+def screens(p, fresh=False):
+    """[{id, name, value}] de las pantallas con brillo que se puede cambiar; ddcutil tarda, así que se recuerda"""
+    cache = f"{p.cache}/bright.json"
+    try:
+        if not fresh and time.time() - os.path.getmtime(cache) < 86400:
+            with open(cache) as f:
+                return json.load(f)
+    except (OSError, ValueError):
+        pass
+    found = []
+    for ln in out("brightnessctl", "-l", "-m", "-c", "backlight").splitlines():
+        x = ln.split(",")
+        if len(x) >= 4:
+            found.append({"id": "bl:" + x[0], "name": T("Pantalla del portátil"), "value": int(x[3].rstrip("%") or 0)})
+    if have("ddcutil"):
+        for b in out("ddcutil", "detect", "--brief", timeout=40).split("\n\n"):
+            bus, con = re.search(r"/dev/i2c-(\d+)", b), re.search(r"DRM.connector:\s*card\d+-(\S+)", b)
+            if b.strip().startswith("Display") and bus:
+                v = re.search(r"C\s+(\d+)\s+(\d+)", out("ddcutil", "--bus", bus[1], "getvcp", "10", "--brief"))
+                if v:
+                    found.append({"id": "ddc:" + bus[1], "name": con[1] if con else "Monitor", "value": round(100 * int(v[1]) / max(1, int(v[2])))})
+    os.makedirs(p.cache, exist_ok=True)
+    with open(cache, "w") as f:
+        json.dump(found, f)
+    return found
+
+
+def bright(p, what="get", which=""):
+    ss = screens(p, what == "scan")
+    if what in ("get", "scan"):
+        print(json.dumps(ss))
+        return 0
+    m = re.fullmatch(r"([+-]?)(\d+)", what)
+    if not m:
+        return 2
+    last = None
+    for s in ss:
+        if which and s["id"] != which:
+            continue
+        v = max(1, min(100, {"+": s["value"] + int(m[2]), "-": s["value"] - int(m[2])}.get(m[1], int(m[2]))))
+        kind, n = s["id"].split(":", 1)
+        subprocess.run(["brightnessctl", "-d", n, "s", f"{v}%"] if kind == "bl" else ["ddcutil", "--bus", n, "--noverify", "setvcp", "10", str(v)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        s["value"] = last = v
+    with open(f"{p.cache}/bright.json", "w") as f:
+        json.dump(ss, f)
+    if last is not None and m[1]:
+        ipc(p, "osdBright", last)
+    return 0
+
+
+def night(p, what="toggle"):
+    s = settings.load(p)["night"]
+    on, temp = s["on"], s["temp"]
+    if what.isdigit():
+        on, temp = True, max(1500, min(6500, int(what)))
+    elif what != "apply":
+        on = {"on": True, "off": False}.get(what, not on)
+    if what != "apply":
+        settings.update(p, **{"night.on": on, "night.temp": temp})
+    if on and not need("hyprsunset", "hyprsunset"):
+        return 1
+    if on:
+        if not procs("hyprsunset"):
+            spawn(["hyprsunset", "-t", str(temp)])
+        else:
+            hypr.hyprctl("hyprsunset", "temperature", str(temp))
+    else:
+        end([x for x, _ in procs("hyprsunset")])
+    return 0
+
+
+# ---------------------------------------------------------------- micrófono sin ruido
+NOISE = """# Mosaiku: micrófono sin ruido (RNNoise)
+context.modules = [
+  {{ name = libpipewire-module-filter-chain
+    flags = [ nofail ]
+    args = {{
+      node.description = "{name}"
+      media.name = "{name}"
+      filter.graph = {{ nodes = [ {{ type = ladspa name = rnnoise plugin = librnnoise_ladspa label = noise_suppressor_mono
+        control = {{ "VAD Threshold (%)" = {vad:.1f} "VAD Grace Period (ms)" = 200 "Retroactive VAD Grace (ms)" = 0 }} }} ] }}
+      audio.rate = 48000
+      capture.props = {{ node.name = "capture.mosaiku_mic" node.passive = true audio.rate = 48000 audio.channels = 1 audio.position = [ MONO ] }}
+      playback.props = {{ node.name = "mosaiku_mic" media.class = Audio/Source audio.rate = 48000 audio.channels = 1 audio.position = [ MONO ] }}
+    }}
+  }}
+]
+"""
+CHAIN = "filter-chain.service"
+
+
+def noise_ready():
+    return any(os.path.exists(f"{d}/ladspa/librnnoise_ladspa.so") for d in ("/usr/lib", "/usr/lib64"))
+
+
+def noise(p, what="toggle"):
+    s = settings.load(p)["noise"]
+    if what == "status":
+        print(json.dumps({"ready": noise_ready(), "on": s["on"]}))
+        return 0
+    on = {"on": True, "off": False, "apply": s["on"]}.get(what, not s["on"])
+    if on and not noise_ready():
+        notify(T("Falta un programa"), T("Instala %1 para usar esto", "noise-suppression-for-voice"))
+        return 1
+    settings.update(p, **{"noise.on": on})
+    path = f"{p.xdg}/pipewire/filter-chain.conf.d/mosaiku-mic.conf"
+    j = Journal(p, "runtime")
+    was = subprocess.run(["systemctl", "--user", "is-enabled", "-q", CHAIN], stderr=subprocess.DEVNULL).returncode == 0
+    if on:
+        j.write(path, NOISE.format(name=T("Micrófono sin ruido"), vad=float(s["vad"])), generated=True)
+        j.service(CHAIN, True, was)
+        subprocess.run(["systemctl", "--user", "restart", CHAIN], stderr=subprocess.DEVNULL)
+    elif os.path.exists(path):
+        os.remove(path)
+        others = [f for f in os.listdir(os.path.dirname(path)) if f.endswith(".conf")]
+        if others or not was:
+            subprocess.run(["systemctl", "--user", "try-restart", CHAIN], stderr=subprocess.DEVNULL)
+        else:
+            j.service(CHAIN, False, was)
+    return 0
+
+
+def noise_test(p):
+    """graba cinco segundos con los dos micrófonos a la vez y los reproduce: primero tal cual, luego limpio"""
+    d = tempfile.mkdtemp(prefix="mosaiku-")
+    a, b = f"{d}/a.wav", f"{d}/b.wav"
+    raw = out("pactl", "get-default-source").strip()
+    if raw == "mosaiku_mic" or not raw:
+        raw = next((x.split("\t")[1] for x in out("pactl", "list", "short", "sources").splitlines() if ".monitor" not in x and "mosaiku_mic" not in x), "")
+    if not raw:
+        print(json.dumps({"error": T("No hay ningún micrófono")}))
+        return 1
+    ps = [subprocess.Popen(["pw-record", "--target", t, "--rate", "48000", "--channels", "1", f], stderr=subprocess.DEVNULL) for t, f in ((raw, a), ("mosaiku_mic", b))]
+    time.sleep(5)
+    for x in ps:
+        x.send_signal(signal.SIGINT)
+        x.wait(3)
+    print(json.dumps({"raw": a, "clean": b}))
+    return 0
+
+
+# ---------------------------------------------------------------- cámara
+def camera_ready():
+    mod = os.path.isdir("/sys/module/v4l2loopback") or bool(out("modinfo", "-n", "v4l2loopback"))
+    plug = any(os.path.exists(x) for x in ("/usr/lib/obs-plugins/obs-backgroundremoval.so", os.path.expanduser("~/.config/obs-studio/plugins/obs-backgroundremoval")))
+    return {"obs": have("obs"), "module": mod, "plugin": plug, "camera": any(os.path.exists(f"/dev/video{i}") for i in range(10))}
+
+
+def obs_scene(p, s):
+    """perfil y escenas propios de OBS; los de la persona no se tocan"""
+    top = f"{p.xdg}/obs-studio"
+    dev = next((f"/dev/video{i}" for i in range(10) if os.path.exists(f"/dev/video{i}") and "OBS" not in read(f"/sys/class/video4linux/video{i}/name")
+                and "Mosaiku" not in read(f"/sys/class/video4linux/video{i}/name")), "/dev/video0")
+    f = {"enabled": True, "id": "background_removal", "name": "Mosaiku", "mixers": 0, "settings": {
+        "blur_background": 8 if s["effect"] == "blur" else 0, "threshold": 0.5, "useGPU": "cpu", "model_select": "models/mediapipe.with_runtime_opt.ort", "advanced": False}}
+    cam = {"id": "v4l2_input", "versioned_id": "v4l2_input", "name": "Cámara", "enabled": True, "settings": {"device_id": dev, "input": 0, "auto_reset": True}, "filters": [f], "mixers": 0}
+    items, sources = [], [cam]
+    if s["effect"] == "image" and os.path.isfile(s["image"]):
+        sources.insert(0, {"id": "image_source", "versioned_id": "image_source", "name": "Fondo", "enabled": True, "settings": {"file": s["image"]}, "mixers": 0})
+    fit = {"visible": True, "locked": True, "bounds_type": 3, "bounds_align": 0, "bounds": {"x": 1280.0, "y": 720.0}, "pos": {"x": 0.0, "y": 0.0}, "scale": {"x": 1.0, "y": 1.0}, "align": 5}
+    for i, x in enumerate(sources, 1):
+        items.append({"name": x["name"], "id": i, **fit})
+    scene = {"id": "scene", "versioned_id": "scene", "name": "Mosaiku", "enabled": True, "mixers": 0, "settings": {"custom_size": False, "id_counter": len(items), "items": items}}
+    os.makedirs(f"{top}/basic/scenes", exist_ok=True)
+    os.makedirs(f"{top}/basic/profiles/Mosaiku", exist_ok=True)
+    j = Journal(p, "runtime")
+    j.write(f"{top}/basic/scenes/Mosaiku.json", json.dumps({"name": "Mosaiku", "current_scene": "Mosaiku", "current_program_scene": "Mosaiku",
+            "scene_order": [{"name": "Mosaiku"}], "sources": [*sources, scene]}, indent=1), generated=True)
+    j.write(f"{top}/basic/profiles/Mosaiku/basic.ini", "[General]\nName=Mosaiku\n\n[Video]\nBaseCX=1280\nBaseCY=720\nOutputCX=1280\nOutputCY=720\nFPSCommon=30\n", generated=True)
+
+
+def camera(p, what="toggle"):
+    s = settings.load(p)["camera"]
+    if what == "status":
+        print(json.dumps(camera_ready()))
+        return 0
+    on = {"on": True, "off": False}.get(what, not s["on"])
+    mark = f"{p.state}/obs.pid"
+    if on:
+        r = camera_ready()
+        why = T("No hay ninguna cámara conectada") if not r["camera"] else T("Falta OBS Studio") if not r["obs"] else \
+            T("Falta el complemento obs-backgroundremoval") if not r["plugin"] else T("Falta el módulo de cámara virtual (v4l2loopback)") if not r["module"] else ""
+        if why:
+            notify(T("Efectos de cámara"), why)
+            return 1
+        if procs("obs"):
+            notify(T("Efectos de cámara"), T("OBS ya está abierto: ciérralo y vuelve a intentarlo"))
+            return 1
+        obs_scene(p, s)
+        x = spawn(["obs", "--profile", "Mosaiku", "--collection", "Mosaiku", "--scene", "Mosaiku", "--startvirtualcam", "--minimize-to-tray", "--disable-shutdown-check", "--multi"])
+        os.makedirs(p.state, exist_ok=True)
+        with open(mark, "w") as f:
+            f.write(str(x.pid))
+    else:
+        try:
+            with open(mark) as f:
+                mine = int(f.read())
+            os.remove(mark)
+        except (OSError, ValueError):
+            mine = 0
+        end([x for x, _ in procs("obs") if x == mine], 6)      # solo el que abrimos nosotros
+    settings.update(p, **{"camera.on": on})
+    return 0
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def read_bytes(path):
+    try:
+        with open(path, "rb") as f:
+            return f.read()
+    except OSError:
+        return b""
+
+
+# ---------------------------------------------------------------- apps, energía, juego
+def entry(app_id):
+    """el lanzador de una app, sin sus acciones"""
+    for d in (os.path.expanduser("~/.local/share/applications"), "/usr/local/share/applications", "/usr/share/applications"):
+        t = read(f"{d}/{app_id}").split("\n[Desktop Action")[0]
+        if t:
+            return t
+    return ""
+
+
+def desktop_exec(app_id):
+    m = re.search(r"(?m)^Exec=(.+)$", entry(app_id))
+    return re.sub(r"\s*%[a-zA-Z]", "", m[1]) if m else ""
+
+
+def app(p, kind):
+    """la orden que abre la terminal, los archivos, el navegador o el editor"""
+    if kind == "editor":
+        cmd, tty = editor(p)
+        t = app(p, "terminal")
+        return f"{t} {'--' if 'gnome-terminal' in t else '-e'} {cmd}" if tty else cmd
+    v = settings.load(p)["apps"].get(kind, "")
+    # si la elegida ya no está instalada, la que tenga el sistema
+    cmd = desktop_exec(v) if v.endswith(".desktop") else v
+    if cmd and shutil.which(shlex.split(cmd)[0]):
+        return cmd
+    if kind == "browser":
+        return desktop_exec(out("xdg-settings", "get", "default-web-browser").strip()) or "firefox"
+    if kind == "files":
+        return desktop_exec(out("xdg-mime", "query", "default", "inode/directory").strip()) or next((x for x in ("dolphin", "nautilus", "thunar") if have(x)), "xdg-open .")
+    return next((x for x in ("kitty", "foot", "alacritty", "ghostty", "wezterm", "konsole", "gnome-terminal") if have(x)), "xterm")
+
+
+def editor(p):
+    """(su orden, si corre dentro de una terminal)"""
+    v = settings.load(p)["apps"].get("editor", "")
+    if v == EDIT or not v and have("nvim"):
+        return "nvim", True
+    cmd = desktop_exec(v) if v else ""
+    return (cmd, "Terminal=true" in entry(v)) if cmd else (next((x for x in ("nvim", "vim", "nano") if have(x)), "vi"), True)
+
+
+def edit(p, files):
+    launch(" ".join([app(p, "editor"), *map(shlex.quote, files)]))
+    return 0
+
+
+def launch(cmd):
+    """abre una app fuera de la interfaz; con uwsm, en su propia unidad"""
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("QS_", "QT_QPA_PLATFORM", "MALLOC_CONF"))}
+    pre = ["uwsm", "app", "--"] if have("uwsm") and os.environ.get("UWSM_FINALIZE_VARNAMES") else []
+    subprocess.Popen([*pre, "sh", "-c", cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=env, cwd=os.path.expanduser("~"))
+
+
+def open_(p, kind):
+    if kind not in ("terminal", "files", "browser", "editor"):
+        return 2
+    launch(app(p, kind))
+    return 0
+
+
+def term(p, *cmd):
+    """una orden de mosaiku en la terminal de la persona; al acabar espera una tecla para que se pueda leer"""
+    t = app(p, "terminal")
+    launch(f"{t} {'--' if 'gnome-terminal' in t else '-e'} sh -c '{p.bin}/mosaiku {' '.join(cmd)}; printf \"\\n%s\" \"{T('Intro para cerrar')}\"; read _'")
+    return 0
+
+
+def power(p, what):
+    if what == "logout":
+        if have("uwsm") and out("uwsm", "check", "is-active"):
+            subprocess.run(["uwsm", "stop"])
+        else:
+            hypr.hyprctl("dispatch", "hl.dsp.exit()")
+        return 0
+    cmd = {"off": ["systemctl", "poweroff"], "reboot": ["systemctl", "reboot"], "sleep": ["systemctl", "suspend"]}.get(what)
+    if not cmd:
+        return 2
+    return subprocess.run(cmd).returncode
+
+
+def updates(p):
+    """[paquete, ...] pendientes; la lista vacía también es una respuesta"""
+    print(json.dumps([x.split()[0] for x in out("checkupdates", timeout=90).splitlines() if x.strip()]))
+    return 0
+
+
+# ---------------------------------------------------------------- red: tiempo y letras
+UA = {"User-Agent": "mosaiku-shell"}
+
+
+def fetch(url, timeout=12):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=timeout) as r:
+        return json.load(r)
+
+
+def weather(p, city=""):
+    """open-meteo (sin clave). La ciudad la pone la persona: sin ciudad no se pregunta nada fuera"""
+    if not city:
+        print(json.dumps({"error": "city"}))
+        return 0
+    try:
+        g = fetch("https://geocoding-api.open-meteo.com/v1/search?" + urllib.parse.urlencode({"name": city, "count": 1, "language": "es"})).get("results")
+        if not g:
+            print(json.dumps({"error": "unknown"}))
+            return 0
+        g = g[0]
+        w = fetch("https://api.open-meteo.com/v1/forecast?" + urllib.parse.urlencode({"latitude": g["latitude"], "longitude": g["longitude"], "timezone": "auto", "forecast_days": 4,
+                  "current": "temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day", "daily": "weather_code,temperature_2m_max,temperature_2m_min"}))
+        d = w["daily"]
+        print(json.dumps({"place": g["name"], "temp": round(w["current"]["temperature_2m"]), "feels": round(w["current"]["apparent_temperature"]),
+                          "wind": round(w["current"]["wind_speed_10m"]), "code": w["current"]["weather_code"], "day": w["current"]["is_day"],
+                          "days": [{"date": d["time"][i], "code": d["weather_code"][i], "max": round(d["temperature_2m_max"][i]), "min": round(d["temperature_2m_min"][i])} for i in range(1, 4)]}))
+    except Exception:
+        print(json.dumps({"error": "net"}))
+    return 0
+
+
+def lyrics(p, artist, title, length="0"):
+    """lrclib.net; [[segundo, línea], ...]"""
+    key = re.sub(r"[^\w-]+", "_", f"{artist}-{title}".lower()).encode()[:200].decode(errors="ignore")
+    path = f"{p.cache}/lyrics/{key}.json"
+    if os.path.exists(path):
+        print(read(path))
+        return 0
+    try:
+        r = fetch("https://lrclib.net/api/search?" + urllib.parse.urlencode({"track_name": title, "artist_name": artist}))
+        n = float(length or 0)
+        best = sorted((x for x in r if x.get("syncedLyrics")), key=lambda x: abs((x.get("duration") or 0) - n))
+        rows = []
+        for ln in (best[0]["syncedLyrics"] if best else "").splitlines():
+            m = re.match(r"\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)", ln)
+            if m:
+                rows.append([int(m[1]) * 60 + float(m[2]), m[3]])
+        res = json.dumps(rows)
+    except Exception:
+        print("[]")
+        return 0
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
+        f.write(res)
+    print(res)
+    return 0
+
+
+def apps_list(p):
+    """apps que pueden ser la terminal, los archivos o el navegador, para Ajustes"""
+    want = {"terminal": "TerminalEmulator", "files": "FileManager", "browser": "WebBrowser", "editor": "TextEditor"}
+    res = {k: [] for k in want}
+    for d in ("/usr/share/applications", os.path.expanduser("~/.local/share/applications")):
+        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+            t = read(f"{d}/{n}").split("\n[Desktop Action")[0]
+            cat, name = re.search(r"(?m)^Categories=(.*)$", t), re.search(r"(?m)^Name=(.*)$", t)
+            if n == "nvim.desktop" and entry(EDIT):
+                continue        # el nuestro abre la terminal elegida; el suyo, la que el sistema encuentre
+            if cat and name and ("NoDisplay=true" not in t or n == EDIT):
+                for k, c in want.items():
+                    if c in cat[1].split(";"):
+                        res[k].append({"id": n, "name": name[1]})
+    print(json.dumps(res))
+    return 0
+
+
+def activity(p):
+    """horas con el equipo encendido por día, el último año (journalctl --list-boots)"""
+    days = {}
+    try:
+        for b in json.loads(out("journalctl", "--list-boots", "-o", "json", timeout=30) or "[]"):
+            a, z = b["first_entry"] / 1e6, b["last_entry"] / 1e6
+            while a < z:
+                end_ = time.mktime(time.localtime(a)[:3] + (0, 0, 0, 0, 0, -1)) + 86400
+                d = time.strftime("%Y-%m-%d", time.localtime(a))
+                days[d] = days.get(d, 0) + (min(z, end_) - a) / 3600
+                a = max(end_, a + 1)
+    except (ValueError, KeyError):
+        pass
+    print(json.dumps({k: round(v, 1) for k, v in days.items()}))
+    return 0

@@ -1,0 +1,320 @@
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import qs.core
+import qs.ui
+import qs.services
+import "LauncherCalc.js" as Calc
+
+// búsqueda con modos por su primer signo: = cuenta, > comando, / portapapeles, ! emoji, # color, @ música
+Item {
+    id: b
+    required property string layerName
+    readonly property bool shown: Ui.open === layerName
+    readonly property bool up: Cfg.d.launcher.pos[0] === "b"
+    readonly property var modes: [["", Tr.t("Apps")], ["=", Tr.t("Cuenta")], [">", Tr.t("Comando")], ["/", Tr.t("Portapapeles")], ["!", Tr.t("Emoji")], ["#", Tr.t("Color")], ["@", Tr.t("Música")]]
+    readonly property string text: field.text
+    readonly property string mode: "=>/!#@".includes(text[0] || " ") ? text[0] : ""
+    readonly property string term: (mode ? text.slice(1) : text).trim()
+    property int sel: 0
+    readonly property int most: 6
+    readonly property int line: 59
+    implicitWidth: 660
+    implicitHeight: 142 + 20 + most * line - 3
+    focus: true
+
+    property bool born: false           // al nacer empieza una sola vez: la primera se lleva Ui.query
+    Component.onCompleted: { born = true; start(); }
+    Component.onDestruction: Quickshell.execDetached(["sh", "-c", "rm -f \"$1\"/*", "sh", Env.cache + "/clip"])
+    onShownChanged: if (shown && born) start()
+    function start() {
+        field.text = layerName === "clip" ? "/" : Ui.query;
+        Ui.query = "";
+        sel = 0;
+        clips.exec(clips.command);
+        field.input.cursorPosition = field.text.length;
+        field.grab();
+    }
+    Connections { target: Ui; function onQueryChanged() { if (b.shown && Ui.query !== "" && b.layerName === "launcher") b.start(); } }
+    // cambiar de modo conserva lo escrito
+    function setMode(m) { field.text = m + (mode ? text.slice(1) : text); field.input.cursorPosition = field.text.length; field.grab(); }
+    function stepMode(d) { const i = modes.findIndex(m => m[0] === mode); setMode(modes[(i + d + modes.length) % modes.length][0]); }
+
+    function copy(t) { Quickshell.execDetached(["wl-copy", "--", t]); }
+    // lo que usa la pantalla espera a que esta capa se haya ido
+    function later(...cmd) { Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$@\"", "sh", Env.bin, ...cmd]); }
+    function shell(cmd, hidden) {
+        if (hidden) return Env.launch(cmd);
+        Apps.inTerm(cmd + "\nexec \"${SHELL:-sh}\"");
+    }
+    function none(icon, title, sub) { return [{ icon: icon, title: title, sub: sub ?? "", run: null }]; }
+
+    // ---- portapapeles
+    property var clipList: null         // null = aún no se sabe
+    property bool clipMissing: false
+    property bool wiping: false
+    onModeChanged: { wiping = false; }
+    onTextChanged: { sel = 0; wiping = false; if (text[0] === "@") wait.restart(); }
+    Process {
+        id: clips
+        command: ["sh", "-c", "command -v cliphist >/dev/null || exit 9; exec cliphist list 2>/dev/null"]
+        stdout: StdioCollector { id: clipOut }
+        onExited: code => {
+            b.clipMissing = code === 9;
+            b.clipList = clipOut.text.split("\n").filter(l => l.includes("\t")).map(l => {
+                const i = l.indexOf("\t"), t = l.slice(i + 1), img = t.match(/^\[\[ binary data ([\d.]+ \w+) (\w+) (\d+)x(\d+) \]\]$/);
+                return { id: l.slice(0, i), line: l, img: img, text: t.replace(/\s+/g, " ").trim() };
+            });
+        }
+    }
+    function clipRow(c) {
+        const hex = c.text.match(/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+        const o = { run: () => Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | cliphist decode | wl-copy", "sh", c.line]), del: c };
+        if (c.img) return Object.assign(o, { thumb: { id: c.id, line: c.line }, title: Tr.t("Imagen"), sub: c.img[3] + " × " + c.img[4] + " · " + c.img[1] });
+        if (hex) return Object.assign(o, { dot: argb(c.text), title: c.text, sub: Tr.t("Color") });
+        const url = /^(https?|ftp|file):\/\/\S+$/i.test(c.text);
+        return Object.assign(o, { icon: url ? "link" : "content_paste", title: c.text || " ", sub: url ? Tr.t("Enlace") : Tr.t("Texto") });
+    }
+    function drop(c) {
+        clipList = clipList.filter(x => x !== c);
+        sel = Math.max(0, Math.min(sel, rows.length - 1));
+        Quickshell.execDetached(["sh", "-c", "printf '%s\\n' \"$1\" | cliphist delete", "sh", c.line]);
+    }
+    function wipe() {
+        wiping = false;
+        clipList = [];
+        Quickshell.execDetached(["cliphist", "wipe"]);
+    }
+
+    // ---- emoji: se leen la primera vez que se piden
+    property var faces: null
+    readonly property bool wantFaces: mode === "!"
+    FileView {
+        path: b.wantFaces || b.faces ? Quickshell.shellPath("panels/LauncherEmoji.json") : ""
+        onLoaded: b.faces = JSON.parse(text())
+    }
+    function faceRows(q) {
+        if (!faces) return [];
+        const es = Tr.lang === "es", words = Apps.fold(q).split(/\s+/).filter(w => w), hit = t => words.every(w => t.includes(w));
+        const kao = faces.kaomoji.filter(k => !words.length || hit(Apps.fold(k.join(" ")))).map(k => ({ icon: "mood", title: k[0], sub: es ? k[2] : k[1], run: () => copy(k[0]) }));
+        const emo = [];
+        for (const e of faces.emoji) {
+            const name = es ? e[2] : e[1], n = words.length ? Apps.fold(name) : "";
+            if (words.length && !hit(n) && !hit(Apps.fold(e.join(" ")))) continue;
+            const p = !words.length ? 0 : n === words[0] ? 3 : n.startsWith(words[0]) ? 2 : hit(n) ? 1 : 0;
+            emo.push({ p: p, glyph: e[0], title: Tr.cap(name), sub: "", run: () => copy(e[0]) });
+        }
+        emo.sort((x, y) => y.p - x.p);
+        return words.length ? emo.concat(kao) : kao.concat(emo);
+    }
+
+    // ---- colores
+    function argb(h) {                  // #rrggbbaa de la web -> #aarrggbb de Qt
+        return h.length === 9 ? "#" + h.slice(7) + h.slice(1, 7) : h;
+    }
+    function hex(c) { const h = v => Math.round(v * 255).toString(16).padStart(2, "0"); return "#" + h(c.r) + h(c.g) + h(c.b); }
+    function colorRows(q) {
+        const o = [], m = q.replace(/^#/, "").match(/^(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+        if (m) {
+            const h = "#" + m[0].toLowerCase(), c = Qt.color(argb(h)), n = v => Math.round(v * 255), k = Math.max(0, c.hslHue);
+            const rgb = "rgb(" + [n(c.r), n(c.g), n(c.b)].join(", ") + ")", hsl = "hsl(" + Math.round(k * 360) + ", " + Math.round(c.hslSaturation * 100) + "%, " + Math.round(c.hslLightness * 100) + "%)";
+            for (const t of [h, rgb, hsl]) o.push({ dot: argb(h), title: t, sub: Tr.t("Intro lo copia"), run: () => copy(t) });
+        }
+        const f = Apps.fold(q), ok = t => m || !f || Apps.fold(t).includes(f), pick = Tr.t("Elegir un color de la pantalla");
+        if (ok(pick)) o.push({ icon: "colorize", title: pick, sub: Tr.t("Se copia el código"), run: () => later("pick") });
+        if (m) return o;
+        for (const [name, c] of [[Tr.t("Color principal"), Col.p], [Tr.t("Contenedor principal"), Col.pc], [Tr.t("Color secundario"), Col.s], [Tr.t("Contenedor secundario"), Col.sc], [Tr.t("Color terciario"), Col.t], [Tr.t("Contenedor terciario"), Col.tc], [Tr.t("Superficie"), Col.bg], [Tr.t("Texto"), Col.on]]) {
+            const h = hex(c);
+            if (ok(name + " " + h)) o.push({ dot: h, title: name, sub: h + " · " + Tr.t("de la paleta actual"), run: () => copy(h) });
+        }
+        return o.length ? o : none("palette", Tr.t("Escribe un código de color"), Tr.t("Por ejemplo, %1", "#8ab4f8"));
+    }
+
+    // ---- música: lo que suena y, con spotify_player, su buscador
+    property var found: null            // { q, data } | { q, error }
+    Timer { id: wait; interval: 450; onTriggered: if (b.mode === "@" && b.term && b.term !== b.found?.q && !songs.running) { songs.q = b.term; songs.running = true; } }
+    Process {
+        id: songs
+        property string q
+        command: ["sh", "-c", "command -v spotify_player >/dev/null || exit 9; exec timeout 15 spotify_player search \"$1\" 2>/dev/null", "sh", q]
+        stdout: StdioCollector { id: songOut }
+        onExited: code => {
+            let data = null;
+            try { data = JSON.parse(songOut.text); } catch (e) {}
+            b.found = data ? { q: q, data: data } : { q: q, error: code === 9 ? "missing" : "net" };
+            if (b.mode === "@" && b.term !== q) wait.restart();
+        }
+    }
+    function musicRows(q) {
+        const o = [], names = l => (l ?? []).map(a => a.name).join(", "), id = x => String(x.id).split(":").pop(), play = (...a) => () => Quickshell.execDetached(["spotify_player", "playback", "start", ...a]);
+        if (!q) {
+            const p = Media.p;
+            for (const x of Media.all) if (x.trackTitle) o.push({ icon: x.isPlaying ? "pause" : "play_arrow", title: x.trackTitle, sub: [x.trackArtist, x.identity].filter(s => s).join(" · "), stay: true, run: () => { if (x.canTogglePlaying) x.togglePlaying(); } });
+            if (Media.there && p.canGoNext) o.push({ icon: "skip_next", title: Tr.t("Siguiente"), sub: p.identity, stay: true, run: () => Media.next() });
+            if (Media.there && p.canGoPrevious) o.push({ icon: "skip_previous", title: Tr.t("Anterior"), sub: p.identity, stay: true, run: () => Media.prev() });
+            return o.length ? o : none("music_off", Tr.t("No suena nada"), Tr.t("Escribe una canción, un artista o un álbum"));
+        }
+        if (!found || found.q !== q && !found.data) return none("search", Tr.t("Buscando…"), q);
+        if (found.error === "missing") return none("music_off", Tr.t("Buscar canciones necesita spotify-player"), Tr.t("Se instala con los extras de música"));
+        if (found.error) return none("cloud_off", Tr.t("spotify-player no responde"), Tr.t("Ábrelo, inicia sesión y vuelve a buscar"));
+        const d = found.data;
+        for (const t of (d.tracks ?? []).slice(0, 8)) o.push({ icon: "music_note", title: t.name, sub: names(t.artists) + (t.album ? " · " + t.album.name : ""), run: play("track", "--id", id(t)) });
+        for (const a of (d.artists ?? []).slice(0, 3)) o.push({ icon: "artist", title: a.name, sub: Tr.t("Artista"), run: play("context", "--id", id(a), "artist") });
+        for (const a of (d.albums ?? []).slice(0, 4)) o.push({ icon: "album", title: a.name, sub: Tr.t("Álbum") + " · " + names(a.artists), run: play("context", "--id", id(a), "album") });
+        for (const l of (d.playlists ?? []).slice(0, 4)) o.push({ icon: "queue_music", title: l.name, sub: Tr.t("Lista"), run: play("context", "--id", id(l), "playlist") });
+        return o.length ? o : none("search_off", Tr.t("Nada coincide"), q);
+    }
+
+    // ---- apps
+    function runRow(q, sub) { return { icon: "terminal", title: mode ? q : Tr.t("Ejecutar %1", q), sub: sub, run: shift => shell(q, shift) }; }
+    function appRows(q) {
+        const o = [], k = Apps.fold(q);
+        if (Calc.looks(q)) { const v = Calc.calc(q); if (v !== null) o.push({ icon: "calculate", title: String(v), sub: q + " · " + Tr.t("Intro copia el resultado"), run: () => copy(String(v)) }); }
+        const list = Apps.find(q).map(e => ({ app: e, title: e.name, sub: e.genericName || e.comment || "", run: () => Apps.open(e) }));
+        const mine = { icon: "settings", title: Tr.t("Ajustes"), sub: "Mosaiku", run: () => Ui.goSettings("") };
+        if (!k) list.push(mine);
+        else if (Apps.fold(mine.title + " mosaiku").split(" ").some(w => w.startsWith(k))) list.unshift(mine);
+        o.push(...list);
+        return o.length ? o : [runRow(q, Tr.t("Ninguna app coincide"))];
+    }
+
+    readonly property var rows: {
+        const q = term;
+        switch (mode) {
+        case "=": {
+            const v = Calc.calc(q);
+            if (v === null) return none("calculate", q ? "…" : Tr.t("Escribe una cuenta"), Tr.t("Vale con + − × ÷ ^ %, paréntesis y sqrt, sin, log…"));
+            return [{ icon: "calculate", title: String(v), sub: Tr.t("Intro copia el resultado"), run: () => copy(String(v)) }];
+        }
+        case ">": return q ? [runRow(q, Tr.t("Se ejecuta en la terminal · con Mayús, sin ventana"))] : none("terminal", Tr.t("Escribe un comando"), Tr.t("Se ejecuta en la terminal · con Mayús, sin ventana"));
+        case "/": {
+            if (clipMissing) return none("content_paste_off", Tr.t("El historial necesita cliphist"));
+            if (!clipList) return [];
+            const k = Apps.fold(q), l = clipList.map(clipRow).filter(r => !k || Apps.fold(r.title + " " + (r.thumb ? "" : r.sub)).includes(k));
+            return l.length ? l : none("content_paste", clipList.length ? Tr.t("Nada coincide") : Tr.t("Aún no has copiado nada"));
+        }
+        case "!": { const l = faceRows(q); return l.length || !faces ? l : none("sentiment_neutral", Tr.t("Nada coincide"), Tr.t("Prueba con gato, corazón o risa")); }
+        case "#": return colorRows(q);
+        case "@": return musicRows(q);
+        }
+        return appRows(q);
+    }
+    function go(i, shift) {
+        const r = rows[i];
+        if (!r?.run) return;
+        if (!r.stay) Ui.close();
+        r.run(shift);
+    }
+    function move(d, wrap) {
+        const n = rows.length;
+        if (n) sel = wrap ? (sel + d + n) % n : Math.max(0, Math.min(n - 1, sel + d));
+    }
+
+    Connections {
+        target: field.input.Keys
+        function onPressed(e) {
+            const shift = !!(e.modifiers & Qt.ShiftModifier), ctrl = !!(e.modifiers & Qt.ControlModifier);
+            e.accepted = true;
+            if (e.key === Qt.Key_Down || ctrl && (e.key === Qt.Key_J || e.key === Qt.Key_N)) b.move(1, true);
+            else if (e.key === Qt.Key_Up || ctrl && (e.key === Qt.Key_K || e.key === Qt.Key_P)) b.move(-1, true);
+            else if (e.key === Qt.Key_PageDown) b.move(b.most, false);
+            else if (e.key === Qt.Key_PageUp) b.move(-b.most, false);
+            else if (e.key === Qt.Key_Tab) b.stepMode(1);
+            else if (e.key === Qt.Key_Backtab) b.stepMode(-1);
+            else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) b.go(b.sel, shift);
+            else if (e.key === Qt.Key_Delete && shift && b.rows[b.sel]?.del) b.drop(b.rows[b.sel].del);
+            else e.accepted = false;
+        }
+    }
+
+    // la caja mide lo que pide la lista; el hueco que sobra también cierra
+    MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
+    RectangularShadow { anchors.fill: card; radius: 32; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+    Rectangle {
+        id: card
+        width: parent.width
+        height: list.y + list.height + 20
+        y: b.up ? parent.height - height : 0
+        radius: 32
+        color: Col.low
+        clip: true
+        Behavior on height { AMed {} }
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
+
+        Field {
+            id: field
+            x: 20; y: 20
+            width: parent.width - 40; height: 60
+            icon: b.mode === "/" ? "content_paste" : "search"
+            hint: Tr.t("Busca apps o haz una cuenta")
+            IcBtn { visible: field.text !== ""; size: 40; icon: "close"; tip: Tr.t("Vaciar"); activeFocusOnTab: false; onClicked: { field.text = ""; field.grab(); } }
+        }
+        Row {
+            visible: !b.wiping
+            x: 20; y: 94
+            spacing: 6
+            Repeater {
+                model: b.modes
+                Chip { required property var modelData; text: modelData[1]; on: b.mode === modelData[0]; activeFocusOnTab: false; onClicked: b.setMode(modelData[0]) }
+            }
+        }
+        ListView {
+            id: list
+            x: 20; y: 142
+            width: parent.width - 40
+            height: Math.min(b.height - y - 20, Math.max(1, Math.min(b.most, b.rows.length)) * b.line - 3)
+            clip: true
+            spacing: 3
+            model: b.rows
+            currentIndex: b.sel
+            highlightMoveDuration: Mo.off ? 0 : 160
+            boundsBehavior: Flickable.StopAtBounds
+            delegate: LauncherRow {
+                width: list.width
+                on: index === b.sel && can
+                first: index === 0
+                last: index === list.count - 1
+                onPicked: shift => { b.sel = index; b.go(index, shift); }
+                onDropped: b.drop(modelData.del)
+            }
+            // la rueda va de fila en fila
+            property real to: 0
+            NumberAnimation { id: glide; target: list; property: "contentY"; to: list.to; duration: Mo.off ? 0 : 180; easing.type: Easing.OutCubic }
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: e => {
+                    const top = Math.max(0, list.contentHeight - list.height), now = glide.running ? list.to : list.contentY;
+                    if (e.angleDelta.y % 120) {    // panel táctil: sigue al dedo
+                        list.contentY = Math.max(0, Math.min(top, now - (e.pixelDelta.y || e.angleDelta.y / 2)));
+                        return;
+                    }
+                    list.to = Math.max(0, Math.min(top, Math.round((now - e.angleDelta.y / 120 * 2 * b.line) / b.line) * b.line));
+                    glide.restart();
+                }
+            }
+        }
+        Rectangle { visible: list.contentHeight > list.height + 1; anchors.right: parent.right; anchors.rightMargin: 8; y: list.y + list.visibleArea.yPosition * list.height; width: 4; height: Math.max(24, list.visibleArea.heightRatio * list.height); radius: 2; color: Col.thin }
+        IcBtn {
+            visible: b.mode === "/" && !b.wiping && (b.clipList?.length ?? 0) > 0
+            anchors { right: parent.right; rightMargin: 20 }
+            y: 94; size: 34
+            icon: "delete_sweep"
+            tip: Tr.t("Borrar todo el historial")
+            activeFocusOnTab: false
+            onClicked: { b.wiping = true; field.grab(); }
+        }
+        Item {
+            visible: b.wiping
+            x: 20; y: 94
+            width: parent.width - 40; height: 34
+            Tx { anchors.verticalCenter: parent.verticalCenter; leftPadding: 4; text: Tr.t("¿Borrar todo el historial?"); w: 600 }
+            Row {
+                anchors.right: parent.right
+                spacing: 6
+                Btn { implicitHeight: 34; size: 14; kind: "text"; text: Tr.t("Cancelar"); activeFocusOnTab: false; onClicked: b.wiping = false }
+                Btn { implicitHeight: 34; size: 14; kind: "danger"; text: Tr.t("Borrar"); activeFocusOnTab: false; onClicked: b.wipe() }
+            }
+        }
+    }
+}

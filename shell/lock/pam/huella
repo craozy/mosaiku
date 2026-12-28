@@ -1,0 +1,2 @@
+# Mosaiku: solo la huella, a la vez que la contraseña. Se usa si el inicio de sesión del equipo ya la admite
+auth required pam_fprintd.so max-tries=1

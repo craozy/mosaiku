@@ -1,0 +1,2 @@
+-- Tu configuración: se carga al final y Mosaiku no la toca al actualizar.
+-- Ejemplo: hl.window_rule({ match = { class = "^mpv$" }, float = true })
