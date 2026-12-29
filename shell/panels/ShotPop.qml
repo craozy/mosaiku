@@ -22,7 +22,7 @@ Scope {
     function quote(f) { return "'" + f.replace(/'/g, "'\\''") + "'"; }
     function open() { Env.launch("xdg-open " + quote(file)); hide(); }
     function folder() { Env.launch("xdg-open " + quote(file.slice(0, file.lastIndexOf("/")))); hide(); }
-    function copy() { Quickshell.execDetached(["sh", "-c", s.video ? "printf 'file://%s\\r\\n' \"$1\" | wl-copy --type text/uri-list" : "wl-copy --type image/png < \"$1\"", "sh", file]); done.restart(); }
+    function copy() { Snd.play("copia"); Quickshell.execDetached(["sh", "-c", s.video ? "printf 'file://%s\\r\\n' \"$1\" | wl-copy --type text/uri-list" : "wl-copy --type image/png < \"$1\"", "sh", file]); done.restart(); }
     // a la papelera; sin papelera, se borra
     function trash() { Quickshell.execDetached(["sh", "-c", "gio trash -- \"$1\" 2>/dev/null || rm -f -- \"$1\"", "sh", file]); hide(); }
     Process {

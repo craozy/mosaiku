@@ -15,6 +15,7 @@ from .theme import GREETER
 SHARE = "/usr/local/share/mosaiku-greeter"
 SESSION = "/usr/local/bin/mosaiku-greeter-session"
 CONF = "/etc/greetd/config.toml"
+BOOT = "/usr/local/bin/mosaiku-boot-session"
 
 SCRIPT = """#!/bin/sh
 # Mosaiku: pantalla de acceso. Si no llega a funcionar, arranca la que había antes.
@@ -41,6 +42,19 @@ echo $((n + 1)) > "$state/fails" 2>/dev/null
 fallback
 """
 
+# Al encender, la sesión carga detrás del bloqueo: Hyprland nace cerrado (--locked-cmd) y no hay cambio de compositor al entrar.
+# greetd solo la lanza una vez por arranque; si falta algo o termina, sale la pantalla de acceso
+BOOT_SCRIPT = """#!/bin/sh
+# Mosaiku: al encender, la sesión arranca ya bloqueada. Si algo falta, sale la pantalla de acceso.
+bin="$HOME/.local/bin/mosaiku"
+[ -x "$bin" ] && [ -f "$HOME/.local/share/mosaiku/app/shell/lock.qml" ] || exit 1
+grep -q mosaiku/hypr.lua "$HOME/.config/hypr/hyprland.lua" 2>/dev/null || exit 1
+command -v quickshell >/dev/null && command -v start-hyprland >/dev/null || exit 1
+Hyprland --help 2>/dev/null | grep -q -e --locked-cmd || exit 1      # sin esto nacería abierta
+export XDG_SESSION_TYPE=wayland XDG_SESSION_DESKTOP=hyprland DESKTOP_SESSION=hyprland XDG_CURRENT_DESKTOP=Hyprland
+exec start-hyprland -- --locked-cmd "'$bin' lock boot"
+"""
+
 
 def current(paths):
     """la orden de greetd que hay ahora y su usuario"""
@@ -65,8 +79,10 @@ def previous(paths):
     return cmd, user
 
 
-def config(user):
-    return f'# Mosaiku: pantalla de acceso (la configuración anterior vuelve con "mosaiku restore")\n[terminal]\nvt = 1\n\n[default_session]\ncommand = "{SESSION}"\nuser = "{user}"\n'
+def config(user, boot=""):
+    """boot = la persona cuya sesión arranca bloqueada al encender; "" = siempre la pantalla de acceso"""
+    first = f'\n[initial_session]\ncommand = "{BOOT}"\nuser = "{boot}"\n' if boot else ""
+    return f'# Mosaiku: pantalla de acceso (la configuración anterior vuelve con "mosaiku restore")\n[terminal]\nvt = 1\n\n[default_session]\ncommand = "{SESSION}"\nuser = "{user}"\n' + first
 
 
 def script(before):
@@ -75,7 +91,18 @@ def script(before):
     return SCRIPT.format(fallback=fb, share=SHARE, greeter=GREETER)
 
 
-def install(paths, j, me):
+def boot(paths, j, me, on):
+    """enciende o apaga el arranque con la sesión bloqueada; False si la pantalla de acceso no es la nuestra"""
+    cmd, user = current(paths)
+    if SESSION not in cmd:
+        return False
+    if on:
+        j.root_write(BOOT, BOOT_SCRIPT, 0o755)
+    j.root_write(CONF, config(user, me if on else ""), 0o644)
+    return True
+
+
+def install(paths, j, me, direct=False):
     """escribe todo a través del registro; no arranca ni para nada: se verá al cerrar sesión o reiniciar"""
     before, user = previous(paths)
     for d, _, fs in os.walk(f"{REPO}/greeter"):
@@ -105,7 +132,9 @@ def install(paths, j, me):
     j.root_run(["install", "-dm755", *(["-o", me] if not paths.root else []), base + "/theme"])
     j.root_run(["install", "-dm755", *(["-o", user] if not paths.root else []), base + "/run"])
     j.root_write(SESSION, script(before), 0o755)
-    j.root_write(CONF, config(user), 0o644)
+    if direct:
+        j.root_write(BOOT, BOOT_SCRIPT, 0o755)
+    j.root_write(CONF, config(user, me if direct else ""), 0o644)
     return before
 
 

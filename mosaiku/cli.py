@@ -8,15 +8,15 @@
   mosaiku theme [imagen] [--light|--dark] [--palette nombre] [--scheme expressive|tonal] [--tone duo|original]
   mosaiku shot area|window|full|edit    mosaiku rec [area|full] [mute]    mosaiku capture | pick | ocr | qr
   mosaiku vol +5|-5|mute|micmute    mosaiku bright +5|-5|N    mosaiku night | noise | camera | awake | game [on|off|toggle]
-  mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor
-  mosaiku greeter preview|reset    mosaiku walls
+  mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor|tmux
+  mosaiku greeter preview|reset|direct on|off    mosaiku walls
 """
 import json
 import os
 import subprocess
 import sys
 
-from . import actions, hypr, i18n, journal, settings, shellctl, system, theme, tools
+from . import actions, cursors, hypr, i18n, journal, pkg, settings, shellctl, system, theme, tools, wallhaven
 from .apps import APPS
 from .i18n import T
 from .paths import REPO, Paths
@@ -168,13 +168,22 @@ def session(p):
             theme.apply(p)
         except theme.ThemeError as e:
             print(e, file=sys.stderr)
+    else:
+        theme.refresh(p)
     hypr.write(p, s)
     if tools.have("wl-paste", "cliphist") and not any("cliphist" in " ".join(c) for _, c in shellctl.procs("wl-paste")):
         for t in ("text", "image"):
             shellctl.spawn(["wl-paste", "--type", t, "--watch", "cliphist", "store"])
     if s["night"]["on"]:
         tools.night(p, "apply")
-    return 0 if shellctl.start(p) else 1
+    cursors.apply(p, s)
+    # al encender, detrás del bloqueo: descubre el escritorio él, y la bienvenida suena al entrar
+    shut = hypr.hyprctl("locked") == "true"
+    if not shellctl.start(p, intro=not shut):
+        return 1
+    if not shut:
+        shellctl.ipc(p, "sound", "inicio")
+    return 0
 
 
 def do_theme(p, args):
@@ -194,6 +203,8 @@ def do_theme(p, args):
         return 1
     hypr.write(p, settings.load(p))
     hypr.apply_live(p, settings.load(p))
+    if settings.load(p)["cursor"]["theme"].startswith(cursors.AUTO):       # tarda un par de segundos: aparte
+        shellctl.spawn([sys.executable, "-P", "-B", "-m", "mosaiku", "cursors", "tint"], env={**os.environ, "PYTHONPATH": REPO})
     print(json.dumps({"image": r["image"], "source": r["source"]}))
     return 0
 
@@ -238,30 +249,50 @@ LOCK = """n=0
 while [ $n -lt 8 ]; do
   s=$(date +%s); quickshell -p "$1"; r=$?
   [ $r = 10 ] && exit 0
-  [ $r = 3 ] && hyprctl locked | grep -q true && exit 0
+  [ -z "$3" ] && [ $r = 3 ] && hyprctl locked | grep -q true && exit 0
   [ $(($(date +%s) - s)) -gt 60 ] && n=0
   n=$((n + 1)); sleep .3
 done
+# al encender aún no hay nada abierto: mejor volver a la pantalla de acceso que quedarse fuera
+[ -n "$3" ] && hyprctl dispatch 'hl.dsp.exit()'
 notify-send -u critical Mosaiku "$2"
 """
 
 
 def lock(p, args):
-    qml, see = f"{p.app}/shell/lock.qml", "preview" in args
+    qml, see, boot = f"{p.app}/shell/lock.qml", "preview" in args, "boot" in args
     if not see and any(qml in c and b"MOSAIKU_PREVIEW=1" not in tools.read_bytes(f"/proc/{i}/environ") for n in ("quickshell", ".quickshell-wra") for i, c in shellctl.procs(n)):
         return 0
-    env = {**os.environ, **shellctl.SLIM, "QT_QPA_PLATFORM": "wayland", "MOSAIKU_PREVIEW": "1" if see else ""}
+    env = {**os.environ, **shellctl.SLIM, "QT_QPA_PLATFORM": "wayland", "MOSAIKU_PREVIEW": "1" if see else "", "MOSAIKU_BOOT": "1" if boot else ""}
     os.makedirs(p.state, exist_ok=True)
-    if not see:
-        hypr.hyprctl("eval", "hl.config({ misc = { allow_session_lock_restore = true } })")
+    relock = lambda: hypr.hyprctl("eval", "hl.config({ misc = { allow_session_lock_restore = true } })")
+    if not see and not boot:
+        relock()
     with open(f"{p.state}/lock.log", "a" if see else "w") as log:
-        subprocess.Popen(["quickshell", "-p", qml] if see else ["sh", "-c", LOCK, "sh", qml, T("La pantalla de bloqueo no funciona")],
+        subprocess.Popen(["quickshell", "-p", qml] if see else ["sh", "-c", LOCK, "sh", qml, T("La pantalla de bloqueo no funciona"), "1" if boot else ""],
                          stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, env=env)
+    if boot:
+        relock()        # después: Hyprland está arrancando y aún no contesta
     return 0
 
 
 def greeter_cmd(p, args):
+    from . import greeter
     from .greeter import SHARE
+    if args[:1] == ["direct"] and args[1:] in (["on"], ["off"]):
+        import getpass
+        on = args[1] == "on"
+        try:
+            ok = greeter.boot(p, journal.Journal(p, "runtime"), getpass.getuser(), on)
+        except (OSError, subprocess.CalledProcessError) as e:
+            print(T("No se pudo cambiar el arranque: %1", e), file=sys.stderr)
+            return 1
+        if not ok:
+            print(T("Antes hay que instalar la pantalla de acceso: «mosaiku install --greeter»"), file=sys.stderr)
+            return 1
+        settings.update(p, lock__boot=on)
+        print(T("Al encender, tu sesión arrancará ya cargada y bloqueada.") if on else T("Al encender saldrá la pantalla de acceso."))
+        return 0
     if args[:1] == ["reset"]:
         return subprocess.run(["sudo", "rm", "-f", f"{theme.GREETER}/run/fails"]).returncode
     if args[:1] == ["preview"]:
@@ -309,11 +340,14 @@ def main(argv=None):
               "shot": lambda: tools.shot(p, *args[:1]), "rec": lambda: tools.rec(p, *args[:2]), "ocr": lambda: tools.ocr(p, *args[:1]), "qr": lambda: tools.qr(p, *args[:1]), "pick": lambda: tools.pick(p),
               "vol": lambda: tools.vol(p, *args[:1]), "bright": lambda: tools.bright(p, *args[:2]), "night": lambda: tools.night(p, *args[:1]), "noise": lambda: tools.noise(p, *args[:1]),
               "noise-test": lambda: tools.noise_test(p), "camera": lambda: tools.camera(p, *args[:1]), "open": lambda: tools.open_(p, *args[:1]), "edit": lambda: tools.edit(p, args), "power": lambda: tools.power(p, args[0]) if args else 0 if shellctl.ipc(p, "powermenu", "")[0] else 1,
-              "term": lambda: tools.term(p, *args) if args and args[0] in ("restore", "update", "status") else 2,
+              "term": lambda: tools.term(p, *args) if args and args[0] in ("restore", "update", "status", "greeter") else 2,
               "greeter": lambda: greeter_cmd(p, args),
               "walls": lambda: (os.makedirs(p.walls, exist_ok=True), actions.classics(p, print))[1] and 1 or 0,
               # para la interfaz
               "preview": lambda: preview(p, args), "still": lambda: still(p, args), "updates": lambda: tools.updates(p), "weather": lambda: tools.weather(p, " ".join(args)), "lyrics": lambda: tools.lyrics(p, *args[:3]),
+              "wallhaven": lambda: wallhaven.get(p, *args[1:3]) if args[:1] == ["get"] else wallhaven.search(p, *args[1:4]),
+              "cursors": lambda: cursors.main(p, args),
+              "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),
               "apps": lambda: tools.apps_list(p), "activity": lambda: tools.activity(p), "launch": lambda: tools.launch(" ".join(args)) or 0,
               "monitors": lambda: print(json.dumps(hypr.monitors())) or 0, "try-monitors": lambda: print(json.dumps({"error": hypr.trial(p, json.loads(args[0]))})) or 0,
               "keep-monitors": lambda: hypr.trial_end(p, keep=True), "revert-monitors": lambda: hypr.trial_end(p), "monitors-guard": lambda: hypr.trial_guard(p, *args[:2]),

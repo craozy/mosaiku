@@ -19,6 +19,47 @@ Singleton {
     function base(p) { return p.split("/").pop().replace(/\.[^.]+$/, ""); }
     function scan() { if (!look.running) look.running = true; }
     function fetch() { get.running = true; }
+
+    // ---- wallhaven.cc: los que llenan la pantalla, por páginas. Se ven en miniatura y al aplicar se baja el entero
+    property var web: []                // { path (miniatura), kind: web, name, sub, id, url }
+    property var webGot: ({})           // las que ya tienen miniatura
+    property string webAsk: ""
+    property string webScreen: ""
+    property string webFailed: ""
+    property bool webMore: false
+    property bool webReady: false
+    readonly property alias webBusy: net.running
+    readonly property alias bringing: bring.running
+    function seek(q, screen) { web = []; webGot = {}; webMore = false; webReady = false; webAsk = q; net.on = screen; net.page = 1; net.go(); }
+    function more() { if (webMore && !net.running) { net.page++; net.go(); } }
+    Process {
+        id: net
+        property int page: 1
+        property string on
+        function go() { w.webFailed = ""; running = false; exec([Env.bin, "wallhaven", "search", w.webAsk, String(page), on]); }
+        // la lista llega enseguida; las miniaturas, después y de una en una
+        stdout: SplitParser {
+            onRead: line => {
+                let j;
+                try { j = JSON.parse(line); } catch (e) { return; }
+                if (j.error) { w.webFailed = j.error; if (net.page > 1) net.page--; w.webReady = true; return; }
+                if (j.got) { w.webGot = Object.assign({}, w.webGot, { [j.got]: true }); return; }
+                if (j.lost) { w.web = w.web.filter(v => v.id !== j.lost); return; }
+                w.webScreen = j.screen;
+                w.webMore = j.more;
+                w.webGot = Object.assign({}, w.webGot, ...j.list.filter(n => n.got).map(n => ({ [n.id]: true })));
+                // de una página a otra se repiten si entra uno nuevo entre medias
+                w.web = [...w.web, ...j.list.filter(n => !w.web.some(o => o.id === n.id)).map(n => ({ path: n.path, kind: "web", id: n.id, url: n.url, name: n.res, sub: "wallhaven.cc · " + n.id + " · " + (n.size / 1048576).toFixed(1) + " MB" }))];
+                w.webReady = true;
+            }
+        }
+    }
+    function applyWeb(v, o) { if (bring.running || busy) return; failed = ""; bring.o = o; bring.exec([Env.bin, "wallhaven", "get", v.id, v.url]); }
+    Process {
+        id: bring
+        property var o
+        stdout: StdioCollector { onStreamFinished: { let j = {}; try { j = JSON.parse(text); } catch (e) {} if (j.path) { w.apply(j.path, bring.o); w.scan(); } else w.failed = j.error ?? Tr.t("No se pudo cambiar el fondo"); } }
+    }
     property var after: null            // lo pedido mientras se tiñe: va detrás, todo junto
     function apply(path, o) {
         if (busy) { after = [path, Object.assign({}, after?.[1], o)]; return; }

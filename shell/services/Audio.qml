@@ -16,7 +16,7 @@ Singleton {
     readonly property var nodes: Pipewire.nodes.values
     readonly property var sinks: nodes.filter(n => n.audio && n.isSink && !n.isStream)
     readonly property var mics: nodes.filter(n => n.audio && !n.isSink && !n.isStream && !n.name.endsWith(".monitor"))
-    readonly property var streams: nodes.filter(n => n.audio && n.isStream && n.isSink)
+    readonly property var streams: nodes.filter(n => n.audio && n.isStream && n.isSink && n.name !== "mosaiku-sonidos")
     // apps que escuchan el micrófono ahora mismo
     readonly property var listeners: nodes.filter(n => n.audio && n.isStream && !n.isSink && !(n.properties["node.name"] ?? "").startsWith("capture.mosaiku") && (n.properties["application.name"] ?? "") !== "cava" && !(n.properties["stream.monitor"] === "true") && !/cava|quickshell/i.test(label(n)))
     readonly property string icon: muted || vol < 0.005 ? "volume_off" : vol < 0.5 ? "volume_down" : "volume_up"

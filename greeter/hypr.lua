@@ -31,10 +31,14 @@ if not ("," .. layout .. ","):find(",us,", 1, true) then
 end
 
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = "auto" })
+-- la misma señal que el escritorio, para que el monitor no la busque de nuevo al entrar
+for name, mode, pos, scale, turn, vrr, bits in read(state .. "/theme/monitors"):gmatch("([%w%-_]+) ([%w%.@]+) ([%w%-]+) ([%d%.]+) (%d) (%d) (%d+)\n") do
+  hl.monitor({ output = name, mode = mode, position = pos, scale = scale, transform = tonumber(turn), vrr = tonumber(vrr), bitdepth = tonumber(bits) })
+end
 hl.config({
   input = { kb_layout = layout, kb_variant = variant, kb_options = kb("options", "Options") or "", follow_mouse = 1, touchpad = { tap_to_click = true } },
   animations = { enabled = false },
-  misc = { disable_hyprland_logo = true, disable_splash_rendering = true, disable_watchdog_warning = true, key_press_enables_dpms = true, mouse_move_enables_dpms = true },
+  misc = { background_color = "rgb(" .. (theme:match('"surface"%s*:%s*"#(%x%x%x%x%x%x)"') or "000000") .. ")", disable_hyprland_logo = true, disable_splash_rendering = true, disable_watchdog_warning = true, key_press_enables_dpms = true, mouse_move_enables_dpms = true },
   ecosystem = { no_update_news = true, no_donation_nag = true },
 })
 hl.env("QT_QPA_PLATFORM", "wayland")

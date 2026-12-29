@@ -85,7 +85,18 @@ def icon_theme(home, root="", light=False):
     return n if light or "dark" in n.lower() else next(filter(there, (f"{n}-dark", f"{n}-Dark")), n)
 
 
-def start(paths, quiet=False):
+def bluetooth(sys="/sys/class/bluetooth", unit="/etc/systemd/system/dbus-org.bluez.service"):
+    """la interfaz solo busca el servicio de Bluetooth al nacer: si hay adaptador, que ya esté en marcha"""
+    if not (os.path.isdir(sys) and os.listdir(sys) and os.path.lexists(unit)):
+        return
+    try:
+        subprocess.run(["busctl", "--system", "--timeout=2", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus", "org.freedesktop.DBus", "StartServiceByName", "su", "org.bluez", "0"],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.TimeoutExpired):
+        pass
+
+
+def start(paths, quiet=False, intro=False):
     """cierra la otra barra (se apunta para volver a abrirla) y arranca Mosaiku"""
     if pids(paths):
         return True
@@ -104,7 +115,8 @@ def start(paths, quiet=False):
             light = json.load(f).get("light", False)
     except (OSError, ValueError):
         light = False
-    env = {**os.environ, **SLIM, "QT_QPA_PLATFORM": "wayland", "QS_NO_RELOAD_POPUP": "1", "QS_ICON_THEME": icon_theme(paths.home, light=light), "PATH": f"{paths.bin}:{os.environ.get('PATH', '/usr/bin')}"}
+    env = {**os.environ, **SLIM, "QT_QPA_PLATFORM": "wayland", "QS_NO_RELOAD_POPUP": "1", "MOSAIKU_INTRO": "1" if intro else "", "QS_ICON_THEME": icon_theme(paths.home, light=light), "PATH": f"{paths.bin}:{os.environ.get('PATH', '/usr/bin')}"}
+    bluetooth()
     os.makedirs(paths.state, exist_ok=True)
     with open(f"{paths.state}/shell.log", "w") as log:
         subprocess.Popen(["quickshell", "-p", qml(paths)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, env=env)

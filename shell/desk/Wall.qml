@@ -9,6 +9,7 @@ Singleton {
     id: w
     property string source: ""
     property string image: ""
+    property bool shown: false          // ya se ve en alguna pantalla
     readonly property string url: image ? "file://" + image.split("/").map(encodeURIComponent).join("/") : ""
     readonly property bool moving: live.test(source)
     readonly property var live: /\.(gif|mp4|webm|mkv|mov)$/i

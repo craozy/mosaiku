@@ -38,6 +38,7 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 | Neovim | Editor, con una configuración de partida si no tienes la tuya |
 | kitty | Terminal |
 | zsh | Sugerencias mientras escribes, órdenes en color y un prompt con la carpeta, la rama de git y `$` |
+| tmux | Paneles y pestañas en la terminal, casi todo con Alt. Super+Intro abre kitty con tu sesión, Super+Alt+Intro una suelta y Super+Alt+K enseña sus atajos |
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
 
@@ -54,7 +55,7 @@ Devuelve cada archivo como estaba y quita lo que Mosaiku puso. Lo que hayas edit
 | Atajo | Qué hace |
 |---|---|
 | Super+Espacio | Lanzador |
-| Super+Intro | Terminal |
+| Super+Intro | Terminal, con tu sesión de tmux si está instalado |
 | Super+Q | Cerrar la ventana |
 | Super+D | Panel de control |
 | Super+V | Portapapeles |
@@ -92,6 +93,7 @@ Todos los atajos están en Ajustes → Atajos y se pueden cambiar.
 
 - [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen), [Hyprland](https://hypr.land).
 - Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google.
+- Los punteros se descargan al elegirlos y son de sus autores: Bibata, macOS y Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine y Graphite.
 - Las letras grandes del instalador salen de [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
 - Los cuadros y fotos clásicos son de dominio público, de Wikimedia Commons.
 - Los nombres de los emoji vienen de Unicode CLDR.

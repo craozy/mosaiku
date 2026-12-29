@@ -31,6 +31,7 @@ PanelWindow {
         if (now.status !== Image.Ready) now.source = want; else next.source = want;
     }
     function ready() {
+        Snd.play("fondo");
         if (calm) return swap();
         if (Cfg.d.wall_fx === "fade") return fade.start();
         const x = Ui.at.x - modelData.x, y = Ui.at.y - modelData.y, here = (x || y) && x >= 0 && y >= 0 && x <= width && y <= height;
@@ -64,7 +65,7 @@ PanelWindow {
         z: mine ? 0 : 1
         visible: mine || fade.running
         layer.enabled: !mine && mosaic.visible
-        onStatusChanged: if (!mine && status === Image.Ready) w.ready(); else if (!mine && status === Image.Error) source = ""
+        onStatusChanged: if (mine && status === Image.Ready) Wall.shown = true; else if (!mine && status === Image.Ready) w.ready(); else if (!mine && status === Image.Error) source = ""
     }
     Pic { id: one }
     Pic { id: two }

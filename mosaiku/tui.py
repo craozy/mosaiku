@@ -156,12 +156,13 @@ class Guide:
 
     def at_apps(self):
         from .apps import APPS
-        names = {"strata": "Strata", "zen": "Zen Browser", "nvim": "Neovim", "kitty": "kitty", "zsh": "zsh"}
+        names = {"strata": "Strata", "zen": "Zen Browser", "nvim": "Neovim", "kitty": "kitty", "zsh": "zsh", "tmux": "tmux"}
         what = {"strata": T("Administrador de archivos, rápido y para usar con el teclado. Sigue los colores de tu fondo."),
                 "zen": T("Navegador basado en Firefox, tranquilo y cuidadoso con tu privacidad."),
                 "nvim": T("Editor de texto en la terminal, con una configuración de partida y los colores de tu fondo. Si ya tienes la tuya, no se toca."),
                 "kitty": T("Terminal acelerada por la gráfica."),
-                "zsh": T("Intérprete con sugerencias mientras escribes, órdenes en color y un prompt con la carpeta, la rama de git y $. Lo que tengas en .zshrc se queda.")}
+                "zsh": T("Intérprete con sugerencias mientras escribes, órdenes en color y un prompt con la carpeta, la rama de git y $. Lo que tengas en .zshrc se queda."),
+                "tmux": T("Divide la terminal en paneles y pestañas que siguen abiertos al cerrarla. Casi todo se hace con Alt, y sigue los colores de tu fondo.")}
         return self.several(T("Apps"), "apps", names, what, APPS)
 
     def several(self, title, field_, names, what, table):
@@ -193,7 +194,7 @@ class Guide:
             Fact(T("Modo"), T("claro") if o.light else T("oscuro")),
             Fact(T("Terminal"), T("colores nuevos") if o.terminal else same),
             Fact(T("Acceso"), T("pantalla de Mosaiku") if o.greeter else same),
-            Fact(T("Apps"), ", ".join(k for k in ("strata", "zen", "nvim", "kitty", "zsh") if k in o.apps) or T("ninguna")),
+            Fact(T("Apps"), ", ".join(k for k in ("strata", "zen", "nvim", "kitty", "zsh", "tmux") if k in o.apps) or T("ninguna")),
             Fact(T("Extras"), ", ".join(v for k, v in short.items() if k in o.extras) or T("ninguno")),
             *(Say(w, gap=not i) for i, w in enumerate([*o.warnings(), T("Lo tuyo se guarda antes de tocar nada; «mosaiku restore» lo devuelve todo."), *([T("Pedirá tu contraseña.")] if o.sudo() else [])]))])
 

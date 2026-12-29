@@ -86,7 +86,7 @@ Doce pasos. Los seis primeros solo leen: **nada cambia en el equipo hasta pulsar
 
 ### Postinstalación (escritorio)
 
-10. **Primera sesión.** Se abre sola una vez, a pantalla completa: idioma, fondo, barra y dock, apps por defecto y atajos. Se puede saltar y reabrir con `mosaiku welcome`. Al elegir fondo, todo se recolorea pieza a pieza desde el punto pulsado. Paleta: Expresiva (`scheme-expressive`) o Suave (`scheme-tonal-spot`).
+10. **Primera sesión.** Se abre sola una vez, a pantalla completa: idioma, fondo, sonidos, barra y dock, apps por defecto y atajos. Se puede saltar y reabrir con `mosaiku welcome`. Al elegir fondo, todo se recolorea pieza a pieza desde el punto pulsado. Paleta: Expresiva (`scheme-expressive`) o Suave (`scheme-tonal-spot`).
 11. **Actualizar.** `mosaiku update` repite copia, instalación y verificación, conservando ajustes. Las novedades aparecen una vez en la siguiente sesión. Si un archivo instalado fue editado a mano, no se pisa: se deja la versión nueva al lado con sufijo `.nuevo` y se avisa.
 12. **Volver atrás.** `mosaiku restore`, disponible también si el escritorio no arranca, desde una consola de texto.
 
@@ -113,7 +113,7 @@ Referencia: documentación oficial de Material 3 Expressive y valores del códig
 
 **Fondo.** La imagen se tiñe a dos tonos por defecto y se puede ver original; la elección se recuerda. Se mantienen la paleta automática y las 19 con nombre. Colección: los tres paisajes de piezas incluidos y los clásicos de dominio público, que se descargan al instalar. Sin red, se instala con los que vienen incluidos.
 
-**Apps que siguen los colores y el modo.** kitty, foot, alacritty, btop, cava, spotify-player, Vesktop, GTK 3 y 4 y Qt. Solo se tocan las que estén instaladas y cada una se puede desactivar en Ajustes.
+**Apps que siguen los colores y el modo.** kitty, foot, alacritty, btop, cava, spotify-player, Vesktop, Zen Browser, GTK 3 y 4 y Qt. Solo se tocan las que estén instaladas y cada una se puede desactivar en Ajustes.
 
 **Forma.** Esquinas 0, 4, 8, 12, 16, 20, 28, 32, 48 y completa. El estado de botones y espacios de trabajo se expresa pasando de cuadrado a redondo. Las 35 figuras de Material se usan con moderación en carátulas, avatar, reloj y carga.
 
@@ -188,14 +188,19 @@ Estructura interna del código, formato exacto de ajustes, conversión de los mu
 ## 10. Lo que cambió al construir
 
 - **La interfaz** se escribió entera de una vez: las piezas comparten colores, muelles y controles desde el principio. Vive en `~/.local/share/mosaiku/app`.
-- **Apps de cada día [D]:** Strata, Zen Browser, Neovim, kitty y zsh con sugerencias y prompt propio, en un paso del instalador. Lo de AUR va siempre con `paru-bin`. Quedan como apps por defecto y toman los colores del fondo; al restaurar vuelven las de antes. Con Powerlevel10k ya puesto se respeta su aspecto y solo cambia el signo a `$`.
+- **Apps de cada día [D]:** Strata, Zen Browser, Neovim, kitty, zsh con sugerencias y prompt propio y tmux con atajos propios, en un paso del instalador. Lo de AUR va siempre con `paru-bin`. Quedan como apps por defecto y toman los colores del fondo; al restaurar vuelven las de antes. Con Powerlevel10k ya puesto se respeta su aspecto y solo cambia el signo a `$`.
 - **Pantalla de acceso (greeter) propia**, pedida al aprobar. Corre sobre greetd. Si falla dos veces, o su interfaz se cae tres veces seguidas, arranca sola la que había antes.
+- **Sesión lista al encender** (`lock.boot`, `mosaiku greeter direct on|off`; apagada de fábrica). Entre el greeter y el escritorio hay dos Hyprland, y el primero apaga la salida al cerrarse: ese negro no se puede quitar. Con esto greetd lanza la sesión una vez por arranque (`initial_session`) y Hyprland nace cerrado (`--locked-cmd`), con el escritorio cargando detrás. Si el bloqueo no arranca, la sesión termina y sale el greeter; nunca se abre. Al entrar por el greeter, este usa la misma señal que el escritorio y el mosaico enlaza los dos.
+- **Paquetes en el lanzador** (`+`, `mosaiku/pkg.py`). Repositorios oficiales y luego AUR (con paru). Instala un proceso suelto con su propia terminal, así que ni cerrar el lanzador ni reiniciar la interfaz corta a pacman; la interfaz lo escucha por un zócalo privado. La contraseña la pide `sudo -A` y pasa directa: no va en ninguna orden ni se guarda. Cancelar solo se puede antes de que empiece a tocar el sistema. Cada apartado se quita en Ajustes (`launcher.off`, `launcher.aur`).
+- **Estilo del puntero** en Ajustes → Ratón y puntero (`assets/cursors.json`, `mosaiku/cursors.py`). Ocho estilos conocidos. Son GPL o CC-BY-SA, así que no van dentro de Mosaiku: se bajan de la web de cada autor, con la versión y la huella fijadas. Cada uno se puede pintar con los colores del tema (contorno, el principal; relleno, el de fondo): se repinta al cambiar de fondo, turnándose entre dos carpetas para que las apps no se queden con el viejo.
+- **Fondos de wallhaven.cc** en el selector: mismo tamaño que la pantalla o más, y su proporción. Solo `purity=100`. El elegido se guarda en Imágenes/Wallhaven.
 - **Colores «expresivos»:** el esquema `expressive` de matugen cambia el matiz del fondo (la noche estrellada salía verde). Se usa `vibrant` con el terciario sacado del color opuesto.
 - **Conexión propia con Hyprland:** el módulo de Hyprland de Quickshell 0.3.2 libera memoria que Qt aún usa y la interfaz se cae. Hay una prueba que impide volver a importarlo.
 - **Muelles en 9 tramos:** Qt reserva sitio para 10 por curva y no comprueba si hay más. También hay prueba.
 - **Memoria:** el asignador de Quickshell guardaba la memoria libre; con un ajuste al arrancar baja de 490 a unos 300 MB.
 - **Fondos animados** (GIF y vídeo): los colores, el bloqueo y el acceso salen de un fotograma. Se pausan a pantalla completa y en modo juego.
 - **Luz nocturna y selector de color** con `hyprsunset` y `hyprpicker`, de los repositorios oficiales, en vez de herramientas de AUR.
-- **No está, porque nada lo respaldaba o su dependencia no compensa:** cursor a juego, `sptlrx`, una disposición de widgets por fondo, silenciar el sonido de los avisos y actividad de GitHub. Las letras salen dentro de la interfaz.
+- **Sonidos [D]:** cuatro materiales (cerámica, madera, papel y agua) con los mismos 24 sonidos y varias versiones de cada uno. Se elige en la guía y se cambia en Ajustes, Sonidos. Los crea `assets/sonidos.html`; suenan con `pw-play`, que no deja nada abierto en reposo.
+- **No está, porque nada lo respaldaba o su dependencia no compensa:** cursor a juego, `sptlrx`, una disposición de widgets por fondo y actividad de GitHub. Las letras salen dentro de la interfaz.
 
 Medido a 3840×2160 en un Hyprland anidado: 0,9 % de un núcleo en reposo, 308 MB residentes, 1,2 % de fotogramas por encima de 8 ms al abrir y cerrar paneles.

@@ -9,10 +9,11 @@ QML para Quickshell 0.3.2 / Qt 6.12. Carpetas: `core` (singletons), `ui` (contro
 - `Mo`: muelles; animaciones listas `AFast`, `AMed`, `ASlow` (espacio), `AFade` (opacidad), `ATint` (color). `Mo.off` = sin movimiento.
 - `Sh.of(nombre)`, `Sh.order`. `Tr.t("texto en español %1", x)`, `Tr.date(fecha, formato)`, `Tr.cap`. TODO texto visible pasa por `Tr.t`.
 - `Ui`: `open` (la capa abierta: launcher, panel, notifs, calendar, timer, media, battery, activity, privacy, updates, tray, barmenu, deskmenu, wall, clip, capture, overview, guide, news…), `screen`, `at`, `arg`, `tab`, `page`, `barTab`, `query`, `edit`, `settings`; `show/toggle/close/goSettings`.
+- `Snd.play("aviso")`: un sonido de la interfaz, si su grupo está encendido (`sounds` en `defaults.json`). `Sw` y `Field` ya suenan solos.
 - `Env`: rutas, `Env.run("vol", …)` = `mosaiku vol …`, `Env.launch(cmd)`.
 
 ## ui
-Tx, Ic, MShape, ShapeImage, Btn, IcBtn, Seg, Sw, Slid, Field, LGroup + LItem, Chip, Wave, Load, Ring, KeyCap, Head, Fillet.
+Tx, Ic, MShape, ShapeImage, Btn, IcBtn, Seg, Sw, Slid, Field, LGroup + LItem, Chip, Wave, Load, Ring, KeyCap, Head, Fillet, SoundPick.
 
 ## services
 Audio, Net, Bt, Media, Notifs, Hypr, Game, Sys, Batt, Apps, Agenda, Extra, Tray, Osd: leer el archivo antes de usarlos.

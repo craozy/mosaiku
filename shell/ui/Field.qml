@@ -34,7 +34,11 @@ Rectangle {
         activeFocusOnTab: true
         echoMode: f.secret ? TextInput.Password : TextInput.Normal
         Accessible.name: f.hint
-        onAccepted: f.accepted()
+        property int len: 0
+        function count() { len = text.length; }
+        onTextEdited: Snd.key(text, len)
+        onTextChanged: Qt.callLater(count)       // después de textEdited, que llega más tarde
+        onAccepted: { Snd.play("intro"); f.accepted(); }
         Tx { visible: !input.text; text: f.hint; size: 16; color: Col.line; anchors.fill: parent }
     }
     Row { id: tail; anchors.right: parent.right; anchors.rightMargin: children.length ? 6 : 12; anchors.verticalCenter: parent.verticalCenter; spacing: 4 }

@@ -7,6 +7,8 @@ Singleton {
     readonly property string greeter: Quickshell.env("MOSAIKU_GREETER") ?? ""
     readonly property bool isGreeter: greeter !== ""
     readonly property bool preview: Quickshell.env("MOSAIKU_PREVIEW") === "1"
+    readonly property bool boot: Quickshell.env("MOSAIKU_BOOT") === "1"        // el bloqueo con el que nace la sesión al encender
+    readonly property bool intro: Quickshell.env("MOSAIKU_INTRO") === "1"      // recién entrado: el escritorio se descubre
     readonly property string home: Quickshell.env("HOME")
     readonly property string conf: home + "/.config/mosaiku"
     readonly property string state: home + "/.local/state/mosaiku"

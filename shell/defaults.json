@@ -26,9 +26,10 @@
     "mods": {"media": 2}
   },
   "dock": {"on": true, "pos": "bottom", "screens": "all", "size": 56, "magnify": true, "previews": true, "badges": true, "hide": "never", "apps": []},
-  "launcher": {"pos": "cc", "icons": "tint", "recent": true},
+  "launcher": {"pos": "cc", "icons": "tint", "recent": true, "off": [], "aur": true},
   "notifs": {"pos": "tr", "dnd": false, "game_wait": true, "timeout": 6},
-  "lock": {"after": 15, "off": 20, "media": true},
+  "sounds": {"on": true, "pack": "ceramica", "vol": 80, "alerts": true, "windows": true, "touch": true, "session": true},
+  "lock": {"after": 15, "off": 20, "media": true, "boot": false},
   "desk": {"on": true, "snap": true, "widgets": [
     {"k": "blobclock", "x": 40, "y": 92, "ax": 0, "ay": 0},
     {"k": "clock", "x": 252, "y": 96, "ax": 0, "ay": 0},
@@ -39,6 +40,7 @@
   ]},
   "monitors": {},
   "input": {},
+  "cursor": {"theme": "", "size": 24, "typing": false, "idle": 0, "paste": true},
   "keys": {},
   "apps": {"terminal": "", "files": "", "browser": "", "editor": ""},
   "game_auto": true,

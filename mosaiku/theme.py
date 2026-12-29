@@ -1,6 +1,7 @@
 """Colores a partir del fondo: matugen saca los roles de Material 3 y de ahí salen la interfaz, las apps y la imagen teñida.
 """
 import colorsys
+import configparser
 import hashlib
 import json
 import math
@@ -11,6 +12,7 @@ import subprocess
 
 from . import settings
 from .journal import Journal
+from .paths import REPO
 
 # nombre -> el color del que sale la paleta
 PALETTES = {
@@ -217,6 +219,14 @@ def prune(d, keep):
 GREETER = "/var/lib/mosaiku-greeter"
 
 
+def monitors(s):
+    """una línea por monitor encendido, para greeter/hypr.lua: nombre, modo, posición, escala, giro, vrr y bits"""
+    from .hypr import VRR
+    rows = [(n, t.get("mode") or "preferred", t.get("position") or "auto", t.get("scale") or 1, int(t.get("transform") or 0), VRR.get(t.get("vrr"), 2), 10 if t.get("hdr") else 8)
+            for n, t in s["monitors"].items() if isinstance(t, dict) and t.get("enabled") is not False]
+    return "".join(" ".join(map(str, r)) + "\n" for r in rows if not any(" " in str(x) for x in r))
+
+
 def sync_greeter(paths, c, s, image, d=None):
     """la pantalla de acceso usa el mismo fondo; su carpeta es de la persona, así que no pide contraseña"""
     d = d or paths.sys(GREETER) + "/theme"
@@ -229,6 +239,11 @@ def sync_greeter(paths, c, s, image, d=None):
         kb = {"kb_" + k: s["input"][k] for k in ("layout", "variant", "options") if isinstance(s["input"].get(k), str) and s["input"][k]}
         save_json(d + "/colors.json", {"light": s["light"], "motion": s["motion"], "lang": s["lang"], **kb, **c})
         os.chmod(d + "/colors.json", 0o644)
+        # la misma señal que el escritorio: si cambia al entrar, el monitor se queda en negro mientras la busca
+        with open(d + "/monitors.tmp", "w") as f:
+            f.write(monitors(s))
+        os.chmod(d + "/monitors.tmp", 0o644)
+        os.replace(d + "/monitors.tmp", d + "/monitors")
     except OSError:
         pass
 
@@ -277,6 +292,17 @@ def with_block(text, body, top=False):
     return block + text if top else (text if not text or text.endswith("\n") else text + "\n") + block
 
 
+def with_import(t, name):
+    """los @import van antes que cualquier regla; el nuestro, el último, para que mande"""
+    line = f'@import url("{name}");'
+    if line in t:
+        return t
+    at = [m.end() for m in re.finditer(r"(?m)^\s*@(?:import|charset)[^;]*;[ \t]*\n?", t)]
+    i = at[-1] if at else 0
+    head = t[:i] if not i or t[:i].endswith("\n") else t[:i] + "\n"
+    return head + line + "\n" + t[i:]
+
+
 def read(path):
     """tal cual, también si no es UTF-8: lo que se lee aquí se vuelve a escribir"""
     try:
@@ -292,7 +318,7 @@ def app_table(paths):
     return {
         "kitty": (f"{x}/kitty", kitty), "alacritty": (f"{x}/alacritty", alacritty), "foot": (f"{x}/foot", foot),
         "btop": (f"{x}/btop", btop), "cava": (f"{x}/cava", cava), "spotify-player": (f"{x}/spotify-player", spotify),
-        "strata": (f"{x}/strata", strata), "neovim": (f"{x}/nvim", neovim), "vesktop": (f"{x}/vesktop/themes", vesktop), "gtk": (f"{x}", gtk), "qt": (f"{x}/qt6ct", qt),
+        "strata": (f"{x}/strata", strata), "neovim": (f"{x}/nvim", neovim), "vesktop": (f"{x}/vesktop/themes", vesktop), "zen": (zen_profile(paths), zen), "gtk": (f"{x}", gtk), "qt": (f"{x}/qt6ct", qt),
     }
 
 
@@ -322,9 +348,27 @@ def reload_apps(done, s, j):
     if "cava" in done:
         subprocess.run(["pkill", "-USR2", "--older", "3", "-x", "cava"], **quiet)
     if "gtk" in done and shutil.which("gsettings") and os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
+        # el Adwaita de GTK 3 no usa los colores con nombre ni sigue el modo; adw-gtk3 sí. Un tema elegido por la persona se respeta
+        now = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"], capture_output=True, text=True).stdout.strip().strip("'")
+        want = "adw-gtk3" if s["light"] else "adw-gtk3-dark"
+        if now in GTK3 and any(os.path.isdir(f"{d}/{want}") for d in (f"{j.p.home}/.local/share/themes", f"{j.p.home}/.themes", "/usr/share/themes")):
+            j.gsetting("org.gnome.desktop.interface", "gtk-theme", want)
         j.gsetting("org.gnome.desktop.interface", "color-scheme", "prefer-light" if s["light"] else "prefer-dark")
 
 
+def refresh(paths):
+    """al entrar: las apps que aparecieron desde el último cambio (Zen crea su perfil al abrirse) toman los colores de ahora"""
+    s = settings.load(paths)
+    try:
+        with open(paths.colors) as f:
+            c = json.load(f)
+        if s["apps_theme"]:
+            theme_apps(paths, c, s)
+    except (OSError, ValueError, KeyError):
+        pass
+
+
+GTK3 = ("", "Adwaita", "Adwaita-dark", "Default", "adw-gtk3", "adw-gtk3-dark")
 HEAD = "generado por Mosaiku; se reescribe con cada fondo"
 
 
@@ -336,7 +380,10 @@ def kitty(p, c, s):
             f"active_tab_background {c['primary']}", f"active_tab_foreground {c['on_primary']}", f"inactive_tab_background {c['surface_container_high']}",
             f"inactive_tab_foreground {c['on_surface_variant']}", *(f"color{i} {v}" for i, v in enumerate(a))]
     d = f"{p.xdg}/kitty"
-    return {f"{d}/mosaiku.conf": ("\n".join(rows) + "\n", True), f"{d}/kitty.conf": (with_block(read(f"{d}/kitty.conf"), "include mosaiku.conf"), False)}
+    mine = read(f"{d}/kitty.conf")
+    if not re.search(r"(?m)^\s*confirm_os_window_close\b", mine):
+        rows.append("confirm_os_window_close 0")        # cerrar sin preguntar, salvo que la persona haya dicho otra cosa
+    return {f"{d}/mosaiku.conf": ("\n".join(rows) + "\n", True), f"{d}/kitty.conf": (with_block(mine, "include mosaiku.conf"), False)}
 
 
 def alacritty(p, c, s):
@@ -439,6 +486,41 @@ def neovim(p, c, s):
     return {f"{p.xdg}/nvim/colors/mosaiku.lua": ("\n".join(rows) + "\n", True)}
 
 
+def zen_profile(p):
+    """el perfil con el que arranca Zen: el Default de [Install…] o el [Profile…] marcado; "" si aún no se abrió nunca"""
+    for top in (f"{p.xdg}/zen", f"{p.home}/.zen"):
+        ini = configparser.RawConfigParser(strict=False)
+        try:
+            ini.read_string(read(f"{top}/profiles.ini"))
+        except configparser.Error:
+            continue
+        found = [ini[n].get("Default", "") for n in ini.sections() if n.startswith("Install")]
+        found += [ini[n].get("Path", "") for n in ini.sections() if n.startswith("Profile") and ini[n].get("Default") == "1"]
+        for x in filter(None, found):
+            if os.path.isdir(d := os.path.join(top, x)):
+                return d
+    return ""
+
+
+ZEN_PREF = 'user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);'
+
+
+def zen(p, c, s):
+    light, d = s["light"], zen_profile(p)
+    # sobre estos cuatro Zen y GitHub escriben en blanco: oscuros en los dos modos
+    v = {**c, "head": HEAD, "mode": "light" if light else "dark", "deep": c["primary" if light else "inverse_primary"], "mid": c["outline" if light else "outline_variant"],
+         "night": c["inverse_surface" if light else "surface_container"], "night_high": c["inverse_surface" if light else "surface_container_highest"]}
+    out = {f"{d}/chrome/mosaiku/reload.sys.mjs": (read(f"{REPO}/config/zen/reload.sys.mjs"), True)}
+    for n in ("userChrome.css", "userContent.css"):
+        out[f"{d}/chrome/mosaiku/{n}"] = (re.sub(r"\{\{(\w+)\}\}", lambda m: v[m[1]], read(f"{REPO}/config/zen/{n}")), True)
+        out[f"{d}/chrome/{n}"] = (with_import(read(f"{d}/chrome/{n}"), f"mosaiku/{n}"), False)
+    t = read(f"{d}/user.js")
+    if ZEN_PREF not in t.splitlines():
+        t += ("" if not t or t.endswith("\n") else "\n") + ZEN_PREF + "\n"
+    out[f"{d}/user.js"] = (t, False)
+    return out
+
+
 def gtk(p, c, s):
     m = {"accent_color": "primary", "accent_bg_color": "primary", "accent_fg_color": "on_primary", "window_bg_color": "surface", "window_fg_color": "on_surface",
          "view_bg_color": "surface_container_low", "view_fg_color": "on_surface", "headerbar_bg_color": "surface_container", "headerbar_fg_color": "on_surface",
@@ -453,14 +535,7 @@ def gtk(p, c, s):
         d = f"{p.xdg}/{v}"
         out[f"{d}/mosaiku.css"] = (f"/* {HEAD} */\n" + "".join(f"@define-color {k} {c[r]};\n" for k, r in names.items()), True)
         t = read(f"{d}/gtk.css")
-        line = '@import url("mosaiku.css");'
-        if line not in t:
-            # los @import van antes que cualquier regla; el nuestro, el último, para que mande
-            at = [m2.end() for m2 in re.finditer(r"(?m)^\s*@import[^;]*;[ \t]*\n?", t)]
-            i = at[-1] if at else 0
-            head = t[:i] if not i or t[:i].endswith("\n") else t[:i] + "\n"
-            t = head + line + "\n" + t[i:]
-        out[f"{d}/gtk.css"] = (t, False)
+        out[f"{d}/gtk.css"] = (with_import(t, "mosaiku.css"), False)
     return out
 
 

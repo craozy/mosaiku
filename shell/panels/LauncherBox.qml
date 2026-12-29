@@ -7,15 +7,18 @@ import qs.ui
 import qs.services
 import "LauncherCalc.js" as Calc
 
-// búsqueda con modos por su primer signo: = cuenta, > comando, / portapapeles, ! emoji, # color, @ música
+// búsqueda con modos por su primer signo: + paquetes, = cuenta, > comando, / portapapeles, ! emoji, # color, @ música
 Item {
     id: b
     required property string layerName
     readonly property bool shown: Ui.open === layerName
     readonly property bool up: Cfg.d.launcher.pos[0] === "b"
-    readonly property var modes: [["", Tr.t("Apps")], ["=", Tr.t("Cuenta")], [">", Tr.t("Comando")], ["/", Tr.t("Portapapeles")], ["!", Tr.t("Emoji")], ["#", Tr.t("Color")], ["@", Tr.t("Música")]]
+    // los apartados que la persona no ha quitado en Ajustes; el portapapeles tiene además su propio atajo, que funciona siempre
+    readonly property var modes: [["", Tr.t("Apps"), ""], ["+", Tr.t("Paquetes"), "pkg"], ["=", Tr.t("Cuenta"), "calc"], [">", Tr.t("Comando"), "cmd"], ["/", Tr.t("Portapapeles"), "clip"], ["!", Tr.t("Emoji"), "emoji"], ["#", Tr.t("Color"), "color"], ["@", Tr.t("Música"), "music"]].filter(m => !Cfg.d.launcher.off.includes(m[2]) || m[2] === layerName)
+    readonly property bool deep: mode === "+" && Pkgs.view !== "list"       // un paquete abierto ocupa toda la caja
+    onDeepChanged: if (!deep) field.grab()
     readonly property string text: field.text
-    readonly property string mode: "=>/!#@".includes(text[0] || " ") ? text[0] : ""
+    readonly property string mode: text && modes.some(m => m[0] === text[0]) ? text[0] : ""
     readonly property string term: (mode ? text.slice(1) : text).trim()
     property int sel: 0
     readonly property int most: 6
@@ -29,7 +32,9 @@ Item {
     Component.onDestruction: Quickshell.execDetached(["sh", "-c", "rm -f \"$1\"/*", "sh", Env.cache + "/clip"])
     onShownChanged: if (shown && born) start()
     function start() {
-        field.text = layerName === "clip" ? "/" : Ui.query;
+        if (!Pkgs.busy) Pkgs.home();
+        // a medio instalar y falta la contraseña: se va directo a ella
+        field.text = layerName === "clip" ? "/" : !Ui.query && Pkgs.phase === "ask" && modes.some(m => m[0] === "+") ? "+" : Ui.query;
         Ui.query = "";
         sel = 0;
         clips.exec(clips.command);
@@ -41,7 +46,18 @@ Item {
     function setMode(m) { field.text = m + (mode ? text.slice(1) : text); field.input.cursorPosition = field.text.length; field.grab(); }
     function stepMode(d) { const i = modes.findIndex(m => m[0] === mode); setMode(modes[(i + d + modes.length) % modes.length][0]); }
 
-    function copy(t) { Quickshell.execDetached(["wl-copy", "--", t]); }
+    // el apartado elegido, a la vista: puede haber más de los que caben
+    function bringChip() {
+        Qt.callLater(() => {
+            const c = chipRep.itemAt(modes.findIndex(m => m[0] === mode));
+            if (!c || chips.width <= 0) return;
+            const top = Math.max(0, chipRow.width - chips.width), to = c.x < chips.contentX ? c.x - 30 : c.x + c.width > chips.contentX + chips.width ? c.x + c.width - chips.width + 30 : chips.contentX;
+            chipGo.to = Math.max(0, Math.min(top, to));
+            chipGo.restart();
+        });
+    }
+
+    function copy(t) { Snd.play("copia"); Quickshell.execDetached(["wl-copy", "--", t]); }
     // lo que usa la pantalla espera a que esta capa se haya ido
     function later(...cmd) { Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$@\"", "sh", Env.bin, ...cmd]); }
     function shell(cmd, hidden) {
@@ -54,7 +70,22 @@ Item {
     property var clipList: null         // null = aún no se sabe
     property bool clipMissing: false
     property bool wiping: false
-    onModeChanged: { wiping = false; }
+    // ---- paquetes
+    function pkgRow(p) { return { icon: p.got ? "check_circle" : "deployed_code", title: p.name, ver: p.ver, sub: p.desc, pkg: p, stay: true, run: () => Pkgs.open(p) }; }
+    function pkgRows(q) {
+        if (!q) return none("deployed_code", Tr.t("Escribe el nombre de un programa"), Tr.t("Busca en los repositorios oficiales y en AUR"));
+        if (!Pkgs.ready) return [];
+        const o = [];
+        if (Pkgs.repo.length) o.push({ head: Tr.t("Repositorios oficiales") }, ...Pkgs.repo.map(pkgRow));
+        if (Pkgs.aur.length) o.push({ head: "AUR", aur: true, note: Tr.t("de la comunidad") }, ...Pkgs.aur.map(pkgRow));
+        else if (Pkgs.more || Pkgs.note) o.push({ head: "AUR", aur: true, note: Pkgs.more ? Tr.t("buscando…") : Pkgs.note });
+        return o.length ? o : none("search_off", Tr.t("Ningún paquete se llama así"));
+    }
+    readonly property string pkgText: mode === "+" ? term : ""
+    onPkgTextChanged: Pkgs.find(pkgText)
+    onRowsChanged: if (rows[sel]?.head !== undefined) { const i = rows.findIndex(r => r.head === undefined); if (i >= 0) sel = i; }
+
+    onModeChanged: { wiping = false; bringChip(); }
     onTextChanged: { sel = 0; wiping = false; if (text[0] === "@") wait.restart(); }
     Process {
         id: clips
@@ -70,7 +101,7 @@ Item {
     }
     function clipRow(c) {
         const hex = c.text.match(/^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
-        const o = { run: () => Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | cliphist decode | wl-copy", "sh", c.line]), del: c };
+        const o = { run: () => { Snd.play("copia"); Quickshell.execDetached(["sh", "-c", "printf %s \"$1\" | cliphist decode | wl-copy", "sh", c.line]); }, del: c };
         if (c.img) return Object.assign(o, { thumb: { id: c.id, line: c.line }, title: Tr.t("Imagen"), sub: c.img[3] + " × " + c.img[4] + " · " + c.img[1] });
         if (hex) return Object.assign(o, { dot: argb(c.text), title: c.text, sub: Tr.t("Color") });
         const url = /^(https?|ftp|file):\/\/\S+$/i.test(c.text);
@@ -182,6 +213,7 @@ Item {
     readonly property var rows: {
         const q = term;
         switch (mode) {
+        case "+": return pkgRows(q);
         case "=": {
             const v = Calc.calc(q);
             if (v === null) return none("calculate", q ? "…" : Tr.t("Escribe una cuenta"), Tr.t("Vale con + − × ÷ ^ %, paréntesis y sqrt, sin, log…"));
@@ -208,7 +240,12 @@ Item {
     }
     function move(d, wrap) {
         const n = rows.length;
-        if (n) sel = wrap ? (sel + d + n) % n : Math.max(0, Math.min(n - 1, sel + d));
+        if (!n || !rows.some(r => r.head === undefined)) return;
+        let i = wrap ? (sel + d + n) % n : Math.max(0, Math.min(n - 1, sel + d));
+        // los títulos de grupo se saltan
+        const k = d < 0 && i > 0 || wrap && d < 0 ? -1 : 1;
+        for (let t = 0; t < n && rows[i].head !== undefined; t++) i = (i + k + n) % n;
+        sel = i;
     }
 
     Connections {
@@ -234,7 +271,7 @@ Item {
     Rectangle {
         id: card
         width: parent.width
-        height: list.y + list.height + 20
+        height: b.deep ? b.height : list.y + list.height + 20
         y: b.up ? parent.height - height : 0
         radius: 32
         color: Col.low
@@ -242,28 +279,43 @@ Item {
         Behavior on height { AMed {} }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
+        LauncherPkg { visible: b.deep; anchors { fill: parent; margins: 20 } onClosed_: field.grab() }
         Field {
             id: field
+            visible: !b.deep
             x: 20; y: 20
             width: parent.width - 40; height: 60
             icon: b.mode === "/" ? "content_paste" : "search"
-            hint: Tr.t("Busca apps o haz una cuenta")
+            hint: b.mode === "+" ? "" : Tr.t("Busca apps o haz una cuenta")
             IcBtn { visible: field.text !== ""; size: 40; icon: "close"; tip: Tr.t("Vaciar"); activeFocusOnTab: false; onClicked: { field.text = ""; field.grab(); } }
         }
-        Row {
-            visible: !b.wiping
+        Flickable {
+            id: chips
+            visible: !b.wiping && !b.deep
             x: 20; y: 94
-            spacing: 6
-            Repeater {
-                model: b.modes
-                Chip { required property var modelData; text: modelData[1]; on: b.mode === modelData[0]; activeFocusOnTab: false; onClicked: b.setMode(modelData[0]) }
+            width: parent.width - 40 - (b.mode === "/" ? 42 : 0); height: 34
+            contentWidth: chipRow.width
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            onWidthChanged: b.bringChip()
+            NumberAnimation { id: chipGo; target: chips; property: "contentX"; duration: Mo.off ? 0 : 220; easing.type: Easing.OutCubic }
+            WheelHandler { acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad; onWheel: e => chips.contentX = Math.max(0, Math.min(chips.contentWidth - chips.width, chips.contentX - (e.angleDelta.y + e.angleDelta.x) / 2)) }
+            Row {
+                id: chipRow
+                spacing: 6
+                Repeater {
+                    id: chipRep
+                    model: b.modes
+                    Chip { required property var modelData; text: modelData[1]; icon: modelData[0] === "+" && Pkgs.busy ? "downloading" : ""; on: b.mode === modelData[0]; activeFocusOnTab: false; onClicked: b.setMode(modelData[0]) }
+                }
             }
         }
         ListView {
             id: list
+            visible: !b.deep
             x: 20; y: 142
             width: parent.width - 40
-            height: Math.min(b.height - y - 20, Math.max(1, Math.min(b.most, b.rows.length)) * b.line - 3)
+            height: Math.min(b.height - y - 20, b.mode === "+" && b.term ? b.height : Math.max(1, Math.min(b.most, b.rows.length)) * b.line - 3)
             clip: true
             spacing: 3
             model: b.rows
@@ -294,7 +346,7 @@ Item {
                 }
             }
         }
-        Rectangle { visible: list.contentHeight > list.height + 1; anchors.right: parent.right; anchors.rightMargin: 8; y: list.y + list.visibleArea.yPosition * list.height; width: 4; height: Math.max(24, list.visibleArea.heightRatio * list.height); radius: 2; color: Col.thin }
+        Rectangle { visible: !b.deep && list.contentHeight > list.height + 1; anchors.right: parent.right; anchors.rightMargin: 8; y: list.y + list.visibleArea.yPosition * list.height; width: 4; height: Math.max(24, list.visibleArea.heightRatio * list.height); radius: 2; color: Col.thin }
         IcBtn {
             visible: b.mode === "/" && !b.wiping && (b.clipList?.length ?? 0) > 0
             anchors { right: parent.right; rightMargin: 20 }

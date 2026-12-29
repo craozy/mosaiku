@@ -1,6 +1,7 @@
 import getpass
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -11,7 +12,7 @@ from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from mosaiku import actions, cli, greeter, hypr, settings, shellctl, system, theme, tools  # noqa: E402
+from mosaiku import actions, apps, cli, greeter, hypr, journal, settings, shellctl, system, theme, tools  # noqa: E402
 from mosaiku.paths import Paths  # noqa: E402
 from mosaiku.plan import EXTRAS, Options  # noqa: E402
 from util import put, snapshot  # noqa: E402
@@ -35,7 +36,7 @@ ROOT = []
 
 
 def fake_root(cmd, data=None):
-    if cmd[0] == "usermod":         # el intérprete de la cuenta de verdad no se toca
+    if cmd[0] in ("usermod", "systemctl"):         # ni la cuenta ni los servicios de verdad se tocan
         ROOT.append(cmd)
         return
     subprocess.run(cmd, input=data.encode() if isinstance(data, str) else data, check=True)
@@ -312,7 +313,38 @@ class Plan(Base):
         r = self.restore()
         self.assertEqual(r.failed, [])
         self.assertEqual(self.snap(), before)
-        self.assertEqual([c[2] for c in ROOT], ["/usr/bin/zsh", "/bin/bash"])
+        self.assertEqual([c[2] for c in ROOT if c[0] == "usermod"], ["/usr/bin/zsh", "/bin/bash"])
+
+    def test_el_cargador_de_zen_va_y_vuelve(self):
+        top = self.p.sys("/opt/zen-browser-bin")
+        self.assertEqual(apps.zen_loader(self.p), [])
+        put(f"{top}/application.ini", "[App]\nName=Zen\n")
+        put(f"{top}/defaults/pref/channel-prefs.js", "")
+        put(f"{top}/distribution/policies.json", '{"policies": {"DisableAppUpdate": true}}')
+        before = self.snap()
+        self.assertTrue(Options(self.p).sudo())
+        i, ok = self.install()
+        self.assertTrue(ok, self.said)
+        self.assertIn("mosaiku.js", theme.read(f"{top}/{apps.ZEN_PREFS}"))
+        self.assertTrue(os.path.exists(f"{top}/mosaiku.js"))
+        self.assertEqual(apps.zen_system(self.p), [])
+        with open(self.p.sys(apps.ZEN_POLICIES)) as f:
+            pol = json.load(f)["policies"]
+        self.assertEqual((pol["DisableAppUpdate"], pol["OverrideFirstRunPage"], pol["ExtensionSettings"][apps.BITWARDEN]["default_area"]), (True, "", "navbar"))
+        self.assertEqual(self.restore().failed, [])
+        self.assertEqual(self.snap(), before)
+        put(f"{top}/defaults/pref/config-prefs.js", 'pref("general.config.filename", "config.js");')
+        self.assertEqual(apps.zen_loader(self.p), [])       # ya tiene otro: se queda
+
+    def test_las_politicas_de_zen_respetan_lo_que_hay(self):
+        top, etc = "/opt/zen-browser-bin", self.p.sys(apps.ZEN_POLICIES)
+        mine = {"x": 1, "policies": {"OverrideFirstRunPage": "https://a", "ExtensionSettings": {"*": {"a": 1}, apps.BITWARDEN: {"installation_mode": "blocked"}}}}
+        put(etc, json.dumps(mine))
+        new = json.loads(apps.zen_policies(self.p, top)[0][1])
+        self.assertEqual(new, {"x": 1, "policies": {**mine["policies"], "OverridePostUpdatePage": ""}})
+        for bad in ("{roto", "[]", '{"policies": 3}', '{"policies": {"ExtensionSettings": []}}'):
+            put(etc, bad)
+            self.assertEqual(apps.zen_policies(self.p, top), [], bad)
 
     def test_si_sudo_falla_al_volver_se_dice_y_se_puede_repetir(self):
         self.install(apps=set())
@@ -442,6 +474,136 @@ class Plan(Base):
         put(f"{d}/run/ok")      # una señal vieja (un apagón) no cuenta como vista
         self.assertEqual(go("exit 1", 1), ("antes", "2"))
         self.assertEqual(go("touch ok", 2), ("antes", "2"))
+
+    def test_arranque_con_la_sesion_bloqueada(self):
+        import tomllib
+        c = tomllib.loads(greeter.config("greeter", "ana"))
+        self.assertEqual(c["initial_session"], {"command": greeter.BOOT, "user": "ana"})
+        self.assertEqual(c["default_session"]["command"], greeter.SESSION)
+        self.assertNotIn("initial_session", tomllib.loads(greeter.config("greeter")))
+        # el guion: sin Mosaiku o con un Hyprland que no sabe nacer cerrado, no abre nada
+        h = self.p.home + "/ana"
+        put(f"{h}/ses", greeter.BOOT_SCRIPT)
+        for f in ("Hyprland", "quickshell", "start-hyprland"):
+            put(f"{h}/bin/{f}", '#!/bin/sh\n[ "$1" = --help ] && echo "  --locked-cmd [COMMAND]" || printf "%s|" "$@"\n', 0o755)
+        run = lambda: subprocess.run(["sh", f"{h}/ses"], env={"PATH": f"{h}/bin:/usr/bin", "HOME": h}, capture_output=True, text=True)
+        self.assertEqual((run().returncode, run().stdout), (1, ""))
+        put(f"{h}/.local/bin/mosaiku", "#!/bin/sh\n", 0o755)
+        put(f"{h}/.local/share/mosaiku/app/shell/lock.qml")
+        put(f"{h}/.config/hypr/hyprland.lua", 'try(home .. "/.local/state/mosaiku/hypr.lua")')
+        self.assertEqual(run().stdout, f"--|--locked-cmd|'{h}/.local/bin/mosaiku' lock boot|")
+        put(f"{h}/bin/Hyprland", "#!/bin/sh\n", 0o755)
+        self.assertEqual((run().returncode, run().stdout), (1, ""))
+
+    def test_encender_y_apagar_el_arranque_directo(self):
+        self.install()
+        conf = self.p.sys(greeter.CONF)
+        self.assertNotIn("initial_session", open(conf).read())
+        with mock.patch.object(journal.Journal.__init__, "__defaults__", ("install", fake_root)), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(cli.greeter_cmd(self.p, ["direct", "on"]), 0)
+            self.assertIn("initial_session", open(conf).read())
+            self.assertTrue(settings.load(self.p)["lock"]["boot"])
+            self.assertEqual(cli.greeter_cmd(self.p, ["direct", "off"]), 0)
+        self.assertNotIn("initial_session", open(conf).read())
+        self.assertIn(greeter.SESSION, open(conf).read())
+        settings.update(self.p, lock__boot=True)
+        self.install()      # al actualizar se conserva
+        self.assertIn("initial_session", open(conf).read())
+        actions.restore(self.p, say=self.said.append, sudo=fake_root, run=lambda c: True)
+        self.assertIn("noctalia-greeter-session", open(conf).read())
+        self.assertFalse(os.path.exists(self.p.sys(greeter.BOOT)))
+
+    def test_monitores_del_acceso(self):
+        s = {"monitors": {"DP-4": {"mode": "3840x2160@143.99", "position": "0x0", "scale": 1, "vrr": "on", "hdr": True}, "DP-1": {"enabled": False}, "x y": {}}}
+        self.assertEqual(theme.monitors(s), "DP-4 3840x2160@143.99 0x0 1 0 1 10\n")
+
+    def test_bluetooth_se_enciende_solo_si_llega_con_mosaiku(self):
+        self.assertIn("bluetooth", [x[0] for x in self.opts().steps()])
+        o = self.opts(have={"bluez"})
+        o.have = {"bluez"}
+        self.assertNotIn("bluetooth", [x[0] for x in o.steps()])
+        did, root = [], []
+        i = actions.Install(self.opts(greeter=False, extras=set()), say=self.said.append, sudo=fake_root, run=lambda c: did.append(c) or True, skip_packages=True)
+        self.assertTrue(i.go(), i.failed)
+        self.assertIn(["sudo", "systemctl", "enable", "--now", "bluetooth.service"], did)
+        actions.restore(self.p, say=self.said.append, sudo=lambda c, d=None: root.append(c), run=lambda c: True)
+        self.assertIn(["systemctl", "disable", "--now", "bluetooth.service"], root)
+
+    def test_tmux_respeta_lo_que_habia(self):
+        for name in (".tmux.conf", ".config/tmux/tmux.conf"):
+            with self.subTest(name):
+                f = f"{self.tmp}/{name}"
+                put(f, "set -g mouse off\n")
+                self.install(greeter=False, extras=set(), apps={"tmux"})
+                t = open(f).read()
+                self.assertLess(t.index("config/tmux/tmux.conf"), t.index("mouse off"))        # lo suyo, después: manda
+                self.install(greeter=False, extras=set(), apps={"tmux"})
+                self.assertEqual(open(f).read(), t)
+                self.restore()
+                self.assertEqual(open(f).read(), "set -g mouse off\n")
+                os.remove(f)
+
+    def test_abrir_tmux(self):
+        ran = []
+        with mock.patch.object(tools, "launch", ran.append), mock.patch.object(tools, "app", lambda p, k: "foot"):
+            for there in ({"tmux", "kitty"}, {"tmux"}, set()):
+                with mock.patch.object(tools, "have", lambda *n: set(n) <= there):
+                    tools.open_(self.p, "tmux")
+        do = "-e sh -c 'tmux attach || tmux new -s Work'"
+        self.assertEqual(ran, [f"kitty {do}", f"foot {do}", "foot"])       # en kitty; sin tmux, la terminal de siempre
+
+    def test_wallhaven(self):
+        from mosaiku import wallhaven as w
+        self.assertEqual([w.ratio(*x) for x in ((3840, 2160), (3440, 1440), (1440, 2560), (2880, 1920), (1000, 100))], ["16x9", "21x9", "9x16", "3x2", ""])
+        u = w.query("bosque & mar", 2, 3840, 2160)
+        for x in ("purity=100", "atleast=3840x2160", "ratios=16x9", "page=2", "q=bosque+%26+mar"):
+            self.assertIn(x, u)
+        self.assertNotIn("q=", w.query("", 1, 10, 10).replace("page=", ""))
+        with contextlib.redirect_stdout(io.StringIO()) as o, mock.patch.object(w, "save") as sv:
+            for id_, url in (("abc", "https://malo.example/full/a.jpg"), ("../x", "https://w.wallhaven.cc/a.jpg"), ("abc", "file:///etc/passwd"), ("abc", "https://w.wallhaven.cc/a.sh")):
+                self.assertEqual(w.get(self.p, id_, url), 1)
+        sv.assert_not_called()
+        self.assertEqual(o.getvalue().count("error"), 4)
+
+    def test_wallhaven_no_espera_a_un_dns_que_calla(self):
+        import threading
+        import time
+        from mosaiku import wallhaven as w
+        n, stop = [], threading.Event()
+
+        def ask(host, port, *a):
+            n.append(host)
+            if len(n) == 1:
+                stop.wait(5)        # la primera consulta se pierde
+            return [(2, 1, 6, "", ("192.0.2.1", port))]
+        t = time.time()
+        self.assertEqual(w.address("x", patience=.05, ask=ask), [("192.0.2.1", 443)])
+        self.assertLess(time.time() - t, 2)
+        stop.set()
+
+        def no(*a):
+            raise OSError("sin red")
+        with self.assertRaises(OSError):
+            w.address("x", ask=no)
+
+    def test_wallhaven_dice_la_lista_antes_que_las_miniaturas(self):
+        from mosaiku import wallhaven as w
+        row = lambda i: {"id": i, "path": f"https://w.wallhaven.cc/{i}.jpg", "thumbs": {"large": f"https://th.wallhaven.cc/{i}.jpg"}, "resolution": "3840x2160", "file_size": 9}
+
+        def save(url, path, web=None):
+            if "/b" in url:
+                raise OSError
+            put(path)
+        with mock.patch.object(w, "fetch", lambda u: {"data": [row("a"), row("b")], "meta": {"last_page": 3}}), mock.patch.object(w, "save", save), \
+                mock.patch.object(w, "Web", lambda h: h), mock.patch.object(w, "screen", lambda n: (3840, 2160)):
+            def go():
+                with contextlib.redirect_stdout(io.StringIO()) as o:
+                    self.assertEqual(w.search(self.p), 0)
+                return [json.loads(x) for x in o.getvalue().splitlines()]
+            r = go()
+            self.assertEqual([x["got"] for x in r[0]["list"]], [False, False])
+            self.assertEqual(sorted(map(str, r[1:])), ["{'got': 'a'}", "{'lost': 'b'}"])
+            self.assertEqual([x["got"] for x in go()[0]["list"]], [True, False])
 
 
 if __name__ == "__main__":

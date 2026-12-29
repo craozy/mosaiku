@@ -309,7 +309,14 @@ def restore(paths, root_run=sudo, run=user_run):
     # del cambio más nuevo al más viejo, mezclando registros: el del día a día convive con los de instalación
     for e in sorted((e for _, _, es in js for e in es if "t" in e), key=lambda e: e["t"], reverse=True):
         if "service" in e:
-            run(["systemctl", *([] if e["system"] else ["--user"]), "enable" if e["was"] else "disable", "--now", e["service"]])
+            cmd = ["systemctl", *([] if e["system"] else ["--user"]), "enable" if e["was"] else "disable", "--now", e["service"]]
+            if not e["system"]:
+                run(cmd)
+                continue
+            try:
+                root_run(cmd)
+            except (OSError, subprocess.CalledProcessError):
+                pass            # el paquete ya no está: no queda nada que apagar
             continue
         if "key" in e:
             run(["gsettings", "set", *e["key"], e["was"]])

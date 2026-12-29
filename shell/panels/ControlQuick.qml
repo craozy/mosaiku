@@ -21,11 +21,11 @@ Column {
             onMore: Ui.tab = "wifi"
         }
         T {
-            enabled: Bt.there
+            enabled: Bt.there || Bt.idle
             on: Bt.on
             icon: Bt.on ? "bluetooth" : "bluetooth_disabled"
             title: Tr.t("Bluetooth")
-            sub: !Bt.there ? Tr.t("Sin adaptador") : !Bt.on ? Tr.t("Apagado") : Bt.linked.length > 1 ? Tr.t("%1 conectados", Bt.linked.length) : Bt.linked.length ? Bt.linked[0].name : Tr.t("Sin conectar")
+            sub: Bt.idle ? Tr.t("Servicio apagado") : !Bt.there ? Tr.t("Sin adaptador") : !Bt.on ? Tr.t("Apagado") : Bt.linked.length > 1 ? Tr.t("%1 conectados", Bt.linked.length) : Bt.linked.length ? Bt.linked[0].name : Tr.t("Sin conectar")
             onClicked: Bt.toggle()
             onMore: Ui.tab = "bt"
         }

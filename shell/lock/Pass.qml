@@ -52,7 +52,7 @@ Rectangle {
         inputMethodHints: Qt.ImhSensitiveData | Qt.ImhNoPredictiveText | Qt.ImhNoAutoUppercase
         Accessible.name: p.hint
         Accessible.passwordEdit: !p.echo
-        onTextEdited: p.edited(text)
+        onTextEdited: { Snd.play("tecla"); p.edited(text); }
         onAccepted: p.accepted()
         // sin cursor a la vista, siempre se escribe al final
         Keys.onPressed: e => {
