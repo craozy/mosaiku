@@ -1,13 +1,30 @@
 # Mosaiku
 
-Un escritorio para Hyprland con el lenguaje de Material 3 Expressive: figuras que cambian, muelles de verdad y colores sacados de tu fondo.
-Mosaiku (モザイク) es «mosaico» en japonés.
+**English** · [Español](README.es.md)
 
-Barra con 18 módulos y cuatro formas (una de ellas, notch), dock, lanzador, panel de control, notificaciones, ajustes, widgets, vista general, capturas con editor, bloqueo y pantalla de acceso propia.
+A desktop for Hyprland that speaks Material 3 Expressive: shapes that morph, real springs and colors taken from your wallpaper.
+Mosaiku (モザイク) means “mosaic” in Japanese.
 
-## Instalar
+![The Mosaiku desktop: bar, widgets and dock over an aurora wallpaper](docs/img/desktop.jpg)
 
-Arch y derivados (CachyOS, EndeavourOS…), con Hyprland 0.57 o posterior.
+A bar with 18 modules and four shapes, dock, launcher, control panel, notifications, settings, widgets, overview, screenshots with an editor, lock screen and its own sign-in screen. In English and Spanish.
+
+| | |
+|---|---|
+| ![Control panel](docs/img/panel.jpg) | ![Settings, with the pages in groups](docs/img/settings.jpg) |
+| ![Light mode, with the launcher doing math](docs/img/light.jpg) | ![Creating a wallpaper](docs/img/create.jpg) |
+
+## Wallpapers that build themselves
+
+![A wallpaper building itself on the desktop](docs/img/intro.gif)
+
+Images, GIFs and videos all work, and the picker (Super+Shift+W) can also search the web. Mosaiku makes its own too, in the **Create** tab: patterns and animated landscapes in the palette you like, with a new composition on every click. They are drawn on the spot, at the resolution of your screen, and build themselves when you sign in.
+
+You can also describe one in a sentence. That part is optional and uses the AI program you choose in Settings; without one, everything else works the same.
+
+## Install
+
+Arch and derivatives (CachyOS, EndeavourOS…), with Hyprland 0.57 or later.
 
 ```bash
 git clone https://github.com/craozy/mosaiku.git
@@ -15,87 +32,88 @@ cd mosaiku
 ./install.sh
 ```
 
-Guarda esa carpeta: `mosaiku update` toma de ahí las versiones nuevas (`git pull` y `mosaiku update`).
+Keep that folder: `mosaiku update` takes new versions from it (`git pull`, then `mosaiku update`).
 
-Se abre un instalador que enseña lo que va a hacer y no cambia nada hasta que pulsas Instalar. Guarda lo tuyo, pide la contraseña para los paquetes y traslada tus monitores, teclado y apps.
+The installer shows what it is going to do and changes nothing until you press Install. It backs up what is yours, asks for the password to install packages, and carries over your monitors, keyboard and apps.
 
-Solo mirar, sin tocar nada:
+To look without touching anything:
 
 ```bash
 ./install.sh --dry-run
 ```
 
-Los fondos pueden ser imágenes, GIF o vídeos: Super+Mayús+W. Mosaiku también los crea: paisajes animados que se sortean o, con la IA que elijas, se describen con una frase.
+### Apps
 
-### Las apps
-
-En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quitar cualquiera:
+The *Apps* step offers one for each everyday job. They come selected and you can remove any of them:
 
 | | |
 |---|---|
-| [Strata](https://github.com/lgse/strata) | Administrador de archivos (`strata-bin`, de AUR) |
-| [Zen Browser](https://zen-browser.app) | Navegador (`zen-browser-bin`, de AUR) |
-| Neovim | Editor, con una configuración de partida si no tienes la tuya |
+| [Strata](https://github.com/lgse/strata) | File manager (`strata-bin`, from the AUR) |
+| [Zen Browser](https://zen-browser.app) | Browser (`zen-browser-bin`, from the AUR) |
+| Neovim | Editor, with a starting configuration if you don't have your own |
 | kitty | Terminal |
-| zsh | Sugerencias mientras escribes, órdenes en color y cinco prompts para elegir en Ajustes |
-| tmux | Paneles y pestañas en la terminal, casi todo con Alt. Super+Intro abre kitty con tu sesión, Super+Alt+Intro una suelta y Super+Alt+K enseña sus atajos |
+| zsh | Suggestions as you type, colored commands and five prompts to choose from in Settings |
+| tmux | Panes and tabs in the terminal, almost all with Alt. Super+Enter opens kitty with your session, Super+Alt+Enter a separate one, and Super+Alt+K shows its shortcuts |
 
-Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
+AUR packages are always installed with paru; if it is missing, `paru-bin` is installed first. Without questions: `./install.sh --yes --apps strata,zsh`.
 
-## Volver atrás
+## Go back
 
 ```bash
 mosaiku restore
 ```
 
-Devuelve cada archivo como estaba y quita lo que Mosaiku puso. Lo que hayas editado después no se pisa: se queda al lado y te lo dice.
+Puts every file back as it was and removes what Mosaiku added. Anything you edited afterwards is not lost: it is kept alongside, and you are told where.
 
-## Para empezar
+## Getting started
 
-| Atajo | Qué hace |
+| Shortcut | What it does |
 |---|---|
-| Super+Espacio | Lanzador |
-| Super+Intro | Terminal, con tu sesión de tmux si está instalado |
-| Super+Q | Cerrar la ventana |
-| Super+D | Panel de control |
-| Super+V | Portapapeles |
-| Super+Mayús+S | Capturar una zona |
-| Super+Tab | Vista general |
-| Super+L | Bloquear |
-| Super+Esc | Menú de apagado |
-| Super+, | Ajustes |
-| Super+K | Todos los atajos |
+| Super+Space | Launcher |
+| Super+Enter | Terminal, with your tmux session if it is installed |
+| Super+Q | Close the window |
+| Super+D | Control panel |
+| Super+V | Clipboard |
+| Super+Shift+S | Capture an area |
+| Super+Shift+W | Wallpaper and colors |
+| Super+Tab | Overview |
+| Super+L | Lock |
+| Super+Esc | Power menu |
+| Super+, | Settings |
+| Super+K | All the shortcuts |
 
-Todos los atajos están en Ajustes → Atajos y se pueden cambiar.
+They are all in Settings → Shortcuts, and can be changed.
 
-## Órdenes
+## Commands
 
-`mosaiku` a secas las enseña todas. Las más útiles: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku update`, `mosaiku theme IMAGEN`, `mosaiku lock`, `mosaiku greeter preview`.
+`mosaiku` on its own lists them all. The most useful: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku update`, `mosaiku theme IMAGE`, `mosaiku lock`, `mosaiku greeter preview`.
 
-## Dónde está cada cosa
+## Where things are
 
 | | |
 |---|---|
-| Tus ajustes | `~/.config/mosaiku/settings.json` |
-| Tu Hyprland, encima del de Mosaiku | `~/.config/hypr/config/user.lua` |
-| La interfaz | `~/.local/share/mosaiku/app` |
-| Las copias de seguridad | `~/.local/share/mosaiku/installs` |
+| Your settings | `~/.config/mosaiku/settings.json` |
+| Your Hyprland, on top of Mosaiku's | `~/.config/hypr/config/user.lua` |
+| The interface | `~/.local/share/mosaiku/app` |
+| The backups | `~/.local/share/mosaiku/installs` |
 
-## Desarrollo
+## Development
 
 ```bash
 ./run-tests.sh
+python3 tests/shaders.py          # needs qt6-shadertools
+python3 tests/smoke.py shots      # opens every panel without a screen; needs sway and grim
 ```
 
-`docs/diseno.md` explica qué es y por qué; `docs/interfaz.md`, cómo está hecha la interfaz.
+The same checks run on GitHub for every change. The design notes are in Spanish: `docs/diseno.md` explains what Mosaiku is and why, and `docs/interfaz.md` how the interface is made.
 
-## Créditos
+## Credits
 
 - [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen), [Hyprland](https://hypr.land).
-- Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google.
-- Los punteros se descargan al elegirlos y son de sus autores: Bibata, macOS y Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine y Graphite.
-- Las letras grandes del instalador salen de [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
-- Los cuadros y fotos clásicos son de dominio público, de Wikimedia Commons.
-- Los nombres de los emoji vienen de Unicode CLDR.
+- Google Sans Flex (OFL) and Material Symbols (Apache 2.0), by Google.
+- Pointers are downloaded when you choose them and belong to their authors: Bibata, macOS and Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine and Graphite.
+- The big letters in the installer come from [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
+- The classic paintings and photographs are in the public domain, from Wikimedia Commons.
+- Emoji names come from Unicode CLDR.
 
-Mosaiku tiene licencia MIT. Las de terceros están en `LICENSES` y junto a la fuente, en `assets/fonts`.
+Mosaiku is MIT licensed. Third-party licenses are in `LICENSES` and next to the font, in `assets/fonts`.
