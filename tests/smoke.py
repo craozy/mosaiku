@@ -68,7 +68,7 @@ else: print("ok")
 """)
     script(f"{home}/.local/bin/mosaiku", f'#!/bin/sh\nPYTHONPATH={REPO} exec {sys.executable} -P -m mosaiku "$@"\n')
     with open(f"{home}/.config/mosaiku/settings.json", "w") as f:
-        json.dump({"lang": lang, "light": light, "guide_done": True, "news_seen": open(f"{REPO}/VERSION").read().strip(), "profiles": [*PROFILES[:2], {**PROFILES[2], "set": {"light": not light}}], "sounds": {"on": False}}, f)
+        json.dump({"lang": lang, "light": light, "guide_done": True, "bar": {"mods": {"workspaces": 1 if light else 3}}, "news_seen": open(f"{REPO}/VERSION").read().strip(), "profiles": [*PROFILES[:2], {**PROFILES[2], "set": {"light": not light}}], "sounds": {"on": False}}, f)
     with open(f"{d}/sway.conf", "w") as f:
         f.write("output * resolution 1920x1080\nexec true\n")
     # un bus propio y sin servicios: con los de siempre se despertaban los del equipo (gvfs, portales)

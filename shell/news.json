@@ -15,6 +15,11 @@
     "i": "search",
     "t": "También desde el lanzador",
     "d": "Escribe una dirección y elige «Crear una app web»"
+   },
+   {
+    "i": "category",
+    "t": "Espacios nuevos en la barra",
+    "d": "Figura viajera, Apps y Teselas. Ajustes → Barra → Módulos; los números pueden ser romanos"
    }
   ],
   "en": [
@@ -32,6 +37,11 @@
     "i": "search",
     "t": "From the launcher too",
     "d": "Type an address and choose “Create a web app”"
+   },
+   {
+    "i": "category",
+    "t": "New workspaces in the bar",
+    "d": "Travelling shape, Apps and Tiles. Settings → Bar → Modules; the numbers can be Roman"
    }
   ]
  },

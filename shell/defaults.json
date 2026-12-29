@@ -19,14 +19,14 @@
   "apps_theme": true,
   "apps_off": [],
   "bar": {
-    "shape": "groups", "size": 100, "pos": "top", "screens": "all", "seconds": false, "notch_notifs": true,
+    "shape": "groups", "size": 100, "pos": "top", "screens": "all", "seconds": false, "nums": "roman", "notch_notifs": true,
     "layout": {
       "l": [["launcher"], ["workspaces"], ["media"]],
       "c": [["date", "clock"]],
       "r": [["privacy", "updates"], ["tray", "battery", "notifs"], ["quick"]],
       "off": [["cpu", "ram", "temp", "disk", "uptime", "lock", "mood"]]
     },
-    "mods": {"media": 2}
+    "mods": {"media": 2, "workspaces": 2}
   },
   "dock": {"on": true, "pos": "bottom", "screens": "all", "size": 56, "magnify": true, "previews": true, "badges": true, "hide": "never", "apps": []},
   "launcher": {"pos": "cc", "icons": "tint", "recent": true, "off": [], "aur": true},
