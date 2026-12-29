@@ -35,7 +35,7 @@ Scope {
         PanelWindow {
             id: w
             readonly property real wide: Math.min(380, (screen?.width ?? 1920) - 28)
-            readonly property real edge: Notifs.notch ? 6 + Ui.notchDrop : 14
+            readonly property real edge: Notifs.notch ? 6 : 14
             property var slots: []
             property bool hold: false
             property bool typing: false

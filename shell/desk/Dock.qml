@@ -93,8 +93,7 @@ PanelWindow {
     readonly property bool busy: over.containsMouse || over.pressed || edge.containsMouse || tip.shown || menu.shown || drag !== "" || keys
     onBusyChanged: if (busy) { gone.stop(); wanted = true; } else gone.restart()
     Timer { id: gone; interval: 450; onTriggered: w.wanted = false }
-    readonly property bool behind: under > 0 && !tall && Ui.notchDrop > 0 && (Ui.notchOpen || Ui.notchOn === name)      // el notch de abajo se abre justo aquí
-    readonly property bool away: behind || !wanted && (c.hide === "always" || covered)
+    readonly property bool away: !wanted && (c.hide === "always" || covered)
     MouseArea { id: edge; anchors.fill: parent; hoverEnabled: true; acceptedButtons: Qt.NoButton; enabled: w.c.hide !== "never"; visible: enabled }
 
     // ---------------- aumento: cada punto se aparta del ratón lo que crecen las piezas de en medio
