@@ -12,11 +12,14 @@
   "icon_fill": true,
   "wall": "",
   "wall_fx": "mosaic",
+  "wall_intro": "all",
   "wall_fav": [],
+  "wall_ai": "",
+  "wall_make": {"style": "teselas", "pal": "violeta", "seed": 9068, "size": 0, "live": false},
   "apps_theme": true,
   "apps_off": [],
   "bar": {
-    "shape": "groups", "size": 100, "pos": "top", "screens": "all", "seconds": false, "hover": true, "notch_notifs": true,
+    "shape": "groups", "size": 100, "pos": "top", "screens": "all", "seconds": false, "notch_notifs": true,
     "layout": {
       "l": [["launcher"], ["workspaces"], ["media"]],
       "c": [["date", "clock"]],
@@ -49,6 +52,7 @@
   "noise": {"on": false, "vad": 50},
   "camera": {"on": false, "effect": "blur", "image": ""},
   "weather": {"city": ""},
+  "settings_open": ["aspecto"],
   "guide_done": false,
   "news_seen": ""
 }

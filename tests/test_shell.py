@@ -86,6 +86,17 @@ class Texts(unittest.TestCase):
         for k in used:
             self.assertEqual(sorted(re.findall(r"%\d", k)), sorted(re.findall(r"%\d", en[k])), k)
 
+    def test_ajustes_no_pierde_paginas(self):
+        t = read(f"{REPO}/shell/settings/Settings.qml")
+        groups = t[t.index("readonly property var groups"):t.index("readonly property var pages")]
+        ids = re.findall(r'\["(\w+)", "\w+", Tr\.t\("[^"]+"\), (\w+)\]', groups)
+        self.assertEqual(len({a for a, _ in ids}), len(ids))
+        self.assertEqual(sorted(c for _, c in ids), sorted(re.findall(r"Component \{ id: (\w+); \w+Page", t)))        # cada página, en un grupo
+        index = t[t.index("readonly property var index"):t.index("readonly property string q")]
+        self.assertEqual(set(re.findall(r'\["(\w+)", Tr\.t', index)) - {a for a, _ in ids}, set())
+        opened = json.loads(read(f"{REPO}/shell/defaults.json"))["settings_open"]
+        self.assertTrue(set(opened) <= set(re.findall(r'\{ id: "(\w+)"', groups)))
+
     def test_atajos_de_tmux_traducidos(self):
         from mosaiku.tools import TMUX_KEYS
         notes = set(re.findall(r'-N "([^"]+)"', read(f"{REPO}/config/tmux/tmux.conf")))
