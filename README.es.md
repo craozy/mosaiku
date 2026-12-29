@@ -1,4 +1,4 @@
-# Mosaiku
+<h1><img src="docs/img/logo.svg" alt="Mosaiku" width="486"></h1>
 
 [English](README.md) · **Español**
 
