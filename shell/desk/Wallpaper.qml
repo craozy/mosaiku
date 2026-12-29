@@ -21,17 +21,25 @@ PanelWindow {
     readonly property Image now: at ? two : one
     readonly property Image next: at ? one : two
     readonly property bool calm: Mo.off || Game.rest || Cfg.d.wall_fx === "none"
+    // su vídeo de entrada: al empezar la sesión y al elegir otro fondo, no al cambiar solo los colores
+    property bool intro: false
+    property string last: ""
+    function canIntro(when) { return Wall.intro !== "" && !Mo.off && !Game.rest && (Cfg.d.wall_intro === "all" || Cfg.d.wall_intro === when); }
     readonly property string want: Wall.url
     onWantChanged: load()
-    Component.onCompleted: load()
+    Component.onCompleted: { last = Wall.source; intro = Env.fresh && canIntro("start"); load(); }
 
     function load() {
-        if (mosaic.running || fade.running) swap();
+        if (mosaic.running || fade.running || film.next) swap();
         if (!want || want === String(now.source)) return;
         if (now.status !== Image.Ready) now.source = want; else next.source = want;
     }
     function ready() {
         Snd.play("fondo");
+        const other = Wall.source !== last;
+        last = Wall.source;
+        intro = false;
+        if (other && canIntro("pick")) { film.next = true; intro = true; return; }
         if (calm) return swap();
         if (Cfg.d.wall_fx === "fade") return fade.start();
         const x = Ui.at.x - modelData.x, y = Ui.at.y - modelData.y, here = (x || y) && x >= 0 && y >= 0 && x <= width && y <= height;
@@ -41,6 +49,7 @@ PanelWindow {
     function swap() {
         mosaic.stop();
         fade.stop();
+        film.next = false;
         const old = now;
         at = 1 - at;
         old.source = "";
@@ -76,14 +85,32 @@ PanelWindow {
     Loader {
         anchors.fill: parent
         z: 1
-        active: Wall.moving && !Mo.off && !mosaic.visible && !fade.running
-        source: active ? (/gif$/i.test(Wall.source) ? "LiveGif.qml" : "LiveVideo.qml") : ""
+        active: (Wall.moving || Wall.alive && !w.intro) && !Mo.off && !mosaic.visible && !fade.running
+        source: active ? (Wall.alive ? "LiveMade.qml" : /gif$/i.test(Wall.source) ? "LiveGif.qml" : "LiveVideo.qml") : ""
+        onLoaded: if (Wall.alive) item.loop = true
         opacity: item?.shown ? 1 : 0
         Behavior on opacity { AFade {} }
         layer.enabled: Cfg.d.tone === "duo" && status === Loader.Ready
         layer.effect: MultiEffect { colorization: 1; colorizationColor: Qt.hsla(Math.max(0, Col.p.hslHue), Col.p.hslSaturation * 0.35, 0.72, 1) }
     }
 
+    // la entrada tapa los dos: en cuanto se ve, la imagen nueva pasa a estar debajo y es lo que queda al acabar
+    Loader {
+        id: film
+        property bool next: false
+        anchors.fill: parent
+        z: 2
+        active: w.intro
+        source: active ? (Wall.made ? "LiveMade.qml" : "LiveIntro.qml") : ""
+        layer.enabled: Cfg.d.tone === "duo" && status === Loader.Ready
+        layer.effect: MultiEffect { colorization: 1; colorizationColor: Qt.hsla(Math.max(0, Col.p.hslHue), Col.p.hslSaturation * 0.35, 0.72, 1) }
+        onStatusChanged: if (status === Loader.Error) { if (next) w.swap(); w.intro = false; }       // sin qt6-multimedia
+        Connections {
+            target: film.item
+            function onOpacityChanged() { if (film.next && film.item.opacity === 1) w.swap(); }
+            function onDone() { if (film.next) w.swap(); w.intro = false; }
+        }
+    }
     MouseArea {
         anchors.fill: parent
         z: 3

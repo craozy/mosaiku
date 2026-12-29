@@ -552,6 +552,106 @@ class Plan(Base):
         do = "-e sh -c 'tmux attach || tmux new -s Work'"
         self.assertEqual(ran, [f"kitty {do}", f"foot {do}", "foot"])       # en kitty; sin tmux, la terminal de siempre
 
+    def test_fondos_de_un_repositorio(self):
+        src = self.tmp + "/origen"
+        big = "x" * 30000
+        for f in ("backgrounds/1-uno.jpg", "backgrounds/2-dos.png", "backgrounds/intros/1-uno.mp4", "backgrounds/preview.png", "otra/no.jpg"):
+            put(f"{src}/{f}", big)
+        put(f"{src}/backgrounds/icono.png", "x")
+        put(f"{src}/backgrounds/instala.sh", "touch /tmp/no")
+        os.symlink("/etc/passwd", f"{src}/backgrounds/3-tres.jpg")
+        g = lambda *a: subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", "-C", src, *a], check=True, capture_output=True)
+        g("init", "-q"), g("add", "-A"), g("commit", "-qm", "x")
+        put(f"{self.tmp}/gitconfig", f'[url "file://{src}"]\n\tinsteadOf = https://github.com/a/fondos\n')
+
+        def go(url):
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                r = tools.add_walls(self.p, url)
+            return r, json.loads(o.getvalue())
+        with mock.patch.object(tools, "out", lambda *a, **k: self.tmp + "/Fotos\n"), mock.patch.dict(os.environ, {"GIT_CONFIG_GLOBAL": self.tmp + "/gitconfig"}):
+            r, j = go("https://github.com/a/fondos.git")
+            for bad in ("https://malo.example/a/b", "file:///etc", "--upload-pack=x", "https://github.com/a/b/../c", ""):
+                self.assertEqual(go(bad)[0], 1, bad)
+        self.assertEqual((r, j["ok"], j["intros"]), (0, 2, 1))
+        got = sorted(os.path.relpath(os.path.join(d, f), self.tmp + "/Fotos") for d, _, fs in os.walk(self.tmp + "/Fotos") for f in fs)
+        self.assertEqual(got, ["fondos/1-uno.jpg", "fondos/2-dos.png", "fondos/intros/1-uno.mp4"])       # ni guiones, ni enlaces, ni capturas
+        self.assertEqual(theme.intro(self.tmp + "/Fotos/fondos/1-uno.jpg"), self.tmp + "/Fotos/fondos/intros/1-uno.mp4")
+        self.assertEqual(theme.intro(self.tmp + "/Fotos/fondos/2-dos.png"), "")
+        # se añadió después de elegir el fondo: se sabe al entrar
+        put(f"{self.p.state}/wall.json", json.dumps({"source": self.tmp + "/Fotos/fondos/1-uno.jpg", "image": "/x.jpg"}))
+        theme.sync_intro(self.p)
+        self.assertTrue(json.load(open(f"{self.p.state}/wall.json"))["intro"].endswith("intros/1-uno.mp4"))
+
+    def test_fondos_hechos_aqui(self):
+        from mosaiku import theme, tools
+        ok = {"style": "dunas", "pal": "violeta", "seed": 9068, "size": 0, "light": False, "live": True, "colors": ["#15132b"] * 6, "w": 64, "h": 36}
+        shot = self.tmp + "/mosaiku-made.bmp"
+
+        def go(r):
+            put(shot, "P3 2 1 255 0 0 0 255 255 255")
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                code = tools.keep_wall(self.p, shot, r if isinstance(r, str) else json.dumps(r))
+            return code, json.loads(o.getvalue())
+        for bad in ("{", {}, {**ok, "style": "../x"}, {**ok, "pal": "a/b"}, {**ok, "colors": ["red"] * 6}, {**ok, "seed": -1}):
+            self.assertEqual(go(bad)[0], 1, bad)
+        self.assertFalse(os.path.exists(self.p.walls + "/creados"))
+        if not shutil.which("magick"):
+            return
+        code, j = go(ok)
+        self.assertEqual((code, os.path.basename(j["path"])), (0, "dunas-violeta-9068-0-oscuro.jpg"))
+        self.assertFalse(os.path.exists(shot))
+        self.assertTrue(json.load(open(theme.intro(j["path"])))["live"])
+        self.assertNotEqual(go({**ok, "pal": "tema"})[1], go({**ok, "pal": "tema", "colors": ["#000000"] * 6})[1])
+        other = self.tmp + "/mia.jpg"
+        put(other, "x")
+        self.assertEqual((tools.drop_wall(self.p, other), os.path.exists(other)), (1, True))        # los de la persona no se tocan
+        self.assertEqual(tools.drop_wall(self.p, j["path"]), 0)
+        self.assertEqual((os.path.exists(j["path"]), theme.intro(j["path"])), (False, ""))
+
+    def test_escenas_de_una_ia(self):
+        from mosaiku import scenes
+        from mosaiku.paths import REPO
+        ok = "vec3 scene(vec2 p){float v=0.;for(int i=0;i<9;i++){v+=sin(p.x+L);}return C[1]*v;}"
+        scenes.check(ok)
+        self.assertEqual(scenes.clean("Aquí va:\n```glsl\n" + ok + " // fin\n```\nListo"), ok + "\n")
+        for n in scenes.OURS:       # las nuestras cumplen las mismas reglas y están compiladas
+            with open(f"{REPO}/shell/desk/scenes/{n}.glsl") as f:
+                scenes.check(scenes.clean(f.read()))
+            self.assertGreater(os.path.getsize(f"{REPO}/shell/desk/scenes/{n}.qsb"), 2000)
+        for bad in ("", "vec3 otra(vec2 p){return C[0];}", "#extension x\n" + ok, ok.replace("v+=", "while(true)v+="), ok.replace("i<9", "i<int(p.x)"), ok.replace("i<9", "i<9000"),
+                    ok.replace("C[1]", "texture(a,p).rgb"), "uniform float q;" + ok,
+                    "float s_a(vec2 p){float v=0.;for(int i=0;i<40;i++){v+=1.;}return v;}vec3 scene(vec2 p){for(int i=0;i<40;i++)p+=s_a(p);return C[0];}"):
+            with self.assertRaises(scenes.Bad, msg=bad):
+                scenes.check(bad)
+        # dos bucles seguidos y sin llaves se suman, no se multiplican
+        self.assertEqual(scenes.turns("vec3 scene(vec2 p){for(int i=0;i<9;i++)p+=1.;for(int j=0;j<9;j++)p+=1.;return C[0];}"), 18)
+
+        # una IA de mentira: la primera vez contesta algo que no vale
+        ai, mark = self.tmp + "/ia", self.tmp + "/marca"
+        put(ai, f"#!/bin/sh\ncat >> {self.tmp}/pedido\n[ -e {self.tmp}/ya ] && echo '{ok}' || echo 'no sé'\ntouch {self.tmp}/ya\n")
+        os.chmod(ai, 0o755)
+
+        def go(*a):
+            with contextlib.redirect_stdout(io.StringIO()) as o:
+                code = scenes.new(self.p, *a)
+            return code, json.loads(o.getvalue().strip().split("\n")[-1])
+        self.assertIn("error", go("un bosque")[1])      # sin programa elegido
+        settings.update(self.p, wall_ai=ai)
+        with mock.patch.object(scenes, "qsb", lambda: "qsb"), mock.patch.object(scenes, "compile_", lambda c, out: put(out, c)), mock.patch.object(scenes, "probe", lambda out: None):
+            code, j = go(f"Un ñandú; $(touch {mark})")
+            self.assertEqual(code, 0)
+            self.assertRegex(j["done"], r"^un_nandu_touch_[a-z0-9_]*_[0-9a-f]{4}$")
+            self.assertFalse(os.path.exists(mark))      # lo que se escribe es texto, nunca una orden
+            with open(self.tmp + "/pedido") as f:
+                self.assertIn("Tiene este fallo", f.read())
+            self.assertEqual([e["id"] for e in scenes.mine(self.p)], [j["done"]])
+            self.assertEqual(go("más niebla", "../../x")[0], 1)
+            settings.update(self.p, wall_ai=self.tmp + "/no-existe")
+            self.assertEqual(go("otro")[0], 1)
+        self.assertEqual(scenes.drop(self.p, "../x"), 1)
+        scenes.drop(self.p, j["done"])
+        self.assertEqual(scenes.mine(self.p), [])
+
     def test_wallhaven(self):
         from mosaiku import wallhaven as w
         self.assertEqual([w.ratio(*x) for x in ((3840, 2160), (3440, 1440), (1440, 2560), (2880, 1920), (1000, 100))], ["16x9", "21x9", "9x16", "3x2", ""])

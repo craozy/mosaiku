@@ -17,6 +17,7 @@ ClippingRectangle {
     property bool there: true           // el archivo ya existe (los de la web se están bajando)
     property string name
     property bool fav: false
+    property bool intro: false          // tiene vídeo de entrada
     readonly property bool moving: Wall.live.test(path)
     property string frame               // de un fondo animado, su imagen quieta
     onPathChanged: frame = ""
@@ -43,7 +44,7 @@ ClippingRectangle {
         Behavior on opacity { AFade {} }
     }
     Process { running: c.moving && !c.frame; command: [Env.bin, "still", c.path]; stdout: StdioCollector { onStreamFinished: c.frame = text.trim() } }
-    Ic { visible: c.moving; x: 14; y: 14; name: "play_circle"; size: 22; color: "white"; style: Text.Outline; styleColor: "#80000000" }
+    Ic { visible: c.moving || c.intro; x: 14; y: 14; name: c.moving ? "play_circle" : "movie"; size: 22; color: "white"; style: Text.Outline; styleColor: "#80000000" }
     Ic { anchors.centerIn: parent; visible: img.status === Image.Error; name: "broken_image"; size: 32; color: Col.line }
     Rectangle { anchors.fill: parent; color: "white"; opacity: ma.containsMouse && !c.on ? 0.12 : 0; Behavior on opacity { AFade {} } }
     Ic { visible: c.fav; anchors { right: parent.right; top: parent.top; margins: 14 } name: "favorite"; size: 20; color: "white"; style: Text.Outline; styleColor: "#80000000" }

@@ -123,6 +123,13 @@ class Theme(unittest.TestCase):
         self.assertEqual(theme.with_block(theme.with_block(t, "c"), ""), "a\n")
         self.assertEqual(theme.with_block(t, "b"), t)
 
+    def test_el_acento_manda_si_lo_demas_no_tiene_color(self):
+        auto = {"light": False, "palette": "auto", "scheme": "tonal"}
+        for main, accent, want in (("#4e4b40", "#17a64e", "#17a64e"), ("#4e4b40", "#7a6650", "#4e4b40"), ("#41568e", "#ff0000", "#41568e")):
+            fake = lambda what, light, scheme: {"source_color": accent if "--prefer" in what else main, "primary": "#ffffff"}
+            with unittest.mock.patch.object(theme, "matugen", fake):
+                self.assertEqual(theme.roles("x.jpg", auto)["source_color"], want)
+
     @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
     def test_de_verdad(self):
         before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))

@@ -96,7 +96,7 @@ def bluetooth(sys="/sys/class/bluetooth", unit="/etc/systemd/system/dbus-org.blu
         pass
 
 
-def start(paths, quiet=False, intro=False):
+def start(paths, quiet=False, intro=""):
     """cierra la otra barra (se apunta para volver a abrirla) y arranca Mosaiku"""
     if pids(paths):
         return True
@@ -115,7 +115,7 @@ def start(paths, quiet=False, intro=False):
             light = json.load(f).get("light", False)
     except (OSError, ValueError):
         light = False
-    env = {**os.environ, **SLIM, "QT_QPA_PLATFORM": "wayland", "QS_NO_RELOAD_POPUP": "1", "MOSAIKU_INTRO": "1" if intro else "", "QS_ICON_THEME": icon_theme(paths.home, light=light), "PATH": f"{paths.bin}:{os.environ.get('PATH', '/usr/bin')}"}
+    env = {**os.environ, **SLIM, "QT_QPA_PLATFORM": "wayland", "QS_NO_RELOAD_POPUP": "1", "MOSAIKU_INTRO": intro, "QS_ICON_THEME": icon_theme(paths.home, light=light), "PATH": f"{paths.bin}:{os.environ.get('PATH', '/usr/bin')}"}
     bluetooth()
     os.makedirs(paths.state, exist_ok=True)
     with open(f"{paths.state}/shell.log", "w") as log:

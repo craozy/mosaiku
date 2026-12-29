@@ -49,6 +49,12 @@ def rotate(color, deg):
     return "#%02x%02x%02x" % tuple(round(x * 255) for x in colorsys.hls_to_rgb((h + deg / 360) % 1, l, s))
 
 
+def vivid(color):
+    """cuánto color tiene de verdad: un casi negro puede salir muy saturado y no verse de ningún color"""
+    v = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return max(v) - min(v)
+
+
 def contrast(a, b):
     def lum(c):
         v = [int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]
@@ -84,6 +90,11 @@ def roles(image, s):
     else:
         c = matugen(["image", image, "--source-color-index", "0"], light, scheme)
         src = c["source_color"]
+        # tinta sobre papel, o casi negro: si lo que más ocupa apenas tiene color y hay un acento vivo, manda el acento
+        if vivid(src) < .12:
+            v = matugen(["image", image, "--prefer", "saturation"], light, scheme)
+            if vivid(v["source_color"]) > .35:
+                c, src = v, v["source_color"]
     r, g, b = (int(src[i:i + 2], 16) / 255 for i in (1, 3, 5))
     if colorsys.rgb_to_hls(r, g, b)[2] < .06:
         return grey(matugen(["color", "hex", "#6e7177"], light, "scheme-tonal-spot"))
@@ -106,6 +117,29 @@ def probe(path):
 
 
 MOVING = (".gif", ".mp4", ".webm", ".mkv", ".mov")
+
+
+FILM = (".mp4", ".webm", ".mkv", ".mov")
+
+
+def intro(src):
+    """el vídeo de entrada de un fondo: uno corto que acaba justo en esa imagen, o la receta (.json) de uno hecho aquí. Está al lado, en «intros», con su mismo nombre; "" si no tiene"""
+    top, name = os.path.split(src)
+    stem = os.path.splitext(name)[0]
+    if name.lower().endswith(MOVING):
+        return ""
+    return next((f for d in ("intros", "Intros") for e in (*FILM, ".json") for f in [f"{top}/{d}/{stem}{e}"] if os.path.isfile(f)), "")
+
+
+def sync_intro(paths):
+    """al entrar: que se sepa si el fondo puesto tiene entrada, aunque se añadiera después"""
+    try:
+        with open(f"{paths.state}/wall.json") as f:
+            w = json.load(f)
+        if w.get("intro", "") != intro(w["source"]):
+            save_json(f"{paths.state}/wall.json", {**w, "intro": intro(w["source"])})
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
 
 
 def still(paths, src):
@@ -200,7 +234,7 @@ def apply(paths, wall=None, apps=True, **changes):
     if changes:
         settings.update(paths, **changes)
     # primero la imagen, luego los colores: la interfaz empieza la transición al ver los colores
-    save_json(f"{paths.state}/wall.json", {"source": src, "image": out})
+    save_json(f"{paths.state}/wall.json", {"source": src, "image": out, "intro": intro(src)})
     save_json(paths.colors, {"light": s["light"], **c})
     sync_greeter(paths, c, s, out)
     terminal.write_prompt(paths, s)
