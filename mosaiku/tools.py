@@ -8,6 +8,8 @@ import signal
 import subprocess
 import tempfile
 import time
+import sys
+import threading
 import urllib.parse
 import urllib.request
 
@@ -24,6 +26,16 @@ def out(*cmd, **kw):
         return r.stdout if r.returncode == 0 else ""
     except (OSError, subprocess.TimeoutExpired):
         return ""
+
+
+LINE = threading.Lock()
+
+
+def emit(d):
+    """una línea de JSON para la interfaz, entera aunque hablen varios hilos a la vez"""
+    with LINE:
+        sys.stdout.write(json.dumps(d, ensure_ascii=False) + "\n")
+        sys.stdout.flush()
 
 
 def have(*names):
@@ -51,9 +63,22 @@ def pictures(sub):
 
 def region(windows=False):
     """una zona elegida con el ratón, o solo ventanas enteras; "" si se cancela"""
-    wins = [f"{w['at'][0]},{w['at'][1]} {w['size'][0]}x{w['size'][1]}" for w in hypr.ask("clients") or [] if w.get("mapped") and not w.get("hidden") and visible(w)]
-    r = subprocess.run(["slurp", *(["-r"] if windows else ["-d"]), "-b", "00000088", "-c", "ffffffcc", "-w", "2"], input="\n".join(wins), capture_output=True, text=True)
-    return r.stdout.strip() if r.returncode == 0 else ""
+    old = [p for p, _ in procs("slurp")]
+    if old:         # pulsado dos veces: el segundo lo quita, en vez de poner otra capa encima
+        end(old)
+        return ""
+    try:
+        with open(os.path.expanduser("~/.local/state/mosaiku/colors.json")) as f:
+            ink = json.load(f)["primary"][:7]
+    except (OSError, ValueError, KeyError):
+        ink = "#ffffff"
+    # con las ventanas de guía, la que hay bajo el ratón se ilumina de golpe: solo cuando se trata de elegir una
+    wins = [f"{w['at'][0]},{w['at'][1]} {w['size'][0]}x{w['size'][1]}" for w in hypr.ask("clients") or [] if w.get("mapped") and not w.get("hidden") and visible(w)] if windows else []
+    r = subprocess.run(["slurp", *(["-r"] if windows else ["-d"]), "-b", "#00000066", "-c", ink + "ff", "-s", "#00000000", "-B", "#00000000", "-w", "2"], input="\n".join(wins), capture_output=True, text=True)
+    if r.returncode:
+        return ""
+    time.sleep(.06)     # que la pantalla se pinte ya sin la capa
+    return r.stdout.strip()
 
 
 def visible(w):
@@ -507,7 +532,54 @@ def launch(cmd):
     subprocess.Popen([*pre, "sh", "-c", cmd], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True, env=env, cwd=os.path.expanduser("~"))
 
 
+# las notas de config/tmux/tmux.conf, en inglés
+TMUX_KEYS = {"Enviar el prefijo al programa": "Pass the prefix to the program", "Ver estos atajos": "See these shortcuts", "Volver a leer la configuración": "Read the configuration again",
+             "Panel nuevo debajo": "New pane below", "Panel nuevo al lado": "New pane beside", "Cerrar el panel": "Close the pane", "Pestaña nueva": "New tab", "Cambiar el nombre de la pestaña": "Rename the tab",
+             "Cerrar la pestaña": "Close the tab", "Pestaña anterior": "Previous tab", "Pestaña siguiente": "Next tab", "Mover la pestaña a la izquierda": "Move the tab left", "Mover la pestaña a la derecha": "Move the tab right",
+             "Sesión nueva": "New session", "Cambiar el nombre de la sesión": "Rename the session", "Cerrar la sesión": "Close the session", "Sesión anterior": "Previous session", "Sesión siguiente": "Next session",
+             "Empezar a seleccionar": "Start selecting", "Copiar lo seleccionado": "Copy the selection", **{f"Ir a la pestaña {i}": f"Go to tab {i}" for i in range(1, 10)},
+             **{f"{es} {a}": f"{en} {b}" for es, en, where in (("Ir al panel de", "Go to the pane", (("arriba", "above"), ("abajo", "below"), ("la izquierda", "on the left"), ("la derecha", "on the right"))),
+                                                               ("Estirar el panel hacia", "Stretch the pane", (("arriba", "up"), ("abajo", "down"), ("la izquierda", "left"), ("la derecha", "right")))) for a, b in where}}
+
+def tmux_keys(p):
+    """los atajos de la configuración de tmux, con lo que haya cambiado la persona; se leen en un tmux aparte para no contar los de fábrica"""
+    import tempfile
+    from .apps import tmux_conf
+    from .i18n import LANG
+    if not need("tmux", "tmux"):
+        return 1
+    names = {"C": "Ctrl", "M": "Alt", "S": "Mayús" if LANG == "es" else "Shift", "Space": "Espacio" if LANG == "es" else "Space", "Enter": "Intro" if LANG == "es" else "Enter", "Escape": "Escape",
+             **({"Left": "Izquierda", "Right": "Derecha", "Up": "Arriba", "Down": "Abajo"} if LANG == "es" else {})}
+    # las letras sueltas se dejan como están: r y R no son lo mismo
+    say = lambda k: "+".join(names.get(x, x) if len(k) > 1 else x for x in k.replace("\\", "").split("-"))
+    with tempfile.TemporaryDirectory() as d:
+        run = lambda *a: subprocess.run(["tmux", "-S", d + "/s", *a], capture_output=True, text=True, stdin=subprocess.DEVNULL, env={**os.environ, "TMUX": ""}).stdout
+        clear = [x for t in ("prefix", "root", "copy-mode", "copy-mode-vi") for x in ("unbind-key", "-a", "-T", t, ";")]
+        text = run("-f", "/dev/null", "start-server", ";", *clear, "source-file", tmux_conf(p), ";", "show-options", "-gv", "prefix", ";",
+                   *[x for t in ("prefix", "root", "copy-mode-vi") for x in ("list-keys", "-aN", "-T", t, "-P", t, ";")][:-1])
+        run("kill-server")
+    first, *lines = text.splitlines() or [""]
+    rows = [x.split(None, 2) for x in lines]
+    where = {"prefix": say(first) + ", ", "root": "", "copy-mode-vi": T("al copiar") + ", "}
+    for t, k, note in (r for r in rows if len(r) == 3 and r[0] in where):
+        note = note if LANG == "es" else TMUX_KEYS.get(note, note)
+        print(f"  {where[t] + say(k):<30}{note}")
+    return 0 if rows else 1
+
+
+def open_tmux(p, keys=False):
+    """la sesión de siempre (Work), o la primera que haya; keys = la lista de atajos"""
+    if not need("tmux", "tmux"):
+        return 1
+    t = app(p, "terminal")
+    do = f"{p.bin}/mosaiku tmux-keys | less -R" if keys else "tmux attach || tmux new -s Work"
+    launch(f"{t} {'--' if 'gnome-terminal' in t else '-e'} sh -c '{do}'")
+    return 0
+
+
 def open_(p, kind):
+    if kind in ("tmux", "tmux-keys"):
+        return open_tmux(p, kind != "tmux")
     if kind not in ("terminal", "files", "browser", "editor"):
         return 2
     launch(app(p, kind))

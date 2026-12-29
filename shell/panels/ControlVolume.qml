@@ -13,6 +13,6 @@ Slid {
     dim: off
     icon: mic ? (off ? "mic_off" : "mic") : Audio.icon
     tip: mic ? Tr.t("Micrófono") : Tr.t("Volumen")
-    onMoved: v => Audio.set(node, v)
+    onMoved: v => { Audio.set(node, v); if (!mic) Snd.play("paso", v); }
     onIconClicked: Audio.flip(node)
 }

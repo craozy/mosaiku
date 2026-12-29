@@ -1,0 +1,61 @@
+/* Los colores de Mosaiku en la ventana de Zen. {{head}}
+ *
+ * Solo se cambian las variables de Zen (zen-theme.css), con !important porque Zen pone los colores de cada espacio en
+ * el atributo style. Las ventanas privadas conservan su aspecto. La raíz sola va por su etiqueta: con :root, cada
+ * cambio de colores hace que Zen compare de nuevo toda la ventana.
+ */
+html:not([zen-private-window="true"]),
+window:not([zen-private-window="true"]) {
+  --toolbar-color-scheme: {{mode}} !important;
+  --zen-primary-color: {{primary}} !important;
+  --toolbox-textcolor: {{on_surface}} !important;
+
+  /* Con estos dos mezcla los botones, los enlaces y lo que está bajo el mouse. */
+  --zen-branding-bg: {{surface}} !important;
+  --zen-branding-bg-reverse: {{on_surface}} !important;
+
+  --zen-themed-toolbar-bg-transparent: {{surface_container}} !important;
+  --zen-compact-mode-toolbar-background: {{surface_container}} !important;
+  --zen-settings-background: {{surface_container}} !important;
+  --arrowpanel-background: {{surface_container}} !important;
+  --zen-dialog-background: {{surface_container_high}} !important;
+  --zen-sidebar-notification-bg: {{surface_container_high}} !important;
+  --zen-colors-border: {{outline_variant}} !important;
+  --zen-input-border-color: {{outline_variant}} !important;
+}
+
+/* El degradado del espacio, que Zen pone en estos dos fondos: un color liso. */
+:root:not([zen-private-window="true"]) .zen-browser-generic-background {
+  --zen-main-browser-background: {{surface_container}} !important;
+  --zen-main-browser-background-toolbar: {{surface_container}} !important;
+}
+
+/* Los colores propios de cada espacio. */
+:root:not([zen-private-window="true"]) #browser {
+  color-scheme: {{mode}} !important;
+}
+:root:not([zen-private-window="true"]) zen-workspace {
+  color-scheme: {{mode}} !important;
+  --zen-primary-color: {{primary}} !important;
+  --toolbox-textcolor: {{on_surface}} !important;
+}
+
+/* La barra de direcciones abierta: lisa y sin el desenfoque de atrás, que ya no se vería
+ * y se dibujaría igual. */
+:root:not([zen-private-window="true"]) .urlbar-background {
+  --zen-urlbar-background-base: {{surface_container_high}} !important;
+  --zen-urlbar-background-transparent: {{surface_container_high}} !important;
+  backdrop-filter: none !important;
+}
+
+/* El resultado elegido. Zen le pone letras blancas: va el tono oscuro en los dos modos. */
+:root:not([zen-private-window="true"]) .urlbarView-row {
+  --zen-selected-bg: {{deep}} !important;
+  --zen-selected-color: {{deep}} !important;
+}
+
+/* La pestaña vacía, que es transparente. Solo ella: una página sin fondo propio sigue
+ * teniendo el que espera. */
+:root[zen-has-empty-tab="true"]:not([zen-private-window="true"]) .browserSidebarContainer {
+  --zen-transparent-browser-background: {{surface}} !important;
+}

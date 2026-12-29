@@ -81,7 +81,21 @@ def bound(s):
 
 def bind_lines(s):
     rows = ["mosaiku = mosaiku or {}",
-            "local function base() local m = hl.get_active_monitor(); return m and m.id * 10 or 0 end",
+            # cada monitor tiene su puesto por el nombre, apuntado en un archivo que también lee la interfaz (services/Hypr.qml):
+            # el número que le da Hyprland cambia al apagarlo o reconectarlo, y sus ventanas quedarían en espacios a los que ya no se llega
+            'local screens, slots = os.getenv("HOME") .. "/.local/state/mosaiku/screens", {}',
+            'do local f = io.open(screens, "r"); if f then for n in f:lines() do if n ~= "" then slots[#slots + 1] = n end end f:close() end end',
+            "local function slot(name)",
+            "  for i, n in ipairs(slots) do if n == name then return i - 1 end end",
+            "  local all, had = hl.get_monitors(), {}",
+            "  for _, n in ipairs(slots) do had[n] = true end",
+            "  table.sort(all, function(a, b) return a.id < b.id end)",
+            "  for _, m in ipairs(all) do if not had[m.name] then slots[#slots + 1] = m.name end end",
+            '  local f = io.open(screens, "w"); if f then f:write(table.concat(slots, "\\n") .. "\\n"); f:close() end',
+            "  for i, n in ipairs(slots) do if n == name then return i - 1 end end",
+            "  return 0",
+            "end",
+            "local function base() local m = hl.get_active_monitor(); return m and slot(m.name) * 10 or 0 end",
             "local function cur() local m = hl.get_active_monitor(); local w = m and m.active_workspace; local i = w and w.id and w.id - base() or 1; return (i < 1 or i > 10) and 1 or i end",
             "function mosaiku.go(i) hl.dispatch(hl.dsp.focus({ workspace = base() + i })) end",
             "function mosaiku.send(i) hl.dispatch(hl.dsp.window.move({ workspace = base() + i })) end",
@@ -147,7 +161,7 @@ def monitor_line(name, t):
 
 # ---------------------------------------------------------------- ratón y teclado
 INPUT = {"layout": "kb_layout", "variant": "kb_variant", "options": "kb_options", "repeat_rate": "repeat_rate", "repeat_delay": "repeat_delay",
-         "sensitivity": "sensitivity", "accel": "accel_profile", "natural": "natural_scroll", "left": "left_handed",
+         "sensitivity": "sensitivity", "accel": "accel_profile", "natural": "natural_scroll", "left": "left_handed", "scroll": "scroll_factor", "follow": "follow_mouse",
          "pad_natural": "touchpad.natural_scroll", "pad_tap": "touchpad.tap_to_click", "pad_typing": "touchpad.disable_while_typing"}
 
 
@@ -188,6 +202,14 @@ def input_line(d):
     return "hl.config({ input = { " + ", ".join(top) + " } })" if top else ""
 
 
+def cursor_lines(c):
+    """el puntero: el tema va por el entorno, que es de donde lo leen Hyprland al nacer y las apps"""
+    out = [f"hl.config({{ cursor = {{ hide_on_key_press = {q(c['typing'])}, inactive_timeout = {int(c['idle'])} }}, misc = {{ middle_click_paste = {q(c['paste'])} }} }})"]
+    if c["theme"]:
+        out += [f'hl.env("XCURSOR_THEME", {q("Mosaiku" if c["theme"].startswith("auto:") else c["theme"])})', f'hl.env("XCURSOR_SIZE", "{int(c["size"])}")']
+    return out
+
+
 # ---------------------------------------------------------------- el archivo generado
 def look_lines(s, c):
     rgb = lambda k: f'"rgb({c[k][1:]})"' if c.get(k) else '"rgb(888888)"'
@@ -204,7 +226,7 @@ def look_lines(s, c):
 
 def text(s, c):
     mons = [monitor_line(n, t) for n, t in s["monitors"].items() if isinstance(t, dict)]
-    return "\n".join(["-- generado por Mosaiku desde Ajustes; se reescribe entero", *look_lines(s, c), *mons, *filter(None, [input_line(s["input"])]), *bind_lines(s), ""])
+    return "\n".join(["-- generado por Mosaiku desde Ajustes; se reescribe entero", *look_lines(s, c), *mons, *filter(None, [input_line(s["input"])]), *cursor_lines(s["cursor"]), *bind_lines(s), ""])
 
 
 def write(paths, s):

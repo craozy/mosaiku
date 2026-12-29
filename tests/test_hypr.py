@@ -46,6 +46,7 @@ class Hypr(unittest.TestCase):
         s = settings.defaults()
         s["keys"] = {"launcher": "SUPER + space", "files": "", "close": "basura + x"}
         t = "\n".join(hypr.bind_lines(s))
+        self.assertNotRegex(t, r"m\.id \* 10")       # el número de un monitor cambia al reconectarlo: cuenta su nombre
         self.assertIn('hl.bind("SUPER + space", hl.dsp.exec_cmd("mosaiku launcher"))', t)
         self.assertNotIn("open files", t)
 

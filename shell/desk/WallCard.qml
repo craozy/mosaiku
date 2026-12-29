@@ -14,6 +14,7 @@ ClippingRectangle {
     property var duo: null              // color con el que se vería a dos tonos
     readonly property color tint: { const k = Qt.color(c.duo ?? "white"); return Qt.hsla(Math.max(0, k.hslHue), k.hslSaturation * 0.35, 0.72, 1); }
     property bool wait: false
+    property bool there: true           // el archivo ya existe (los de la web se están bajando)
     property string name
     property bool fav: false
     readonly property bool moving: Wall.live.test(path)
@@ -32,7 +33,7 @@ ClippingRectangle {
     Image {
         id: img
         anchors.fill: parent
-        source: Walls.url(c.moving ? c.frame : c.path)
+        source: c.there ? Walls.url(c.moving ? c.frame : c.path) : ""
         sourceSize: Qt.size(0, 420)
         fillMode: Image.PreserveAspectCrop
         asynchronous: true

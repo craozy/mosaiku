@@ -88,6 +88,36 @@ class Theme(unittest.TestCase):
                     put(f, out)
                     self.assertEqual(theme.alacritty(self.p, collections.defaultdict(lambda: "#000000"), {"light": False})[f][0], out)
 
+    def test_zen(self):
+        x, c = self.p.xdg, {**dict.fromkeys(("on_surface", "on_surface_variant", "outline", "outline_variant", "inverse_surface", "surface", "surface_container_low", "surface_container_high",
+                                                "surface_container_highest"), "#000000"), "primary": "#e2c600", "inverse_primary": "#6c5e00", "surface_container": "#232011"}
+        self.assertEqual(theme.zen_profile(self.p), "")
+        put(f"{x}/zen/profiles.ini", "[Profile0]\nPath=a.Default (release)\n\n[Install15B]\nDefault=a.Default (release)\nLocked=1\n\n[Profile1]\nPath=b.Default\nDefault=1\n")
+        os.makedirs(f"{x}/zen/b.Default")
+        self.assertEqual(theme.zen_profile(self.p), f"{x}/zen/b.Default")      # el de [Install…] ya no existe
+        d = f"{x}/zen/a.Default (release)"
+        put(f"{d}/user.js", 'user_pref("a", 1);')
+        put(f"{d}/chrome/userChrome.css", '@import url("otro.css");\n#x { color: red; }\n')
+        before = snapshot(self.tmp, (".local/share/mosaiku",))
+        s = settings.load(self.p)
+        s["apps_off"] = [k for k in theme.app_table(self.p) if k != "zen"]
+        self.assertEqual(theme.theme_apps(self.p, c, {**s, "light": False}), [])
+        css = theme.read(f"{d}/chrome/mosaiku/userChrome.css")
+        self.assertIn("--zen-primary-color: #e2c600 !important", css)
+        self.assertIn("--zen-selected-bg: #6c5e00 !important", css)
+        self.assertIn("--toolbar-color-scheme: dark", css)
+        self.assertEqual(theme.read(f"{d}/user.js"), 'user_pref("a", 1);\n' + theme.ZEN_PREF + "\n")
+        mine = theme.read(f"{d}/chrome/userChrome.css")
+        self.assertLess(mine.index("otro.css"), mine.index("mosaiku/userChrome.css"))
+        self.assertLess(mine.index("mosaiku/userChrome.css"), mine.index("#x"))
+        theme.theme_apps(self.p, c, {**s, "light": True})
+        for n in ("userChrome.css", "userContent.css"):
+            self.assertNotIn("{{", theme.read(f"{d}/chrome/mosaiku/{n}"))
+        self.assertIn("--toolbar-color-scheme: light", theme.read(f"{d}/chrome/mosaiku/userChrome.css"))
+        self.assertEqual(theme.read(f"{d}/chrome/userChrome.css"), mine)
+        self.assertEqual(restore(self.p).edited, [])
+        self.assertEqual(before, snapshot(self.tmp, (".local/share/mosaiku",)))
+
     def test_bloque(self):
         t = theme.with_block("a\n", "b")
         self.assertEqual(theme.with_block(theme.with_block(t, "c"), ""), "a\n")

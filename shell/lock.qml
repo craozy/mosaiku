@@ -16,10 +16,12 @@ ShellRoot {
     Component.onCompleted: {
         Quickshell.watchFiles = false;  // guardar un archivo no recarga una pantalla bloqueada
         if (!Env.preview) lock.locked = true;
+        if (!Env.boot) Snd.play("bloquea");
     }
     FileView { id: wallFile; path: Env.state + "/wall.json"; blockLoading: true; printErrors: false }
     Kbd { id: keys }
-    Auth { id: pam; fake: Env.preview; onPassed: { root.open = true; late.start(); } }
+    Auth { id: pam; fake: Env.preview; onPassed: { if (!root.open) Snd.play(Env.boot ? "inicio" : "desbloquea"); root.open = true; late.start(); }
+        onFailed: Snd.play("error") }
     // el mosaico es un adorno: si no llega a dibujarse, se abre igual
     Timer { id: late; interval: 900; onTriggered: root.release() }
     function release() {

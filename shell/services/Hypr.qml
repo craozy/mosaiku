@@ -7,7 +7,8 @@ import qs.core
 
 // Hyprland por su propio zócalo de avisos y hyprctl. NO usar Quickshell.Hyprland: en 0.3.2 borra la conexión
 // dentro de su propio aviso (connection.cpp, makeRequest), corrompe la memoria y la interfaz se cae al rato.
-// Espacios por monitor: el monitor N tiene del N*10+1 al N*10+10, y aquí siempre se habla del 1 al 10
+// Espacios por monitor: el del puesto N tiene del N*10+1 al N*10+10, y aquí siempre se habla del 1 al 10. El puesto va con el nombre
+// (lo apunta hypr.py en «screens»): el número de Hyprland cambia al apagar o reconectar el monitor
 Singleton {
     id: h
     property var mons: []               // hyprctl monitors -j
@@ -25,7 +26,10 @@ Singleton {
     signal event(string name, string data)
 
     function mon(name) { return mons.find(m => m.name === name) ?? null; }
-    function base(name) { return (mon(name)?.id ?? 0) * 10; }
+    property var slots: []
+    readonly property var seats: [...slots, ...mons.filter(m => !slots.includes(m.name)).sort((a, b) => a.id - b.id).map(m => m.name)]
+    function base(name) { return Math.max(0, seats.indexOf(name)) * 10; }
+    FileView { path: Env.state + "/screens"; blockLoading: true; watchChanges: true; printErrors: false; onFileChanged: reload(); onLoaded: h.slots = text().split("\n").filter(n => n) }
     function space(name) { return mon(name)?.activeWorkspace?.id ?? base(name) + 1; }
     function index(name) { const i = space(name) - base(name); return i >= 1 && i <= 10 ? i : ((space(name) - 1) % 10 + 10) % 10 + 1; }
     function used(name, i) { const id = base(name) + i; return windows.some(w => w.workspace.id === id); }

@@ -18,7 +18,7 @@ Rectangle {
     implicitHeight: wide ? Math.max(sp.height, tx.height) + 32 : sp.height + tx.height + 46
     radius: 28
     color: Col.high
-    Spot { id: sp; x: 16; y: c.wide ? (c.height - height) / 2 : 16; width: c.wide ? 250 : c.width - 32; value: c.off ? "" : c.value; opacity: c.off ? 0.5 : 1; onPick: v => c.pick(v) }
+    Spot { id: sp; x: 16; y: c.wide ? (c.height - height) / 2 : 16; width: c.wide ? 250 : c.width - 32; value: c.off ? "" : c.value; onPick: v => c.pick(v) }
     Column {
         id: tx
         x: c.wide ? 288 : 20; y: c.wide ? (c.height - height) / 2 : sp.y + sp.height + 14

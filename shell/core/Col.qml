@@ -10,7 +10,8 @@ Singleton {
     property int rev: 0
     readonly property bool light: j.light === true
 
-    component Fade: Behavior { ColorAnimation { duration: Mo.off ? 0 : 420; easing.type: Easing.OutCubic } }
+    // la primera vez no se funde: desde los de fábrica se vería un destello
+    component Fade: Behavior { enabled: col.rev > 0; ColorAnimation { duration: Mo.off ? 0 : 420; easing.type: Easing.OutCubic } }
     property color p: j.primary ?? "#b9c3ff";                       Fade on p {}
     property color inkP: j.on_primary ?? "#0a1c70";                  Fade on inkP {}
     property color pc: j.primary_container ?? "#2b3a86";            Fade on pc {}

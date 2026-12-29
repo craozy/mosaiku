@@ -54,6 +54,22 @@ class Rules(unittest.TestCase):
         self.assertEqual([f for f in QML if "bezierCurve" in read(f) and "/core/" not in f], [])
 
 
+class Sounds(unittest.TestCase):
+    def test_todos_estan_en_los_cuatro_materiales(self):
+        snd = read(f"{REPO}/shell/core/Snd.qml")
+        packs = re.findall(r'\{ v: "(\w+)"', snd)
+        self.assertEqual(sorted(packs), sorted(os.listdir(f"{REPO}/assets/sounds")))
+        self.assertIn(json.loads(read(f"{REPO}/shell/defaults.json"))["sounds"]["pack"], packs)
+        many = {k: int(v) for k, v in re.findall(r"(\w+): (\d)", re.search(r"many: \(\{(.*?)\}\)", snd)[1])}
+        ids = set(re.findall(r'(\w+): "(?:alerts|windows|session)"', snd)) | set(re.findall(r'\["(\w+)", \d+\]', snd))
+        for f in QML:
+            for call in re.findall(r"Snd\.play\(((?:[^()]|\([^()]*\))*)\)", read(f)):
+                ids |= set(re.findall(r'"(\w+)"', re.sub(r'=== "\w+"', "", call)))
+        self.assertGreater(len(ids), 20)
+        lost = [f"{p}/{i}-{n}" for p in packs for i in ids for n in range(1, many.get(i, 3) + 1) if not os.path.exists(f"{REPO}/assets/sounds/{p}/{i}-{n}.opus")]
+        self.assertEqual(lost, [])
+
+
 class Texts(unittest.TestCase):
     def test_all_translated(self):
         en = json.loads(read(f"{REPO}/shell/en.json"))
@@ -69,6 +85,11 @@ class Texts(unittest.TestCase):
         self.assertEqual(lost, [], f"faltan {len(lost)} en en.json")
         for k in used:
             self.assertEqual(sorted(re.findall(r"%\d", k)), sorted(re.findall(r"%\d", en[k])), k)
+
+    def test_atajos_de_tmux_traducidos(self):
+        from mosaiku.tools import TMUX_KEYS
+        notes = set(re.findall(r'-N "([^"]+)"', read(f"{REPO}/config/tmux/tmux.conf")))
+        self.assertEqual(notes, set(TMUX_KEYS))
 
 
 if __name__ == "__main__":

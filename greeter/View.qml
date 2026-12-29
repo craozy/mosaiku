@@ -107,6 +107,6 @@ Item {
     function power(what) { if (!g.fake) Quickshell.execDetached(["systemctl", what]); }
 
     Pick { id: menu; property var act: null; onPick: x => { act(x); pass.grab(); } onOpenChanged: if (!open) pass.grab() }
-    Tiles { id: tiles; anchors.fill: parent; z: 9; onCovered: v.g.launch() }
+    Tiles { id: tiles; anchors.fill: parent; z: 9; melt: true; onCovered: v.g.launch() }
     Connections { target: v.g; function onReadyChanged() { if (v.g.ready) tiles.cover(); else tiles.clear(); } }
 }

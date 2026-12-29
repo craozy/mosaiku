@@ -6,7 +6,7 @@ import qs.ui
 import qs.services
 import qs.desk
 
-// la guía de la primera sesión: idioma, fondo, barra y dock, apps y teclas. Cada elección se aplica al momento
+// la guía de la primera sesión: idioma, fondo, sonidos, barra y dock, apps y teclas. Cada elección se aplica al momento
 Layer {
     id: l
     name: "guide"
@@ -19,7 +19,7 @@ Layer {
             id: g
             property int page: 0
             readonly property real u: Math.min(1.5, height / 860, width / 1280)     // todo crece o encoge con la pantalla
-            readonly property var pages: [hello, wall, places, apps, keys]
+            readonly property var pages: [hello, wall, sounds, places, apps, keys]
             focus: true
             Component.onCompleted: { Walls.scan(); forceActiveFocus(); }
             function go(d) { if (page + d >= pages.length) return Ui.close(); page = Math.max(0, page + d); }
@@ -159,6 +159,20 @@ Layer {
                                 Tx { height: 40; leftPadding: 8; text: Walls.failed; color: Col.e }
                             }
                         }
+                    }
+                }
+            }
+            Component {
+                id: sounds
+                Item {
+                    Column {
+                        width: parent.width
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 18
+                        Rise { width: parent.width; Big { width: parent.width; text: Tr.t("Elige cómo suena") } }
+                        Rise { i: 1; width: parent.width; Tx { width: parent.width; text: Tr.t("Toca un material para oírlo. Se cambia cuando quieras en Ajustes, Sonidos."); size: 18; color: Col.soft } }
+                        Rise { i: 2; width: parent.width; height: sp.height; SoundPick { id: sp; width: parent.width } }
+                        Rise { i: 3; width: parent.width; height: 40; Seg { value: Cfg.d.sounds.on; onPick: v => { Cfg.set("sounds.on", v); if (v) Snd.demo(); } options: [{ v: true, t: Tr.t("Con sonidos"), i: "volume_up" }, { v: false, t: Tr.t("En silencio"), i: "volume_off" }] } }
                     }
                 }
             }

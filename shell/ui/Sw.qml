@@ -6,6 +6,7 @@ Rectangle {
     property bool on: false
     property string tip
     signal toggled()
+    onToggled: Snd.play(on ? "apaga" : "enciende")
     implicitWidth: 52; implicitHeight: 32
     radius: 16
     opacity: enabled ? 1 : 0.4

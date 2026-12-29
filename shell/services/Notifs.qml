@@ -51,7 +51,10 @@ Singleton {
         const all = [read(x), ...list];
         list = all.slice(0, 100);
         for (const e of all.slice(100)) e.n.dismiss();
-        if (!x.lastGeneration) pop(x);
+        if (x.lastGeneration) return;
+        pop(x);
+        // hay apps que ya suenan por su cuenta y lo dicen
+        if (pops.includes(id) && !x.hints?.["suppress-sound"] && !x.hints?.["sound-file"] && !x.hints?.["sound-name"]) Snd.play(x.urgency === NotificationUrgency.Critical ? "urgente" : "aviso");
     }
     property var stale: ({})
     function refresh() {
@@ -61,10 +64,10 @@ Singleton {
         for (const e of list) if (s[e.id]) pop(e.n);
     }
     function get(id) { return list.find(e => e.id === id) ?? null; }
-    function hide(id) { pops = pops.filter(i => i !== id); if (get(id)?.brief) close(id); }     // el emergente se va; queda en el historial
+    function hide(id) { pops = pops.filter(i => i !== id); if (get(id)?.brief) get(id).n.dismiss(); }     // el emergente se va; queda en el historial
     function gone(id) { delete stale[id]; pops = pops.filter(i => i !== id); list = list.filter(e => e.id !== id); }
-    function close(id) { get(id)?.n.dismiss(); }        // el aviso de cierre lo saca de la lista
-    function clear() { const all = list; list = []; pops = []; for (const e of all) e.n.dismiss(); }
+    function close(id) { Snd.play("descarta"); get(id)?.n.dismiss(); }        // el aviso de cierre lo saca de la lista
+    function clear() { Snd.play("descarta"); const all = list; list = []; pops = []; for (const e of all) e.n.dismiss(); }
     function use(id) {
         const e = get(id);
         if (e?.main) act(id, "default");

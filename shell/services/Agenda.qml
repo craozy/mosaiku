@@ -27,8 +27,9 @@ Singleton {
         if (!late.length) return;
         items = items.map(i => late.includes(i) ? Object.assign({}, i, { done: true }) : i);
         save();
-        for (const i of late) Quickshell.execDetached(["notify-send", "-a", "Mosaiku", "-u", "critical", "-i", "alarm-symbolic", i.timer ? Tr.t("Se acabó el tiempo") : Tr.t("Recordatorio"), i.text || Tr.t("Temporizador")]);
-        Quickshell.execDetached(["sh", "-c", "for f in /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga /usr/share/sounds/freedesktop/stereo/complete.oga; do [ -f $f ] && { pw-play $f; exit; }; done"]);
+        for (const i of late) Quickshell.execDetached(["notify-send", "-a", "Mosaiku", "-u", "critical", "-h", "boolean:suppress-sound:true", "-i", "alarm-symbolic", i.timer ? Tr.t("Se acabó el tiempo") : Tr.t("Recordatorio"), i.text || Tr.t("Temporizador")]);
+        // un temporizador se oye siempre, aunque los sonidos de la interfaz estén apagados
+        if (!Snd.play("tiempo")) Quickshell.execDetached(["sh", "-c", "for f in /usr/share/sounds/freedesktop/stereo/alarm-clock-elapsed.oga /usr/share/sounds/freedesktop/stereo/complete.oga; do [ -f $f ] && { pw-play $f; exit; }; done"]);
     }
     // «25 té», «18:30 llamar», «mañana 9 gimnasio», «en 10 min salir» -> [texto, ms] o null
     function parse(s, base) {

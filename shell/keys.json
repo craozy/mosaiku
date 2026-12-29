@@ -1,6 +1,8 @@
 [
   {"id": "launcher", "keys": "SUPER + space", "do": "mosaiku launcher", "es": "Buscar y abrir apps", "en": "Search and open apps", "group": "apps"},
   {"id": "terminal", "keys": "SUPER + Return", "do": "mosaiku open terminal", "es": "Abrir la terminal", "en": "Open the terminal", "group": "apps"},
+  {"id": "tmux", "keys": "SUPER + ALT + Return", "do": "mosaiku open tmux", "es": "Abrir tmux", "en": "Open tmux", "group": "apps"},
+  {"id": "tmux-keys", "keys": "SUPER + ALT + K", "do": "mosaiku open tmux-keys", "es": "Ver los atajos de tmux", "en": "See the tmux shortcuts", "group": "apps"},
   {"id": "files", "keys": "SUPER + E", "do": "mosaiku open files", "es": "Abrir los archivos", "en": "Open files", "group": "apps"},
   {"id": "browser", "keys": "SUPER + B", "do": "mosaiku open browser", "es": "Abrir el navegador", "en": "Open the browser", "group": "apps"},
   {"id": "panel", "keys": "SUPER + D", "do": "mosaiku panel", "es": "Panel de control", "en": "Control panel", "group": "shell"},

@@ -83,6 +83,9 @@ class Install:
             os.makedirs(self.p.data, exist_ok=True)
             with open(f"{self.p.data}/packages.json", "w") as f:
                 json.dump(sorted({*brought(self.p), *added}), f)
+        if "xdg-desktop-portal-gtk" in added:
+            # el portal solo busca quién le dice si el modo es claro u oscuro al arrancar
+            self.run(["systemctl", "--user", "try-restart", "xdg-desktop-portal.service"])
         still = [p for p, a in self.o.missing() if not a]
         if still:
             raise Failed(T("Siguen faltando: %1", ", ".join(still)))
@@ -231,10 +234,17 @@ class Install:
         if bad:
             raise Failed(", ".join(bad))
 
+    def do_bluetooth(self):
+        """en Arch, bluez se instala apagado"""
+        ok = []
+        self.j.service("bluetooth.service", True, False, run=lambda c: ok.append(self.run(["sudo", *c])), system=True)
+        if not all(ok):
+            raise Failed(T("no se pudo encender el servicio: %1", "sudo systemctl enable --now bluetooth"))
+
     def do_greeter(self):
         import getpass
-        greeter.install(self.p, self.j, getpass.getuser())
         s = settings.load(self.p)
+        greeter.install(self.p, self.j, getpass.getuser(), s["lock"]["boot"])
         with open(self.p.colors) as f:
             c = json.load(f)
         with open(f"{self.p.state}/wall.json") as f:

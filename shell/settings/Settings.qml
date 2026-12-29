@@ -22,7 +22,7 @@ Scope {
             readonly property var pages: [
                 ["look", "palette", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock],
                 ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock], ["notifs", "notifications", Tr.t("Notificaciones"), notifs],
-                ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["input", "keyboard", Tr.t("Ratón y teclado"), input], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
+                ["sounds", "music_note", Tr.t("Sonidos"), sounds], ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
             ]
             readonly property var page: pages.find(p => p[0] === Ui.page) ?? pages[0]
             Component { id: look; LookPage {} }
@@ -33,8 +33,10 @@ Scope {
             Component { id: launcher; LauncherPage {} }
             Component { id: lock; LockPage {} }
             Component { id: notifs; NotifPage {} }
+            Component { id: sounds; SoundsPage {} }
             Component { id: monitors; MonitorsPage {} }
             Component { id: input; InputPage {} }
+            Component { id: mouse; MousePage {} }
             Component { id: keys; KeysPage { host: win } }
             Component { id: system; SystemPage {} }
             Component { id: about; AboutPage {} }
@@ -47,11 +49,12 @@ Scope {
                 ["bar", Tr.t("Orden de los módulos"), "arrastrar grupos izquierda centro derecha", "order"], ["bar", Tr.t("Diseño de los módulos"), "animado estático", "mods"], ["bar", Tr.t("Forma de la barra"), "grupos zonas entera notch", "shape"], ["bar", Tr.t("Posición de la barra"), "arriba abajo", "shape"], ["bar", Tr.t("Segundos"), "reloj hora", "shape"],
                 ["dock", Tr.t("Mostrar el dock"), ""], ["dock", Tr.t("Posición del dock"), "izquierda abajo derecha"], ["dock", Tr.t("Tamaño"), "dock iconos"], ["dock", Tr.t("Esconderse"), "ocultar dock"], ["dock", Tr.t("Ampliar al pasar"), "dock"], ["dock", Tr.t("Vista previa de ventanas"), "dock miniatura"], ["dock", Tr.t("Avisos sobre los iconos"), "dock insignia"],
                 ["desktop", Tr.t("Widgets en el escritorio"), ""], ["desktop", Tr.t("Editar widgets"), ""], ["desktop", Tr.t("Ajustar a la cuadrícula"), ""], ["desktop", Tr.t("Ciudad"), "tiempo clima weather"],
-                ["launcher", Tr.t("Dónde se abre el lanzador"), "posición"], ["launcher", Tr.t("Iconos de las apps"), "lanzador"], ["launcher", Tr.t("Primero lo que más usas"), "lanzador recientes"],
-                ["lock", Tr.t("Bloquear tras"), "reposo inactividad"], ["lock", Tr.t("Apagar las pantallas tras"), "reposo energía"], ["lock", Tr.t("Música en el bloqueo"), ""], ["lock", Tr.t("Ver la pantalla de bloqueo"), ""],
-                ["notifs", Tr.t("Dónde aparecen los avisos"), "notificaciones posición"], ["notifs", Tr.t("No molestar"), "silencio"], ["notifs", Tr.t("Esperar mientras juegas"), ""], ["notifs", Tr.t("Cuánto se quedan"), "duración segundos"],
+                ["launcher", Tr.t("Dónde se abre el lanzador"), "posición"], ["launcher", Tr.t("Iconos de las apps"), "lanzador"], ["launcher", Tr.t("Primero lo que más usas"), "lanzador recientes"], ["launcher", Tr.t("Paquetes"), "lanzador apartados instalar pacman"], ["launcher", Tr.t("Incluir AUR"), "paquetes paru"], ["launcher", Tr.t("Portapapeles"), "lanzador apartados"], ["launcher", Tr.t("Emoji"), "lanzador apartados"],
+                ["lock", Tr.t("Bloquear tras"), "reposo inactividad"], ["lock", Tr.t("Apagar las pantallas tras"), "reposo energía"], ["lock", Tr.t("Música en el bloqueo"), ""], ["lock", Tr.t("Ver la pantalla de bloqueo"), ""], ["lock", Tr.t("Sesión lista al encender"), "arranque login acceso contraseña negro"],
+                ["notifs", Tr.t("Dónde aparecen los avisos"), "notificaciones posición"], ["notifs", Tr.t("Avisos desde el notch"), "notificaciones posición barra"], ["notifs", Tr.t("No molestar"), "silencio"], ["notifs", Tr.t("Esperar mientras juegas"), ""], ["notifs", Tr.t("Cuánto se quedan"), "duración segundos"],
+                ["sounds", Tr.t("Sonidos de la interfaz"), "asmr silencio apagar cerámica madera papel agua material"], ["sounds", Tr.t("Volumen de los sonidos"), "asmr"], ["sounds", Tr.t("Avisos"), "sonido notificaciones"], ["sounds", Tr.t("Botones y teclas"), "sonido clic"], ["sounds", Tr.t("Entrar y bloquear"), "sonido inicio"],
                 ["monitors", Tr.t("Resolución"), "pantalla monitor"], ["monitors", Tr.t("Frecuencia"), "hz hercios"], ["monitors", Tr.t("Escala"), "tamaño dpi"], ["monitors", Tr.t("Girar"), "rotar vertical"], ["monitors", Tr.t("HDR"), "color brillo"], ["monitors", Tr.t("Refresco variable (VRR)"), "freesync gsync"],
-                ["input", Tr.t("Distribución del teclado"), "idioma layout español"], ["input", Tr.t("La tecla Bloq Mayús"), "caps escape"], ["input", Tr.t("Espera antes de repetir"), "teclado"], ["input", Tr.t("Velocidad al repetir"), "teclado"], ["input", Tr.t("Velocidad del puntero"), "ratón sensibilidad"], ["input", Tr.t("Aceleración"), "ratón"], ["input", Tr.t("Desplazamiento natural"), "rueda scroll"], ["input", Tr.t("Para zurdos"), "ratón"], ["input", Tr.t("Tocar para hacer clic"), "panel táctil touchpad"],
+                ["input", Tr.t("Distribución del teclado"), "idioma layout español"], ["input", Tr.t("La tecla Bloq Mayús"), "caps escape"], ["input", Tr.t("Espera antes de repetir"), "teclado"], ["input", Tr.t("Velocidad al repetir"), "teclado"], ["mouse", Tr.t("Tamaño del puntero"), "cursor flecha estilo tema bibata"], ["mouse", Tr.t("Velocidad del puntero"), "ratón sensibilidad"], ["mouse", Tr.t("Aceleración"), "ratón"], ["mouse", Tr.t("Activar la ventana al pasar por encima"), "foco focus"], ["mouse", Tr.t("Velocidad de la rueda"), "scroll ratón"], ["mouse", Tr.t("Desplazamiento natural"), "rueda scroll"], ["mouse", Tr.t("Para zurdos"), "ratón"], ["mouse", Tr.t("Pegar con el botón central"), "ratón"], ["mouse", Tr.t("Mientras escribes"), "esconder puntero cursor"], ["input", Tr.t("Tocar para hacer clic"), "panel táctil touchpad"],
                 ["keys", Tr.t("Cambiar un atajo"), "teclas combinación"],
                 ["system", Tr.t("Navegador"), "app predeterminada"], ["system", Tr.t("Terminal"), "app predeterminada"], ["system", Tr.t("Archivos"), "app predeterminada"], ["system", Tr.t("Modo juego automático"), "game"], ["system", Tr.t("Modo juego ahora"), "game"], ["system", Tr.t("Limpiar mi voz"), "ruido micrófono"], ["system", Tr.t("Efectos de cámara"), "desenfocar webcam obs"],
                 ["about", Tr.t("Versión"), "novedades"], ["about", Tr.t("Guía de inicio"), ""], ["about", Tr.t("Volver a la configuración anterior"), "restaurar desinstalar"]

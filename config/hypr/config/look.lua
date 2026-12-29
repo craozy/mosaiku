@@ -4,7 +4,7 @@ hl.config({
   decoration = { rounding = 24, rounding_power = 2, shadow = { enabled = false }, blur = { enabled = true, size = 8, passes = 3 } },
   dwindle = { preserve_split = true },
   input = { follow_mouse = 1, accel_profile = "flat", touchpad = { natural_scroll = true, tap_to_click = true, clickfinger_behavior = true } },
-  misc = { disable_hyprland_logo = true, disable_splash_rendering = true, focus_on_activate = true },
+  misc = { disable_hyprland_logo = true, disable_splash_rendering = true, focus_on_activate = true, allow_session_lock_restore = true },
   ecosystem = { no_update_news = true, no_donation_nag = true },
   cursor = { no_warps = true },
   xwayland = { force_zero_scaling = true },

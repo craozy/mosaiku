@@ -1,0 +1,47 @@
+/* Los colores de Mosaiku en los sitios. {{head}}
+ *
+ * GitHub: solo las variables de base. Los fondos llenos llevan letras blancas, así que usan un tono oscuro en los dos
+ * modos. Lo que tiene significado (abierto, cerrado, avisos, sintaxis) conserva su color.
+ */
+@-moz-document domain("github.com") {
+  [data-color-mode] {
+    --bgColor-default: {{surface}} !important;
+    --bgColor-muted: {{surface_container}} !important;
+    --bgColor-inset: {{surface_container_low}} !important;
+    --bgColor-disabled: {{surface_container_high}} !important;
+    --bgColor-emphasis: {{night_high}} !important;
+    --bgColor-neutral-muted: {{outline}}33 !important;
+    --bgColor-neutral-emphasis: {{mid}} !important;
+    --bgColor-accent-muted: {{primary}}1f !important;
+    --bgColor-accent-emphasis: {{deep}} !important;
+    --header-bgColor: {{night}} !important;
+    --overlay-bgColor: {{surface_container}} !important;
+    --timelineBadge-bgColor: {{surface_container_high}} !important;
+
+    --fgColor-default: {{on_surface}} !important;
+    --fgColor-muted: {{on_surface_variant}} !important;
+    --fgColor-neutral: {{on_surface_variant}} !important;
+    --fgColor-disabled: {{outline}} !important;
+    --fgColor-accent: {{primary}} !important;
+
+    --borderColor-default: {{outline_variant}} !important;
+    --borderColor-muted: {{outline_variant}}b3 !important;
+    --borderColor-disabled: {{outline_variant}}4d !important;
+    --borderColor-emphasis: {{outline}} !important;
+    --borderColor-accent-muted: {{primary}}66 !important;
+    --borderColor-accent-emphasis: {{primary}} !important;
+
+    --control-bgColor-rest: {{surface_container_high}} !important;
+    --control-bgColor-hover: {{surface_container_highest}} !important;
+    --control-bgColor-active: {{surface_container_highest}} !important;
+    --control-transparent-bgColor-hover: {{outline}}26 !important;
+    --control-transparent-bgColor-active: {{outline}}40 !important;
+    --control-transparent-bgColor-selected: {{outline}}33 !important;
+
+    --button-primary-bgColor-rest: {{deep}} !important;
+    --button-primary-bgColor-hover: {{deep}}e6 !important;
+    --button-primary-bgColor-active: {{deep}} !important;
+    --button-primary-bgColor-disabled: {{deep}}66 !important;
+    --underlineNav-borderColor-active: {{primary}} !important;
+  }
+}

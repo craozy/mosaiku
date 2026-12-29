@@ -10,6 +10,7 @@ Rectangle {
     property string sub
     property bool on: false
     signal clicked()
+    onClicked: Snd.play(on ? "apaga" : "enciende")
     signal more()
     readonly property color ink: !enabled ? Col.line : on ? Col.inkP : Col.on
     implicitHeight: 64

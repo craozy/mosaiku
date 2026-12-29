@@ -6,8 +6,8 @@ from .i18n import T
 from .theme import app_table
 
 CORE = ["hyprland", "quickshell", "matugen", "imagemagick", "ttf-material-symbols-variable", "qt6-imageformats", "qt6-multimedia-ffmpeg", "grim", "slurp", "wl-clipboard", "cliphist",
-        "playerctl", "networkmanager", "upower", "wireplumber", "pipewire-pulse", "libpulse", "libnotify", "xdg-utils", "xdg-user-dirs", "brightnessctl",
-        "hyprpicker", "hyprsunset", "pacman-contrib", "xdg-desktop-portal-hyprland", "noto-fonts", "noto-fonts-emoji"]
+        "playerctl", "networkmanager", "upower", "bluez", "bluez-utils", "wireplumber", "pipewire-pulse", "libpulse", "libnotify", "xdg-utils", "xdg-user-dirs", "brightnessctl",
+        "hyprpicker", "hyprsunset", "pacman-contrib", "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk", "adw-gtk-theme", "noto-fonts", "noto-fonts-emoji"]
 # extra -> (paquetes, los que vienen de AUR, de entrada)
 EXTRAS = {
     "noise": (["noise-suppression-for-voice"], [], True),
@@ -97,7 +97,7 @@ class Options:
         return out
 
     def sudo(self):
-        return bool(self.missing()) or self.greeter or "camera" in self.extras or "zsh" in self.apps and apps.needs_shell(self.p)
+        return bool(self.missing()) or self.greeter or "camera" in self.extras or "zsh" in self.apps and apps.needs_shell(self.p) or "zen" in self.apps and bool(apps.zen_system(self.p))
 
     def steps(self):
         """los pasos, en orden: (id, título, esencial)"""
@@ -109,6 +109,9 @@ class Options:
         out += [("walls", T("Fondos"), False), ("colors", T("Colores"), True)]
         if self.extras & {"noise", "camera"}:
             out.append(("extras", T("Extras"), False))
+        # solo cuando el servicio llega con Mosaiku: si ya estaba y la persona lo tiene apagado, sus motivos tendrá
+        if ("bluez", False) in self.missing():
+            out.append(("bluetooth", "Bluetooth", False))
         if self.greeter:
             out.append(("greeter", T("Pantalla de acceso"), False))
         out.append(("verify", T("Comprobación"), True))

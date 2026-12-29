@@ -28,7 +28,7 @@ Scope {
                 readonly property real mw: mon ? (mon.transform % 2 ? mon.height : mon.width) / (mon.scale || 1) : width
                 readonly property real mh: mon ? (mon.transform % 2 ? mon.width : mon.height) / (mon.scale || 1) : height
                 readonly property int cur: mon?.activeWorkspace?.id ?? 1
-                readonly property int base: (mon?.id ?? 0) * 10
+                readonly property int base: Hypr.base(mon?.name ?? "")
                 readonly property bool ten: cur > base && cur <= base + 10     // numerados del 1 al 10 por monitor
                 function label(id) { return id > base && id <= base + 10 ? id - base : id; }
 
