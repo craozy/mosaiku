@@ -37,13 +37,12 @@ Item {
     component L: Tx { size: 14; w: 600; anchors.verticalCenter: parent?.verticalCenter; font.features: ({ "tnum": 1 }) }
     component G: Ic { size: 20; anchors.verticalCenter: parent?.verticalCenter }
     component B: Pod { inert: m.inert }
-    component Spin: NumberAnimation { from: 0; to: 360; duration: 9000; loops: Animation.Infinite }
 
     // ---------------- lanzador
     component LaunchB: B { tip: Tr.t("Lanzador"); on: false; onClicked: e => e.button === Qt.RightButton ? m.open("barmenu") : m.open("launcher") }
     Component { id: launch0; LaunchB { color: Col.p; radius: 14; width: 40; G { name: "apps"; color: Col.inkP } } }
     Component { id: launch1; LaunchB { color: Col.pc; G { name: "search"; color: Col.inkPc } L { text: Tr.t("Apps"); color: Col.inkPc } } }
-    Component { id: launch2; LaunchB { pad: 1; Item { width: 38; height: 40; MShape { id: ls; property int at: 0; anchors.centerIn: parent; width: 30; height: 30; color: Col.p; shape: Sh.order[at % 8]; NumberAnimation on turn { running: m.run; from: 0; to: 360; duration: 14000; loops: Animation.Infinite } Timer { interval: 1800; repeat: true; running: m.run; onTriggered: ls.at++ } } G { anchors.centerIn: parent; anchors.verticalCenter: undefined; name: "apps"; color: Col.inkP; size: 17 } } } }
+    Component { id: launch2; LaunchB { pad: 1; Item { width: 38; height: 40; MShape { id: ls; property int at: 0; anchors.centerIn: parent; width: 30; height: 30; color: Col.p; shape: Sh.order[at % 8]; turn: lb.v; Beat { id: lb; running: m.run; duration: 14000 } Timer { interval: 1800; repeat: true; running: m.run; onTriggered: ls.at++ } } G { anchors.centerIn: parent; anchors.verticalCenter: undefined; name: "apps"; color: Col.inkP; size: 17 } } } }
     Component {
         id: launch3
         LaunchB {
@@ -76,7 +75,7 @@ Item {
     }
     component Dot: Item { property bool beat: false; width: here ? 46 : 24; height: 40; Behavior on width { AFast {} } Rectangle { id: dd; anchors.centerIn: parent; width: here ? 34 : 10; height: 10; radius: 5; color: here ? Col.p : hot ? Col.e : busy ? Col.soft : Col.thin; Behavior on width { enabled: !lat.running; AFast {} } Behavior on color { ATint {} } SequentialAnimation { id: lat; running: beat && here && m.run; loops: Animation.Infinite; NumberAnimation { target: dd; property: "width"; to: 16; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { target: dd; property: "width"; to: 34; duration: 900; easing.type: Easing.InOutSine } } } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } }
     Component { id: ws1; Spaces { cell: Dot {} } }
-    Component { id: ws2; Spaces { cell: Item { width: 37; height: 40; MShape { anchors.centerIn: parent; width: 34; height: 34; shape: ["c6", "clover", "sun", "c4", "tri", "c9", "gem", "c12", "c7", "circle"][n - 1]; color: here ? Col.p : hot ? Col.ec : busy ? Col.sc : Col.top; Behavior on color { ATint {} } NumberAnimation on turn { running: here && m.run; from: 0; to: 360; duration: 9000; loops: Animation.Infinite } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: n; w: 700; size: 13; color: here ? Col.inkP : Col.soft } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } } }
+    Component { id: ws2; Spaces { cell: Item { width: 37; height: 40; MShape { anchors.centerIn: parent; width: 34; height: 34; shape: ["c6", "clover", "sun", "c4", "tri", "c9", "gem", "c12", "c7", "circle"][n - 1]; color: here ? Col.p : hot ? Col.ec : busy ? Col.sc : Col.top; Behavior on color { ATint {} } turn: wb.v; Beat { id: wb; running: here && m.run } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: n; w: 700; size: 13; color: here ? Col.inkP : Col.soft } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } } }
     Component { id: ws3; Spaces { cell: Dot { beat: true } } }
 
     // ---------------- música
@@ -87,7 +86,7 @@ Item {
     Component { id: med0; MedB { implicitW: 22 + 27 + s0.width; G { name: "music_note" } Song { id: s0 } } }
     Component { id: med1; Row { visible: m.song; width: m.song ? implicitWidth : 0; spacing: 3; B { width: 40; tip: Tr.t("Anterior"); onClicked: Media.prev(); G { name: "skip_previous" } } B { width: 48; on: true; tip: Tr.t("Pausar o seguir"); onClicked: Media.toggle(); G { name: Media.playing ? "pause" : "play_arrow"; color: Col.inkPc } } B { width: 40; tip: Tr.t("Siguiente"); onClicked: Media.next(); G { name: "skip_next" } } } }
     Component { id: med2; MedB { implicitW: 22 + 30 + s2.width; Bars { n: 5; run: m.run } Song { id: s2 } } }
-    Component { id: med3; MedB { implicitW: 22 + 37 + w3.width; ShapeImage { anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; source: Media.art; shape: "c12"; NumberAnimation on turn { running: m.run && Media.playing; from: 0; to: 360; duration: 12000; loops: Animation.Infinite } } Wave { id: w3; anchors.verticalCenter: parent.verticalCenter; width: m.tight ? 46 : 84; value: m.inert && !Media.there ? 0.46 : Media.part; live: (Media.playing || m.inert) && m.run } } }
+    Component { id: med3; MedB { implicitW: 22 + 37 + w3.width; ShapeImage { anchors.verticalCenter: parent.verticalCenter; width: 30; height: 30; source: Media.art; shape: "c12"; turn: mb.v; Beat { id: mb; running: m.run && Media.playing; duration: 12000 } } Wave { id: w3; anchors.verticalCenter: parent.verticalCenter; width: m.tight ? 46 : 84; value: m.inert && !Media.there ? 0.46 : Media.part; live: (Media.playing || m.inert) && m.run } } }
 
     // ---------------- fecha y hora
     readonly property var d: Agenda.date
@@ -99,7 +98,7 @@ Item {
     Component { id: date0; DateB { L { text: Tr.date(m.d, "ddd").replace(".", "") + " " + m.d.getDate() + " " + m.month } } }
     Component { id: date1; DateB { Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 30; height: 32; radius: 9; color: Col.top; clip: true; Rectangle { width: 30; height: 12; topLeftRadius: 9; topRightRadius: 9; color: Col.p; Tx { anchors.centerIn: parent; text: m.month.toUpperCase().slice(0, 3); size: 9; w: 800; color: Col.inkP } } Tx { y: 12; width: 30; height: 20; horizontalAlignment: Text.AlignHCenter; text: m.d.getDate(); size: 15; w: 800 } } L { text: Tr.date(m.d, "dddd") } } }
     Component { id: date2; DateB { Roll { run: m.run; model: [Tr.date(m.d, "dddd"), m.d.getDate() + " " + m.month, Tr.t("semana %1", m.week(m.d))]; delegate: Component { Tx { text: modelData; size: 14; w: 600 } } } } }
-    Component { id: date3; DateB { Item { width: 36; height: 40; MShape { anchors.centerIn: parent; width: 36; height: 36; shape: "c12"; color: Col.tc; NumberAnimation on turn { running: m.run; from: 0; to: 360; duration: 16000; loops: Animation.Infinite } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: m.d.getDate(); w: 800; color: Col.inkTc } } L { text: m.month } } }
+    Component { id: date3; DateB { Item { width: 36; height: 40; MShape { anchors.centerIn: parent; width: 36; height: 36; shape: "c12"; color: Col.tc; turn: db.v; Beat { id: db; running: m.run; duration: 16000 } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: m.d.getDate(); w: 800; color: Col.inkTc } } L { text: m.month } } }
     function week(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 86400000 - 3 + (f.getUTCDay() + 6) % 7) / 7); }
     component ClockB: B { tip: m.time; onClicked: m.open("timer") }
     Component { id: clk0; ClockB { on: true; L { text: m.time; color: Col.inkPc } } }
@@ -112,12 +111,12 @@ Item {
                 MShape { anchors.centerIn: parent; width: 34; height: 34; shape: "c12"; color: Col.pc }
                 Item { anchors.centerIn: parent; width: 1; height: 1; rotation: (m.d.getHours() % 12 + m.d.getMinutes() / 60) * 30; Rectangle { x: -1.5; y: -8; width: 3; height: 9; radius: 1.5; color: Col.inkPc } }
                 Item { anchors.centerIn: parent; width: 1; height: 1; rotation: m.d.getMinutes() * 6; Rectangle { x: -1; y: -12; width: 2; height: 13; radius: 1; color: Col.inkPc } }
-                Item { anchors.centerIn: parent; width: 1; height: 1; NumberAnimation on rotation { running: m.run; from: 0; to: 360; duration: 60000; loops: Animation.Infinite } Rectangle { x: -1; y: -13; width: 2; height: 14; radius: 1; color: Col.t } }
+                Item { anchors.centerIn: parent; width: 1; height: 1; rotation: sb.v; Beat { id: sb; running: m.run; duration: 60000 } Rectangle { x: -1; y: -13; width: 2; height: 14; radius: 1; color: Col.t } }
             }
             L { text: m.time }
         }
     }
-    Component { id: clk3; ClockB { on: true; gap: 1; L { text: m.hh; size: 16; color: Col.inkPc } L { id: cc; text: ":"; size: 16; color: Col.inkPc; SequentialAnimation on opacity { running: m.run; loops: Animation.Infinite; NumberAnimation { to: 0.15; duration: 500; easing.type: Easing.InOutQuad } NumberAnimation { to: 1; duration: 500; easing.type: Easing.InOutQuad } onStopped: cc.opacity = 1 } } L { text: m.mm; size: 16; color: Col.inkPc } } }
+    Component { id: clk3; ClockB { on: true; gap: 1; L { text: m.hh; size: 16; color: Col.inkPc } L { id: cc; text: ":"; size: 16; color: Col.inkPc; opacity: cb.running ? 1 - 0.85 * cb.breath : 1; Beat { id: cb; running: m.run; duration: 1000 } } L { text: m.mm; size: 16; color: Col.inkPc } } }
 
     // ---------------- privacidad: solo aparece si algo usa micrófono o cámara
     readonly property bool mic: inert || Audio.listeners.length > 0
@@ -134,7 +133,7 @@ Item {
     component UpdB: B { property real w_: 0; visible: m.upn > 0; width: m.upn > 0 ? Math.max(40, w_) : 0; tip: Tr.t("Actualizaciones"); onClicked: m.open("updates") }
     Component { id: upd0; UpdB { w_: 49 + un0.width; G { name: "deployed_code_update" } L { id: un0; text: m.upn } } }
     Component { id: upd1; UpdB { on: true; w_: 22 + un1.width; L { id: un1; text: m.upn === 1 ? Tr.t("1 nueva") : Tr.t("%1 nuevas", m.upn); color: Col.inkPc } } }
-    Component { id: upd2; UpdB { w_: 49 + un2.width; G { name: "sync"; NumberAnimation on rotation { running: m.run; from: 0; to: 360; duration: 6000; loops: Animation.Infinite } } L { id: un2; text: m.upn } } }
+    Component { id: upd2; UpdB { w_: 49 + un2.width; G { name: "sync"; rotation: ub.v; Beat { id: ub; running: m.run; duration: 6000 } } L { id: un2; text: m.upn } } }
     Component { id: upd3; UpdB { w_: 22 + 27 + 46; G { name: "download" } Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 46; height: 10; radius: 5; color: Col.top; Rectangle { id: ug; height: 10; radius: 5; color: Col.p; width: 46; SequentialAnimation on width { running: m.run; loops: Animation.Infinite; NumberAnimation { from: 10; to: 46; duration: 1900; easing.type: Easing.InOutCubic } PauseAnimation { duration: 600 } onStopped: ug.width = 46 } } } } }
 
     // ---------------- bandeja: sin iconos, no ocupa sitio
@@ -172,9 +171,9 @@ Item {
                 Rectangle { anchors.fill: parent; radius: 13; color: Col.top }
                 Shape {
                     id: lq
-                    property real ph: 0
+                    property real ph: qb.v
                     anchors.fill: parent; preferredRendererType: Shape.CurveRenderer
-                    NumberAnimation on ph { running: m.run; from: 0; to: 2 * Math.PI; duration: 2400; loops: Animation.Infinite }
+                    Beat { id: qb; running: m.run; to: 2 * Math.PI; duration: 2400 }
                     ShapePath {
                         fillColor: m.bat < 0.16 ? Col.ec : Col.a(Col.p, 0.55); strokeWidth: -1
                         // el líquido dentro de la píldora: por arriba una onda, por los lados el contorno
@@ -185,7 +184,7 @@ Item {
             }
         }
     }
-    Component { id: bat3; BatB { w_: 22 + 39 + bl3.width; Ring { id: br; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; icon: "bolt"; value: m.bat; ink: m.bat < 0.16 ? Col.e : Col.p; SequentialAnimation on scale { running: m.run && (Batt.charging || m.inert); loops: Animation.Infinite; NumberAnimation { to: 0.88; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine } onStopped: br.scale = 1 } } L { id: bl3; text: Math.round(m.bat * 100) + "%" } } }
+    Component { id: bat3; BatB { w_: 22 + 39 + bl3.width; Ring { id: br; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; icon: "bolt"; value: m.bat; ink: m.bat < 0.16 ? Col.e : Col.p; scale: rb.running ? 1 - 0.12 * rb.breath : 1; Beat { id: rb; running: m.run && (Batt.charging || m.inert); duration: 1800 } } L { id: bl3; text: Math.round(m.bat * 100) + "%" } } }
 
     // ---------------- notificaciones
     readonly property int nn: inert && !Notifs.count ? 3 : Notifs.count
@@ -217,7 +216,7 @@ Item {
     Component { id: upt0; B { tip: Tr.t("Tiempo activo"); onClicked: m.open("activity", "use"); G { name: "timer" } L { text: Sys.upText } } }
     Component { id: upt1; B { tip: Tr.t("Tiempo activo"); onClicked: m.open("activity", "use"); L { text: Tr.t("Activo %1", Sys.upText) } } }
     Component { id: upt2; B { tip: Tr.t("Tiempo activo"); onClicked: m.open("activity", "use"); G { id: hg; name: "hourglass_bottom"; SequentialAnimation { running: m.run; loops: Animation.Infinite; PauseAnimation { duration: 2200 } AMed { target: hg; property: "rotation"; from: 0; to: 180 } PropertyAction { target: hg; property: "rotation"; value: 0 } } } L { text: Sys.upText } } }
-    Component { id: upt3; B { tip: Tr.t("Tiempo activo"); onClicked: m.open("activity", "use"); Item { width: 24; height: 40; Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "transparent"; border.width: 2; border.color: Col.thin; NumberAnimation on rotation { running: m.run; from: 0; to: 360; duration: 2800; loops: Animation.Infinite } Rectangle { x: 8; y: -3; width: 8; height: 8; radius: 4; color: Col.t } } } L { text: Sys.upText } } }
+    Component { id: upt3; B { tip: Tr.t("Tiempo activo"); onClicked: m.open("activity", "use"); Item { width: 24; height: 40; Rectangle { anchors.centerIn: parent; width: 24; height: 24; radius: 12; color: "transparent"; border.width: 2; border.color: Col.thin; rotation: tb.v; Beat { id: tb; running: m.run; duration: 2800 } Rectangle { x: 8; y: -3; width: 8; height: 8; radius: 4; color: Col.t } } } L { text: Sys.upText } } }
 
     component LckB: B { tip: Tr.t("Bloquear"); onClicked: Env.run("lock") }
     Component { id: lck0; LckB { G { name: "lock" } } }

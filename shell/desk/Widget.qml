@@ -202,7 +202,7 @@ Rectangle {
         id: disc
         Item {
             implicitHeight: 150
-            ShapeImage { width: 150; height: 150; anchors.horizontalCenter: parent.horizontalCenter; source: Media.art; shape: "c12"; icon: "album"; NumberAnimation on rotation { running: g.run; paused: running && !Media.playing; from: 0; to: 360; duration: 14000; loops: Animation.Infinite } }
+            ShapeImage { width: 150; height: 150; anchors.horizontalCenter: parent.horizontalCenter; source: Media.art; shape: "c12"; icon: "album"; rotation: gb.v; Beat { id: gb; running: g.run && Media.playing; duration: 14000 } }
             Tap { anchors.fill: parent; enabled: Media.there; onClicked: g.open("media") }
         }
     }

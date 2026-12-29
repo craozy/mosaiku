@@ -87,7 +87,7 @@ PanelWindow {
         z: 1
         active: (Wall.moving || Wall.alive && !w.intro) && !Mo.off && !mosaic.visible && !fade.running
         source: active ? (Wall.alive ? "LiveMade.qml" : /gif$/i.test(Wall.source) ? "LiveGif.qml" : "LiveVideo.qml") : ""
-        onLoaded: if (Wall.alive) item.loop = true
+        onLoaded: { if (Wall.alive) item.loop = true; item.unseen = Qt.binding(() => Hypr.buried(w.modelData.name)); }
         opacity: item?.shown ? 1 : 0
         Behavior on opacity { AFade {} }
         layer.enabled: Cfg.d.tone === "duo" && status === Loader.Ready

@@ -15,16 +15,12 @@ Layer {
             id: b
             wide: 388
             title: Tr.t("Privacidad")
-            property var cams: []
+            readonly property var cams: Extra.cams
             readonly property var ears: Audio.listeners.map(n => Audio.label(n)).filter((x, i, a) => x && a.indexOf(x) === i)
             // el portal de Hyprland publica la pantalla como una fuente de vídeo mientras alguien la recibe
             readonly property bool cast: Audio.nodes.some(n => !n.audio && n.name.startsWith("xdg-desktop-portal"))
-            Timer { interval: 3000; running: true; repeat: true; triggeredOnStart: true; onTriggered: cam.running = true }
-            Process {
-                id: cam
-                command: ["sh", "-c", "for f in /proc/[0-9]*/fd/*; do case $(readlink \"$f\" 2>/dev/null) in /dev/video*) p=${f#/proc/}; cat /proc/${p%%/*}/comm;; esac; done | sort -u"]
-                stdout: StdioCollector { onStreamFinished: b.cams = text.trim().split("\n").filter(s => s) }
-            }
+            Component.onCompleted: Extra.camWatch++
+            Component.onDestruction: Extra.camWatch--
             LGroup {
                 width: parent.width
                 LItem {

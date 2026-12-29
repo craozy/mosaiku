@@ -21,6 +21,15 @@ Singleton {
     readonly property string screen: monName || (Quickshell.screens[0]?.name ?? "")
     readonly property var active: windows.find(w => w.address === activeAddr) ?? null
     readonly property bool fullscreen: mons.some(m => spaces.some(s => s.id === m.activeWorkspace.id && s.hasfullscreen))
+    // las ventanas en mosaico tapan casi todo el escritorio de ese monitor: lo que se mueva detrás no lo ve nadie
+    function buried(name) {
+        const m = mon(name);
+        if (!m) return false;
+        const turned = (m.transform ?? 0) % 2 === 1, r = m.reserved ?? [0, 0, 0, 0], k = m.scale || 1;
+        const wide = (turned ? m.height : m.width) / k - r[0] - r[2], high = (turned ? m.width : m.height) / k - r[1] - r[3];
+        const used = windows.filter(w => w.workspace.id === m.activeWorkspace.id && !w.hidden && !w.floating).reduce((n, w) => n + w.size[0] * w.size[1], 0);
+        return wide * high > 0 && used / (wide * high) > 0.88;
+    }
     readonly property string dir: Quickshell.env("XDG_RUNTIME_DIR") + "/hypr/" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
     readonly property bool there: !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
     signal event(string name, string data)
