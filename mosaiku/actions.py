@@ -138,6 +138,7 @@ class Install:
         if os.path.exists(f):
             self.j.copy(f, f"{p.home}/.local/share/fonts/mosaiku/GoogleSansFlex.ttf", 0o644)
             font_cache(f"{p.home}/.local/share/fonts/mosaiku")
+        journal.tidy(p)         # lo que guardaron de más las versiones anteriores
         fresh = not os.path.exists(p.settings)
         ch = {}
         if fresh:

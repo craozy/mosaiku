@@ -7,6 +7,31 @@
     "d": "Elige una imagen y la interfaz y tus apps se tiñen a juego"
    },
    {
+    "i": "auto_awesome",
+    "t": "Fondos que se arman solos",
+    "d": "Pestaña «Crear» del selector: patrones y paisajes animados con tu paleta"
+   },
+   {
+    "i": "edit_note",
+    "t": "Describe tu fondo",
+    "d": "Una frase se vuelve una escena, con la IA que elijas en Ajustes"
+   },
+   {
+    "i": "music_note",
+    "t": "Sonidos de cuatro materiales",
+    "d": "Cerámica, madera, papel y agua. Se eligen en Ajustes → Sonidos"
+   },
+   {
+    "i": "deployed_code",
+    "t": "Instala programas desde el lanzador",
+    "d": "Busca primero en los repositorios oficiales y luego en AUR"
+   },
+   {
+    "i": "terminal",
+    "t": "Tu terminal, a tu gusto",
+    "d": "Cinco prompts, fuente, tamaño y cursor, en Ajustes → Terminal"
+   },
+   {
     "i": "toolbar",
     "t": "Una barra con cuatro formas",
     "d": "Y cuatro diseños para cada módulo, que se ordenan arrastrando"
@@ -57,6 +82,31 @@
     "i": "wallpaper",
     "t": "Colors from your wallpaper",
     "d": "Pick a picture and the shell and your apps are tinted to match"
+   },
+   {
+    "i": "auto_awesome",
+    "t": "Wallpapers that build themselves",
+    "d": "The Create tab in the picker: animated patterns and landscapes in your palette"
+   },
+   {
+    "i": "edit_note",
+    "t": "Describe your wallpaper",
+    "d": "A sentence becomes a scene, with the AI you choose in Settings"
+   },
+   {
+    "i": "music_note",
+    "t": "Sounds from four materials",
+    "d": "Ceramic, wood, paper and water. Choose them in Settings → Sounds"
+   },
+   {
+    "i": "deployed_code",
+    "t": "Install programs from the launcher",
+    "d": "It searches the official repositories first, then the AUR"
+   },
+   {
+    "i": "terminal",
+    "t": "Your terminal, your way",
+    "d": "Five prompts, font, size and cursor, in Settings → Terminal"
    },
    {
     "i": "toolbar",

@@ -80,6 +80,19 @@ def settle(path):
                 os.close(fd)
 
 
+def same(path, data, mode=None):
+    """ya está así: ni se escribe ni se guarda otra copia. Si lo puso Mosaiku, lo cuenta el registro que lo hizo; si no, es de la persona"""
+    raw = data.encode(errors="surrogateescape") if isinstance(data, str) else data
+    try:
+        st = os.lstat(path)
+        if not stat.S_ISREG(st.st_mode) or st.st_size != len(raw) or mode is not None and stat.S_IMODE(st.st_mode) != mode:
+            return False
+        with open(path, "rb") as f:
+            return f.read() == raw
+    except OSError:
+        return False
+
+
 NEW, OLD = ".mosaiku-nuevo", ".mosaiku-viejo"
 
 
@@ -159,6 +172,8 @@ class Journal:
     # ---- cambiar
     def write(self, path, data, mode=None, generated=False):
         """escribe un archivo entero; un enlace se sustituye, no se escribe a través de él"""
+        if path not in self.seen and same(path, data, mode):
+            return
         e = self.note("write", path, generated=generated)
         # la persona lo editó desde la última vez: lo que se escriba ahora lleva lo suyo dentro y al deshacer hay que guardárselo
         if not generated and "sums" in e and kind(path) == "file" and e["sums"].get("") != sha(path):
@@ -206,6 +221,8 @@ class Journal:
 
     def root_write(self, path, data, mode=0o644):
         real = self.p.sys(path)
+        if real not in self.seen and same(real, data, mode):
+            return
         self.note("write", real, root=True)
         raw = data.encode() if isinstance(data, str) else data
         self.root_run(["install", "-Dm", f"{mode:o}", "/dev/stdin", real], raw)
@@ -293,6 +310,29 @@ def journals(paths):
             es = entries(d)
             found.append((es[0].get("start", 0) if es else 0, d, es))
     return sorted(found, key=lambda x: x[0])
+
+
+def tidy(paths):
+    """las copias repetidas de un mismo archivo comparten sitio en el disco. No se borra ninguna: al deshacer se leen y se copian, nunca
+    se tocan, y la que cuenta al final es la más antigua, que no se mueve. Devuelve lo que se ahorra"""
+    first, won = {}, 0
+    for _, d, es in journals(paths):
+        for e in es:
+            if "saved" not in e or e["was"] != "file":
+                continue
+            f = f"{d}/files/{e['saved']}"
+            try:
+                st = os.lstat(f)
+                k = (e["path"], st.st_size, st.st_mode, st.st_uid, sha(f))
+                was = first.setdefault(k, f)
+                if was == f or os.path.samefile(was, f):
+                    continue
+                os.link(was, f + ".tmp")
+                os.replace(f + ".tmp", f)
+                won += st.st_size
+            except OSError:         # otro disco, o sin enlaces: se quedan como están
+                continue
+    return won
 
 
 def installed(paths):

@@ -11,7 +11,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mosaiku import journal  # noqa: E402
-from mosaiku.journal import Journal, restore  # noqa: E402
+from mosaiku.journal import Journal, restore, tidy # noqa: E402
 from mosaiku.paths import Paths  # noqa: E402
 from util import put, snapshot  # noqa: E402
 
@@ -96,6 +96,42 @@ class Journals(Base):
         for _ in range(2):
             for _ in self.everything(Journal(self.p, "install")):
                 pass
+        self.back(b)
+
+    def test_actualizar_sin_cambios_no_guarda_copias(self):
+        """la fuente, 4 MB, se guardaba dos veces en cada actualización"""
+        f, b = f"{self.h}/.local/share/fonts/x.ttf", self.snap()
+        root = lambda cmd, data=None: put(cmd[-1], data.decode(), 0o644)
+        for _ in range(4):
+            j = Journal(self.p, "install", root_run=root)
+            j.write(f, "letra" * 100, 0o644)
+            j.root_write("/usr/x.ttf", "letra" * 100)
+        self.assertEqual([n for d, _, fs in os.walk(self.p.installs) for n in fs if "/files" in d], [])
+        # con otro permiso o editado por la persona, sí
+        os.chmod(f, 0o600)
+        Journal(self.p, "install").write(f, "letra" * 100, 0o644)
+        self.assertEqual(os.stat(f).st_mode & 0o777, 0o644)
+        put(f, "mía")
+        Journal(self.p, "install").write(f, "letra" * 100, 0o644)
+        rep = restore(self.p, root_run=lambda cmd, data=None: os.remove(cmd[-1]) if cmd[0] == "rm" else os.rmdir(cmd[-1]))
+        self.assertEqual([open(dst).read() for _, dst in rep.edited], ["mía"])
+        self.assertEqual({k: v for k, v in self.snap().items() if "edited" not in k and "installs" not in k}, {k: v for k, v in b.items()})
+
+    def test_lo_que_ya_estaba_igual_es_de_la_persona(self):
+        b = self.snap()
+        Journal(self.p, "install").write(f"{self.h}/.config/kitty/kitty.conf", "font 12\n")
+        self.back(b)
+
+    def test_las_copias_repetidas_comparten_sitio(self):
+        f, b = f"{self.h}/.config/kitty/kitty.conf", self.snap()
+        for t in ("a", "b", "a", "b", "a"):
+            Journal(self.p, "install").write(f, t * 5000)
+        saved = lambda: [os.path.join(d, n) for d, _, fs in os.walk(self.p.installs) for n in fs if d.endswith("/files")]
+        was = {p: (open(p).read(), os.stat(p).st_mode) for p in saved()}
+        self.assertEqual(tidy(self.p), 10000)
+        self.assertEqual({p: (open(p).read(), os.stat(p).st_mode) for p in saved()}, was)
+        self.assertEqual(len({os.stat(p).st_ino for p in saved()}), 3)
+        self.assertEqual(tidy(self.p), 0)
         self.back(b)
 
     def test_reinstalar_tras_restaurar(self):
