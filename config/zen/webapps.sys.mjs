@@ -1,16 +1,17 @@
-// Aplicaciones web de Mosaiku: «zen-bin -mosaiku-app NOMBRE» abre su página en una ventana propia, sin pestañas ni barras,
-// en este mismo perfil: con las sesiones iniciadas y los complementos de siempre.
+// Aplicaciones web de Mosaiku: «zen-bin -mosaiku-app NOMBRE» abre su página en la ventana simple de Zen (Little Zen), la misma
+// de los enlaces que llegan de fuera, y en este mismo perfil: con las sesiones iniciadas y los complementos de siempre.
 //
-// Es la ventana que Firefox ya tiene para esto (taskbar tab): Zen la deja fuera de la sesión, así que no toca las pestañas,
-// y los enlaces a otros sitios se abren en Zen. Las aplicaciones están en webapps.json, que escribe Mosaiku.
+// Zen no guarda esas ventanas en la sesión, así que no tocan las pestañas. Las aplicaciones están en webapps.json, que escribe Mosaiku.
 const DIR = PathUtils.join(Services.dirsvc.get("UChrm", Ci.nsIFile).path, "mosaiku");
-const lazy = {};
-ChromeUtils.defineESModuleGetters(lazy, { BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs" });
+const LITTLE = "resource:///modules/zen/littlewindow/ZenLittleWindow.sys.mjs";
 
-function make(id, contract, value) {
-  const x = Cc[contract].createInstance(id);
-  x.data = value;
-  return x;
+function little(url) {
+  try {
+    return ChromeUtils.importESModule(LITTLE).ZenLittleWindow.open({ url, atPointer: false });
+  } catch (e) {
+    console.error("Mosaiku: este Zen no tiene ventana simple", e);
+    return null;
+  }
 }
 
 async function open(name) {
@@ -19,19 +20,11 @@ async function open(name) {
   if (!url.schemeIs("https") && !url.schemeIs("http")) {
     throw new Error("no es una página web");
   }
-  const extra = Cc["@mozilla.org/hash-property-bag;1"].createInstance(Ci.nsIWritablePropertyBag2);
-  extra.setPropertyAsAString("taskbartab", `mosaiku-${name}`);
-  extra.setPropertyAsAString("taskbartabclass", `mosaiku-${name}`); // con esto el escritorio sabe qué app es
-  const args = Cc["@mozilla.org/array;1"].createInstance(Ci.nsIMutableArray);
-  // el orden de los argumentos de una ventana de Firefox; el sexto es el contenedor: ninguno
-  for (const a of [make(Ci.nsISupportsString, "@mozilla.org/supports-string;1", url.spec), extra, null, null, undefined,
-    make(Ci.nsISupportsPRUint32, "@mozilla.org/supports-PRUint32;1", 0), null, null, Services.scriptSecurityManager.getSystemPrincipal()]) {
-    args.appendElement(a);
-  }
-  const win = await lazy.BrowserWindowTracker.promiseOpenWindow({ args, features: "titlebar,toolbar,resizable", all: false });
-  for (const tab of win.gBrowser.tabs) {
-    win.gBrowser.getBrowserForTab(tab).browsingContext.displayMode = "standalone";
-  }
+  const win = little(url.spec) ?? ChromeUtils.importESModule("resource:///modules/BrowserWindowTracker.sys.mjs").BrowserWindowTracker.openWindow({ url: url.spec });
+  // la clase de la ventana, que dice al escritorio qué app es: solo se lee antes de que se dibuje
+  win.addEventListener("MozBeforeInitialXULLayout", () => win.document.documentElement.setAttribute("windowclass", `mosaiku-${name}`), { once: true });
+  await new Promise(done => win.addEventListener("load", done, { once: true }));
+  win.gBrowser.selectedBrowser.browsingContext.displayMode = "standalone";
   win.focus();
 }
 

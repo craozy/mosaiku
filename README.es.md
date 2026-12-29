@@ -59,7 +59,7 @@ Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin pregunt
 
 ## Apps web
 
-Convierte cualquier página en una app con su ventana, su icono en el lanzador y su sitio en el dock: desde Ajustes → Apps web, escribiendo su dirección en el lanzador o con `mosaiku webapp add ejemplo.com`. Se abren en el mismo perfil de Zen que ya usas, así que están tus sesiones y complementos, y tus pestañas no se tocan. Los enlaces a otros sitios se abren en Zen.
+Convierte cualquier página en una app con su ventana, su icono en el lanzador y su sitio en el dock: desde Ajustes → Apps web, escribiendo su dirección en el lanzador o con `mosaiku webapp add ejemplo.com`. Se abren en el mismo perfil de Zen que ya usas, en su ventana simple, así que están tus sesiones y complementos y tus pestañas no se tocan.
 
 ## Perfiles y ajustes compartidos
 

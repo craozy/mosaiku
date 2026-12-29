@@ -59,7 +59,7 @@ AUR packages are always installed with paru; if it is missing, `paru-bin` is ins
 
 ## Web apps
 
-Turn any page into an app with its own window, its icon in the launcher and its place in the dock, from Settings → Web apps, by typing its address in the launcher, or with `mosaiku webapp add example.com`. They open in the same Zen profile you already use, so your sessions and extensions are there, and your tabs are left alone. Links to other sites open in Zen.
+Turn any page into an app with its own window, its icon in the launcher and its place in the dock, from Settings → Web apps, by typing its address in the launcher, or with `mosaiku webapp add example.com`. They open in the same Zen profile you already use, in its simple window, so your sessions and extensions are there and your tabs are left alone.
 
 ## Profiles and sharing
 
