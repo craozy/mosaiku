@@ -102,6 +102,18 @@ class Hypr(unittest.TestCase):
         self.assertEqual(hypr.q('a"b\\c\nd'), '"a\\"b\\\\c\\nd"')
 
     @unittest.skipUnless(HYPR, "necesita Hyprland")
+    def test_verifica_sin_carpeta_de_sesion(self):
+        with tempfile.TemporaryDirectory() as d:
+            put(f"{d}/bien.lua", "-- nada\n")
+            put(f"{d}/mal.lua", "esto no es lua\n")
+            for env in ({}, {"XDG_RUNTIME_DIR": d + "/no-existe"}):
+                with mock.patch.dict(os.environ, env):
+                    if not env:
+                        os.environ.pop("XDG_RUNTIME_DIR", None)
+                    self.assertEqual(hypr.verify(f"{d}/bien.lua"), "config ok")
+                    self.assertNotEqual(hypr.verify(f"{d}/mal.lua"), "config ok")
+
+    @unittest.skipUnless(HYPR, "necesita Hyprland")
     def test_la_configuracion_es_valida(self):
         shutil.copytree(f"{REPO}/config/hypr", self.p.hypr)
         self.assertEqual(verify(self.tmp, f"{self.p.hypr}/hyprland.lua"), "config ok")      # sin el archivo generado
