@@ -10,6 +10,7 @@
   mosaiku vol +5|-5|mute|micmute    mosaiku bright +5|-5|N    mosaiku night | noise | camera | awake | game [on|off|toggle]
   mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor|tmux
   mosaiku upgrade    mosaiku profile NOMBRE    mosaiku export [archivo]    mosaiku import archivo.mosaiku | --undo
+  mosaiku webapp add ejemplo.com [nombre] | list | open | rename | remove
   mosaiku greeter preview|reset|direct on|off    mosaiku walls    mosaiku add-walls https://github.com/…
 """
 import json
@@ -17,7 +18,7 @@ import os
 import subprocess
 import sys
 
-from . import actions, cursors, hypr, i18n, journal, pkg, scenes, settings, share, shellctl, system, terminal, theme, tools, wallhaven
+from . import actions, cursors, hypr, i18n, journal, pkg, scenes, settings, share, shellctl, system, terminal, theme, tools, wallhaven, webapps
 from .apps import APPS
 from .i18n import T
 from .paths import REPO, Paths
@@ -350,7 +351,7 @@ def main(argv=None):
               "wallhaven": lambda: wallhaven.get(p, *args[1:3]) if args[:1] == ["get"] else wallhaven.search(p, *args[1:4]),
               "terminal": lambda: terminal.show(p, settings.load(p)) if args == ["show"] else terminal.apply(p, settings.load(p)),
               "add-walls": lambda: tools.add_walls(p, *args[:1]),
-              "export": lambda: share.main(p, "export", args), "import": lambda: share.main(p, "import", args), "release": lambda: tools.release(p, "--now" in args), "upgrade": lambda: tools.upgrade(p),
+              "webapp": lambda: webapps.main(p, args), "export": lambda: share.main(p, "export", args), "import": lambda: share.main(p, "import", args), "release": lambda: tools.release(p, "--now" in args), "upgrade": lambda: tools.upgrade(p),
               "scene": lambda: scenes.main(p, args), "keep-wall": lambda: tools.keep_wall(p, *args[:2]), "drop-wall": lambda: tools.drop_wall(p, *args[:1]),
               "cursors": lambda: cursors.main(p, args),
               "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),

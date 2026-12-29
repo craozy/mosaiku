@@ -5,7 +5,7 @@ from . import apps, greeter, hypr, system
 from .i18n import T
 from .theme import app_table
 
-CORE = ["hyprland", "quickshell", "matugen", "imagemagick", "ttf-material-symbols-variable", "qt6-imageformats", "qt6-multimedia-ffmpeg", "qt6-shadertools", "grim", "slurp", "wl-clipboard", "cliphist",
+CORE = ["hyprland", "quickshell", "matugen", "imagemagick", "ttf-material-symbols-variable", "qt6-imageformats", "qt6-multimedia-ffmpeg", "qt6-shadertools", "librsvg", "grim", "slurp", "wl-clipboard", "cliphist",
         "playerctl", "networkmanager", "upower", "bluez", "bluez-utils", "wireplumber", "pipewire-pulse", "libpulse", "libnotify", "xdg-utils", "xdg-user-dirs", "brightnessctl",
         "hyprpicker", "hyprsunset", "pacman-contrib", "xdg-desktop-portal-hyprland", "xdg-desktop-portal-gtk", "adw-gtk-theme", "noto-fonts", "noto-fonts-emoji"]
 # extra -> (paquetes, los que vienen de AUR, de entrada)

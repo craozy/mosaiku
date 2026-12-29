@@ -12,6 +12,7 @@ const SHEETS = [
   // como hoja de agente también llegaría a los sitios: se limita a la ventana
   { file: "userChrome.css", wrap: css => `@-moz-document url-prefix("chrome:") {\n${css}\n}\n` },
   { file: "userContent.css", wrap: css => css },
+  { file: "webapps.css", wrap: css => `@-moz-document url-prefix("chrome:") {\n${css}\n}\n` },
 ].map(s => ({ ...s, path: PathUtils.join(DIR, s.file), uri: null, seen: "" }));
 
 function drop(s) {
@@ -64,3 +65,11 @@ async function turn() {
 
 turn();
 setInterval(turn, 1000);
+
+// las aplicaciones web van aparte: si algo suyo cambia en Zen, los colores siguen
+try {
+  // ya, y no más tarde: Zen puede estar abriéndose precisamente para una de ellas
+  ChromeUtils.importESModule("resource://mosaiku/webapps.sys.mjs");
+} catch (e) {
+  console.error("Mosaiku: aplicaciones web", e);
+}

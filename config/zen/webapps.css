@@ -1,0 +1,16 @@
+/* la ventana de una aplicación web: solo su página */
+:root[taskbartab^="mosaiku-"] {
+  --zen-element-separation: 0px !important;
+  --zen-native-content-radius: 0px !important;
+  --zen-native-inner-radius: 0px !important;
+}
+:root[taskbartab^="mosaiku-"] :is(#navigator-toolbox, #zen-sidebar-splitter, #zen-appcontent-navbar-wrapper) {
+  display: none !important;
+}
+:root[taskbartab^="mosaiku-"] :is(#zen-tabbox-wrapper, #tabbrowser-tabbox, #tabbrowser-tabpanels, .browserSidebarContainer, .browserContainer, .browserStack) {
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}

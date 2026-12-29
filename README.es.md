@@ -57,6 +57,10 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
 
+## Apps web
+
+Convierte cualquier página en una app con su ventana, su icono en el lanzador y su sitio en el dock: desde Ajustes → Apps web, escribiendo su dirección en el lanzador o con `mosaiku webapp add ejemplo.com`. Se abren en el mismo perfil de Zen que ya usas, así que están tus sesiones y complementos, y tus pestañas no se tocan. Los enlaces a otros sitios se abren en Zen.
+
 ## Perfiles y ajustes compartidos
 
 - Los **perfiles** (Ajustes → Perfiles) guardan juntos un fondo, sus colores, los sonidos y los avisos, y los vuelven a poner con un clic, con `mosaiku profile NOMBRE` o todos los días a la hora que elijas.

@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 
-from . import settings, terminal
+from . import settings, terminal, webapps
 from .journal import Journal
 from .paths import REPO
 
@@ -546,7 +546,8 @@ def zen(p, c, s):
     # sobre estos cuatro Zen y GitHub escriben en blanco: oscuros en los dos modos
     v = {**c, "head": HEAD, "mode": "light" if light else "dark", "deep": c["primary" if light else "inverse_primary"], "mid": c["outline" if light else "outline_variant"],
          "night": c["inverse_surface" if light else "surface_container"], "night_high": c["inverse_surface" if light else "surface_container_highest"]}
-    out = {f"{d}/chrome/mosaiku/reload.sys.mjs": (read(f"{REPO}/config/zen/reload.sys.mjs"), True)}
+    out = {f"{d}/chrome/mosaiku/{n}": (read(f"{REPO}/config/zen/{n}"), True) for n in ("reload.sys.mjs", "webapps.sys.mjs", "webapps.css")}
+    out[f"{d}/chrome/mosaiku/webapps.json"] = (webapps.table(p), True)
     for n in ("userChrome.css", "userContent.css"):
         out[f"{d}/chrome/mosaiku/{n}"] = (re.sub(r"\{\{(\w+)\}\}", lambda m: v[m[1]], read(f"{REPO}/config/zen/{n}")), True)
         out[f"{d}/chrome/{n}"] = (with_import(read(f"{d}/chrome/{n}"), f"mosaiku/{n}"), False)

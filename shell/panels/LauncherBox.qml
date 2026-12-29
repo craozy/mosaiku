@@ -202,6 +202,12 @@ Item {
     function appRows(q) {
         const o = [], k = Apps.fold(q);
         if (Calc.looks(q)) { const v = Calc.calc(q); if (v !== null) o.push({ icon: "calculate", title: String(v), sub: q + " · " + Tr.t("Intro copia el resultado"), run: () => copy(String(v)) }); }
+        // una dirección: abrirla o convertirla en una app
+        if (WebApps.looks(q)) {
+            const u = /^https?:/i.test(q) ? q : "https://" + q;
+            o.push({ icon: "open_in_browser", title: Tr.t("Abrir %1", WebApps.host(u)), sub: Tr.t("En el navegador"), run: () => Quickshell.execDetached(["xdg-open", u]) });
+            o.push({ icon: "web_asset", title: Tr.t("Crear una app web"), sub: Tr.t("%1, con su ventana y su icono", WebApps.host(u)), run: () => { Ui.goSettings("webapps"); WebApps.add(u, ""); } });
+        }
         const list = Apps.find(q).map(e => ({ app: e, title: e.name, sub: e.genericName || e.comment || "", run: () => Apps.open(e) }));
         const mine = { icon: "settings", title: Tr.t("Ajustes"), sub: "Mosaiku", run: () => Ui.goSettings("") };
         if (!k) list.push(mine);
