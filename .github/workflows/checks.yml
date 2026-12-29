@@ -1,0 +1,49 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 20
+    steps:
+      - name: Packages
+        run: |
+          pacman -Syu --noconfirm --needed git python zsh imagemagick matugen ffmpeg hyprland quickshell \
+            qt6-declarative qt6-shadertools qt6-imageformats qt6-multimedia-ffmpeg ttf-material-symbols-variable noto-fonts sway grim dbus mesa
+      - uses: actions/checkout@v7
+      # como una persona cualquiera: varias pruebas miran permisos, y a root todo se le deja
+      - name: User
+        run: |
+          useradd -m prueba
+          chown -R prueba .
+      - name: Python and installer
+        run: runuser -u prueba -- env HOME=/home/prueba LANG=C.UTF-8 MOSAIKU_TEST_WALL="$PWD/assets/wallpapers/mosaiku-noche.jpg" ./run-tests.sh
+      - name: QML syntax
+        if: always()
+        run: git config --global --add safe.directory "$PWD"; /usr/lib/qt6/bin/qmllint $(git ls-files '*.qml') > /tmp/lint 2>&1 || { grep -A3 -E "^(Error|Failed)" /tmp/lint; exit 1; }
+      - name: Shaders
+        if: always()
+        run: runuser -u prueba -- env HOME=/home/prueba LANG=C.UTF-8 python3 tests/shaders.py
+      - name: Interface
+        if: always()
+        run: runuser -u prueba -- env HOME=/home/prueba LANG=C.UTF-8 python3 tests/smoke.py /tmp/shots
+      - name: Screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: /tmp/shots
+          retention-days: 7
+          if-no-files-found: ignore

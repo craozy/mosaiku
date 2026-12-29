@@ -180,6 +180,7 @@ Lo que viene de AUR se instala con paru; si falta, el instalador trae antes `par
 - Pruebas unitarias del registro, del plan y del traslado de monitores.
 - Interfaz: cada pantalla carga sin avisos; revisión visual en claro y oscuro, a 1080p y 4K, con las tres opciones de animación.
 - En el equipo real, solo tras pasar lo anterior y con una instantánea del sistema.
+- **En cada cambio, en GitHub** (`.github/workflows/checks.yml`, un Arch recién hecho): las pruebas de Python, la sintaxis de QML, los sombreadores al día (`tests/shaders.py`) y la interfaz abierta de verdad (`tests/smoke.py`): un sway sin pantalla y un hyprctl de mentira, por todos los paneles y todas las páginas de Ajustes, en oscuro y claro, español e inglés. Falla si QML se queja y guarda las capturas.
 
 ## 9. Queda a criterio de quien construya
 
