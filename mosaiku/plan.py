@@ -90,7 +90,7 @@ class Options:
                 names = {k["id"]: k for k in hypr.keys()}
                 from .i18n import LANG
                 out.append(T("%1 atajos cambian de función, entre ellos:", len(ks)))
-                pick = [w for w in ks if w[2] in ("terminal", "close", "panel", "launcher", "files")][:3] or ks[:3]
+                pick = [w for w in ks if w[2] in ("tmux", "close", "panel", "launcher", "files")][:3] or ks[:3]
                 out += ["  " + w[1].replace("SUPER", "Super").replace(" + ", "+") + "  →  " + names[w[2]]["en" if LANG == "en" else "es"] for w in pick]
         if self.greeter:
             out.append(T("La pantalla de acceso cambia; si falla, arranca sola la de antes"))

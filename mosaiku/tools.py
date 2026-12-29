@@ -568,10 +568,12 @@ def tmux_keys(p):
 
 
 def open_tmux(p, keys=False):
-    """la sesión de siempre (Work), o la primera que haya; keys = la lista de atajos"""
-    if not need("tmux", "tmux"):
+    """kitty (o la terminal elegida, si no está) con la última sesión de tmux, o una nueva (Work) si no hay; sin tmux, la terminal sola. keys = la lista de atajos"""
+    if not keys and not have("tmux"):
+        return open_(p, "terminal")
+    if keys and not need("tmux", "tmux"):
         return 1
-    t = app(p, "terminal")
+    t = "kitty" if have("kitty") else app(p, "terminal")
     do = f"{p.bin}/mosaiku tmux-keys | less -R" if keys else "tmux attach || tmux new -s Work"
     launch(f"{t} {'--' if 'gnome-terminal' in t else '-e'} sh -c '{do}'")
     return 0

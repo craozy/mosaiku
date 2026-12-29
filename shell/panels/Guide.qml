@@ -243,7 +243,7 @@ Layer {
                     Process {
                         running: true
                         command: [Env.bin, "keys"]
-                        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); kp.list = ["launcher", "overview", "panel", "terminal", "close"].map(i => j.find(k => k.id === i)).filter(k => k && k.keys); } catch (e) {} } }
+                        stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); kp.list = ["launcher", "overview", "panel", "tmux", "close"].map(i => j.find(k => k.id === i)).filter(k => k && k.keys); } catch (e) {} } }
                     }
                     Timer { interval: 1100; repeat: true; running: kp.visible && !Mo.off; onTriggered: kp.beat++ }
                     Column {

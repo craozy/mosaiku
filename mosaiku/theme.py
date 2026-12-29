@@ -380,7 +380,10 @@ def kitty(p, c, s):
             f"active_tab_background {c['primary']}", f"active_tab_foreground {c['on_primary']}", f"inactive_tab_background {c['surface_container_high']}",
             f"inactive_tab_foreground {c['on_surface_variant']}", *(f"color{i} {v}" for i, v in enumerate(a))]
     d = f"{p.xdg}/kitty"
-    return {f"{d}/mosaiku.conf": ("\n".join(rows) + "\n", True), f"{d}/kitty.conf": (with_block(read(f"{d}/kitty.conf"), "include mosaiku.conf"), False)}
+    mine = read(f"{d}/kitty.conf")
+    if not re.search(r"(?m)^\s*confirm_os_window_close\b", mine):
+        rows.append("confirm_os_window_close 0")        # cerrar sin preguntar, salvo que la persona haya dicho otra cosa
+    return {f"{d}/mosaiku.conf": ("\n".join(rows) + "\n", True), f"{d}/kitty.conf": (with_block(mine, "include mosaiku.conf"), False)}
 
 
 def alacritty(p, c, s):

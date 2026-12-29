@@ -543,6 +543,15 @@ class Plan(Base):
                 self.assertEqual(open(f).read(), "set -g mouse off\n")
                 os.remove(f)
 
+    def test_abrir_tmux(self):
+        ran = []
+        with mock.patch.object(tools, "launch", ran.append), mock.patch.object(tools, "app", lambda p, k: "foot"):
+            for there in ({"tmux", "kitty"}, {"tmux"}, set()):
+                with mock.patch.object(tools, "have", lambda *n: set(n) <= there):
+                    tools.open_(self.p, "tmux")
+        do = "-e sh -c 'tmux attach || tmux new -s Work'"
+        self.assertEqual(ran, [f"kitty {do}", f"foot {do}", "foot"])       # en kitty; sin tmux, la terminal de siempre
+
     def test_wallhaven(self):
         from mosaiku import wallhaven as w
         self.assertEqual([w.ratio(*x) for x in ((3840, 2160), (3440, 1440), (1440, 2560), (2880, 1920), (1000, 100))], ["16x9", "21x9", "9x16", "3x2", ""])

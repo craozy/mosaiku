@@ -169,5 +169,16 @@ class Moving(unittest.TestCase):
                 theme.still(p, f"{t}/roto.webm")
 
 
+class Kitty(unittest.TestCase):
+    def test_cierra_sin_preguntar_salvo_que_se_diga_otra_cosa(self):
+        import collections
+        with tempfile.TemporaryDirectory() as d:
+            p, c = Paths(home=d), collections.defaultdict(lambda: "#808080")
+            for own, want in (("cursor_trail 1\n", 1), ("confirm_os_window_close -1\n", 0), ("# confirm_os_window_close 1\n", 1)):
+                put(f"{p.xdg}/kitty/kitty.conf", own)
+                t = theme.kitty(p, c, {"light": False})[f"{p.xdg}/kitty/mosaiku.conf"][0]
+                self.assertEqual(t.count("confirm_os_window_close 0"), want, own)
+
+
 if __name__ == "__main__":
     unittest.main()
