@@ -27,6 +27,8 @@ jobs:
       - name: User
         run: |
           useradd -m prueba
+          # con ese permiso, el contenedor no deja ni abrirlo
+          setcap -r /usr/bin/sway || true
           chown -R prueba .
       - name: Python and installer
         run: runuser -u prueba -- env HOME=/home/prueba LANG=C.UTF-8 MOSAIKU_TEST_WALL="$PWD/assets/wallpapers/mosaiku-noche.jpg" ./run-tests.sh

@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import tempfile
 import sys
 import time
 
@@ -45,11 +46,19 @@ def q(v):
 def verify(path):
     """lo que Hyprland opina de una configuración, sin arrancarla: "config ok" o el error"""
     env = {k: v for k, v in os.environ.items() if k != "HYPRLAND_INSTANCE_SIGNATURE"}
-    try:
-        r = subprocess.run(["Hyprland", "--config", path, "--verify-config"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, timeout=30)
-    except (OSError, subprocess.TimeoutExpired) as e:
-        return str(e)
-    return r.stdout.split("result:")[-1].strip()
+    with tempfile.TemporaryDirectory() as d:
+        # sin ella (con su, o desde una consola mínima) Hyprland se niega a mirar nada
+        if not os.path.isdir(env.get("XDG_RUNTIME_DIR") or ""):
+            env["XDG_RUNTIME_DIR"] = d
+        try:
+            r = subprocess.run(["Hyprland", "--config", path, "--verify-config"], capture_output=True, text=True, stdin=subprocess.DEVNULL, env=env, timeout=30)
+        except (OSError, subprocess.TimeoutExpired) as e:
+            return str(e)
+    if "result:" in r.stdout:
+        return r.stdout.split("result:")[-1].strip()
+    # no llegó a mirarla: lo último que dijo, sin colores
+    said = [x.strip() for x in re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr).split("\n") if x.strip()]
+    return said[-1] if said else "Hyprland no contesta"
 
 
 # ---------------------------------------------------------------- atajos
