@@ -16,7 +16,7 @@ Singleton {
     readonly property var gauge: [Tr.t("Número"), Tr.t("Barra"), Tr.t("Gráfica"), Tr.t("Anillo")]
     // 0 y 1 son estáticos; 2 y 3, animados
     readonly property var designs: ({
-        launcher: [Tr.t("Cuadrícula"), Tr.t("Etiqueta"), Tr.t("Figura viva"), Tr.t("Mosaico")], workspaces: [Tr.t("Números"), Tr.t("Puntos"), Tr.t("Figuras"), Tr.t("Latido")],
+        launcher: [Tr.t("Cuadrícula"), Tr.t("Etiqueta"), Tr.t("Figura viva"), Tr.t("Mosaico")], workspaces: [Tr.t("Números"), Tr.t("Teselas"), Tr.t("Figura viajera"), Tr.t("Apps")],
         media: [Tr.t("Título"), Tr.t("Controles"), Tr.t("Ecualizador"), Tr.t("Disco y onda")], date: [Tr.t("Corta"), Tr.t("Hoja"), Tr.t("Vuelta"), Tr.t("Figura")],
         clock: [Tr.t("Digital"), Tr.t("Dos tonos"), Tr.t("Agujas"), Tr.t("Pulso")], privacy: [Tr.t("Icono"), Tr.t("Etiqueta"), Tr.t("Latido"), Tr.t("Voz")],
         updates: [Tr.t("Número"), Tr.t("Etiqueta"), Tr.t("Giro"), Tr.t("Descarga")], tray: [Tr.t("Flecha"), Tr.t("A la vista"), Tr.t("Rebote"), Tr.t("Desfile")],

@@ -57,6 +57,10 @@ The *Apps* step offers one for each everyday job. They come selected and you can
 
 AUR packages are always installed with paru; if it is missing, `paru-bin` is installed first. Without questions: `./install.sh --yes --apps strata,zsh`.
 
+## Web apps
+
+Turn any page into an app with its own window, its icon in the launcher and its place in the dock, from Settings → Web apps, by typing its address in the launcher, or with `mosaiku webapp add example.com`. They open in the same Zen profile you already use, in its simple window, so your sessions and extensions are there and your tabs are left alone.
+
 ## Profiles and sharing
 
 - **Profiles** (Settings → Profiles) keep a wallpaper, colors, sounds and notifications together, and bring them back with a click, with `mosaiku profile NAME` or every day at a time you choose.

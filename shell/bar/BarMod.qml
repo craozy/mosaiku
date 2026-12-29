@@ -68,15 +68,18 @@ Item {
     readonly property int cur: Hypr.index(screen)
     readonly property int shown: { if (inert) return 3; let n = 5; for (let i = 6; i <= 10; i++) if (Hypr.used(screen, i) || cur === i) n = i; return n; }
     function go(i) { Hypr.go(screen, i); }
-    component Spaces: Row { id: sp; property Component cell; height: 40; spacing: 3; Repeater { model: m.shown; Loader { required property int index; property int n: index + 1; property bool here: m.inert ? n === 1 : m.cur === n; property bool busy: m.inert ? n === 2 : Hypr.used(m.screen, n); property bool hot: Hypr.urgent(m.screen, n); sourceComponent: sp.cell } } WheelHandler { enabled: !m.inert; onWheel: e => m.go(Math.max(1, Math.min(10, m.cur + (e.angleDelta.y > 0 ? -1 : 1)))) } }
+    function step(e) { go(Math.max(1, Math.min(10, cur + (e.angleDelta.y > 0 ? -1 : 1)))); }
+    readonly property var roman: ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"]
+    function num(i) { return Cfg.d.bar.nums === "arabic" ? String(i) : roman[i - 1] ?? String(i); }
+    component Spaces: Row { id: sp; property Component cell; height: 40; spacing: 3; Repeater { model: m.shown; Loader { required property int index; property int n: index + 1; property bool here: m.inert ? n === 1 : m.cur === n; property bool busy: m.inert ? n === 2 : Hypr.used(m.screen, n); property bool hot: Hypr.urgent(m.screen, n); sourceComponent: sp.cell } } WheelHandler { enabled: !m.inert; onWheel: e => m.step(e) } }
     Component {
         id: ws0
-        Spaces { cell: Rectangle { width: here ? 58 : 36; height: 40; radius: here ? 20 : 12; color: here ? Col.p : hot ? Col.ec : "transparent"; Behavior on width { AFast {} } Behavior on radius { AFast {} } Behavior on color { ATint {} } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: n; color: here ? Col.inkP : hot ? Col.inkEc : busy ? Col.on : Col.line } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } }
+        Spaces { cell: Rectangle { width: here ? 58 : 36; height: 40; radius: here ? 20 : 12; color: here ? Col.p : hot ? Col.ec : "transparent"; Behavior on width { AFast {} } Behavior on radius { AFast {} } Behavior on color { ATint {} } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: m.num(n); color: here ? Col.inkP : hot ? Col.inkEc : busy ? Col.on : Col.line } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } }
     }
-    component Dot: Item { property bool beat: false; width: here ? 46 : 24; height: 40; Behavior on width { AFast {} } Rectangle { id: dd; anchors.centerIn: parent; width: here ? 34 : 10; height: 10; radius: 5; color: here ? Col.p : hot ? Col.e : busy ? Col.soft : Col.thin; Behavior on width { enabled: !lat.running; AFast {} } Behavior on color { ATint {} } SequentialAnimation { id: lat; running: beat && here && m.run; loops: Animation.Infinite; NumberAnimation { target: dd; property: "width"; to: 16; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { target: dd; property: "width"; to: 34; duration: 900; easing.type: Easing.InOutSine } } } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } }
-    Component { id: ws1; Spaces { cell: Dot {} } }
-    Component { id: ws2; Spaces { cell: Item { width: 37; height: 40; MShape { anchors.centerIn: parent; width: 34; height: 34; shape: ["c6", "clover", "sun", "c4", "tri", "c9", "gem", "c12", "c7", "circle"][n - 1]; color: here ? Col.p : hot ? Col.ec : busy ? Col.sc : Col.top; Behavior on color { ATint {} } turn: wb.v; Beat { id: wb; running: here && m.run } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: n; w: 700; size: 13; color: here ? Col.inkP : Col.soft } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } } }
-    Component { id: ws3; Spaces { cell: Dot { beat: true } } }
+    Component { id: ws1; WsTiles { m: m_ } }
+    Component { id: ws2; WsTrip { m: m_ } }
+    Component { id: ws3; WsApps { m: m_ } }
+    readonly property var m_: m          // dentro de esos tres, «m» es su propia propiedad
 
     // ---------------- música
     readonly property bool song: inert || Media.there

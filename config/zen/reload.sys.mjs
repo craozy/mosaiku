@@ -64,3 +64,11 @@ async function turn() {
 
 turn();
 setInterval(turn, 1000);
+
+// las aplicaciones web van aparte: si algo suyo cambia en Zen, los colores siguen
+try {
+  // ya, y no más tarde: Zen puede estar abriéndose precisamente para una de ellas
+  ChromeUtils.importESModule("resource://mosaiku/webapps.sys.mjs");
+} catch (e) {
+  console.error("Mosaiku: aplicaciones web", e);
+}

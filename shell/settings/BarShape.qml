@@ -72,6 +72,7 @@ Column {
     }
     LGroup {
         width: parent.width
+        OptSeg { key: "bar.nums"; title: Tr.t("Números de los espacios"); sub: Tr.t("En los diseños que los llevan"); options: [{ v: "roman", t: "I II III" }, { v: "arabic", t: "1 2 3" }] }
         Opt {
             id: big
             title: Tr.t("Tamaño de la barra")

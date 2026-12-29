@@ -1,4 +1,50 @@
 {
+ "1.2.0": {
+  "es": [
+   {
+    "i": "web_asset",
+    "t": "Apps web",
+    "d": "Convierte una página en una app, con su ventana y su icono. Ajustes → Apps web"
+   },
+   {
+    "i": "cookie",
+    "t": "En tu mismo Zen",
+    "d": "Con tus sesiones iniciadas y tus complementos, sin tocar tus pestañas"
+   },
+   {
+    "i": "search",
+    "t": "También desde el lanzador",
+    "d": "Escribe una dirección y elige «Crear una app web»"
+   },
+   {
+    "i": "category",
+    "t": "Espacios nuevos en la barra",
+    "d": "Figura viajera, Apps y Teselas. Ajustes → Barra → Módulos; los números pueden ser romanos"
+   }
+  ],
+  "en": [
+   {
+    "i": "web_asset",
+    "t": "Web apps",
+    "d": "Turn a page into an app, with its own window and icon. Settings → Web apps"
+   },
+   {
+    "i": "cookie",
+    "t": "In your own Zen",
+    "d": "With your sessions and extensions, without touching your tabs"
+   },
+   {
+    "i": "search",
+    "t": "From the launcher too",
+    "d": "Type an address and choose “Create a web app”"
+   },
+   {
+    "i": "category",
+    "t": "New workspaces in the bar",
+    "d": "Travelling shape, Apps and Tiles. Settings → Bar → Modules; the numbers can be Roman"
+   }
+  ]
+ },
  "1.1.0": {
   "es": [
    {
