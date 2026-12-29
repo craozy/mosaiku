@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 
-from . import actions, cursors, hypr, i18n, journal, pkg, settings, shellctl, system, theme, tools, wallhaven
+from . import actions, cursors, hypr, i18n, journal, pkg, settings, shellctl, system, terminal, theme, tools, wallhaven
 from .apps import APPS
 from .i18n import T
 from .paths import REPO, Paths
@@ -346,6 +346,7 @@ def main(argv=None):
               # para la interfaz
               "preview": lambda: preview(p, args), "still": lambda: still(p, args), "updates": lambda: tools.updates(p), "weather": lambda: tools.weather(p, " ".join(args)), "lyrics": lambda: tools.lyrics(p, *args[:3]),
               "wallhaven": lambda: wallhaven.get(p, *args[1:3]) if args[:1] == ["get"] else wallhaven.search(p, *args[1:4]),
+              "terminal": lambda: terminal.show(p, settings.load(p)) if args == ["show"] else terminal.apply(p, settings.load(p)),
               "cursors": lambda: cursors.main(p, args),
               "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),
               "apps": lambda: tools.apps_list(p), "activity": lambda: tools.activity(p), "launch": lambda: tools.launch(" ".join(args)) or 0,

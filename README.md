@@ -37,7 +37,7 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 | [Zen Browser](https://zen-browser.app) | Navegador (`zen-browser-bin`, de AUR) |
 | Neovim | Editor, con una configuración de partida si no tienes la tuya |
 | kitty | Terminal |
-| zsh | Sugerencias mientras escribes, órdenes en color y un prompt con la carpeta, la rama de git y `$` |
+| zsh | Sugerencias mientras escribes, órdenes en color y cinco prompts para elegir en Ajustes |
 | tmux | Paneles y pestañas en la terminal, casi todo con Alt. Super+Intro abre kitty con tu sesión, Super+Alt+Intro una suelta y Super+Alt+K enseña sus atajos |
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
