@@ -19,11 +19,22 @@ Scope {
             // ya estaba abierta: se va a ella, esté en el espacio que esté
             Connections { target: Ui; function onSettingsAsked() { const w = Hypr.windows.find(w => w.title === win.title && /quickshell/i.test(w.class)); if (w) Hypr.focusWin(w.address); } }
 
-            readonly property var pages: [
-                ["look", "palette", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock],
-                ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock], ["notifs", "notifications", Tr.t("Notificaciones"), notifs],
-                ["sounds", "music_note", Tr.t("Sonidos"), sounds], ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input], ["terminal", "terminal", Tr.t("Terminal"), term], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
+            // las páginas por grupos: { id, icono, nombre, páginas: [id, icono, nombre, componente] }. Sin nombre de grupo van sueltas
+            readonly property var groups: [
+                { id: "aspecto", i: "palette", t: Tr.t("Aspecto"), p: [["look", "wallpaper", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["sounds", "music_note", Tr.t("Sonidos"), sounds]] },
+                { id: "escritorio", i: "space_dashboard", t: Tr.t("Escritorio"), p: [["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock], ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["notifs", "notifications", Tr.t("Notificaciones"), notifs]] },
+                { id: "equipo", i: "devices", t: Tr.t("Dispositivos"), p: [["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input]] },
+                { id: "apps", i: "apps", t: Tr.t("Apps y sesión"), p: [["system", "deployed_code", Tr.t("Apps y juegos"), system], ["terminal", "terminal", Tr.t("Terminal"), term], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock]] },
+                { id: "", p: [["about", "info", Tr.t("Acerca de"), about]] }
             ]
+            readonly property var pages: [].concat(...groups.map(g => g.p))
+            // los grupos abiertos se recuerdan; el de la página que se ve se abre solo, venga de donde venga
+            property var open: Cfg.d.settings_open
+            readonly property string here: groups.find(g => g.p.some(p => p[0] === page[0])).id
+            onHereChanged: reveal()
+            Component.onCompleted: reveal()
+            function reveal() { if (here && !open.includes(here)) open = [...open, here]; }
+            function fold(id) { open = open.includes(id) ? open.filter(g => g !== id) : [...open, id]; Cfg.set("settings_open", open); }
             readonly property var page: pages.find(p => p[0] === Ui.page) ?? pages[0]
             Component { id: look; LookPage {} }
             Component { id: style; StylePage {} }
@@ -124,13 +135,66 @@ Scope {
                         id: fl
                         anchors { fill: parent; topMargin: 70 }
                         contentHeight: col.height + 16
+                        // la página abierta, a la vista; espera a que su grupo acabe de desplegarse
+                        property Item goal: null
+                        function aim(item) { goal = item; settle.restart(); }
+                        Timer {
+                            id: settle
+                            interval: Mo.off ? 30 : 450
+                            onTriggered: {
+                                if (!fl.goal) return;
+                                const y = fl.goal.mapToItem(col, 0, 0).y, top = Math.max(0, fl.contentHeight - fl.height);
+                                const to = y < fl.contentY ? y - 8 : y + fl.goal.height > fl.contentY + fl.height ? y + fl.goal.height + 12 - fl.height : fl.contentY;
+                                slideTo.to = Math.max(0, Math.min(top, to));
+                                slideTo.restart();
+                            }
+                        }
+                        NumberAnimation { id: slideTo; target: fl; property: "contentY"; duration: Mo.off ? 0 : 260; easing.type: Easing.OutCubic }
                         boundsBehavior: Flickable.StopAtBounds
                         clip: true
                         Column {
                             id: col
                             x: win.full ? 12 : 10; width: win.full ? 212 : 48
                             spacing: 2
-                            Repeater { model: win.q ? [] : win.pages; Nav { required property var modelData; icon: modelData[1]; text: modelData[2]; on: win.page[0] === modelData[0]; onClicked: win.go(modelData[0]) } }
+                            Repeater {
+                                model: win.q ? [] : win.groups
+                                Column {
+                                    id: gr
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool open: !modelData.id || !win.full || win.open.includes(modelData.id)
+                                    readonly property bool mine: modelData.p.some(p => p[0] === win.page[0])
+                                    width: parent.width
+                                    // solo iconos: sin títulos, una raya entre grupos
+                                    Item { visible: !win.full && gr.index > 0; width: parent.width; height: 13; Rectangle { anchors.centerIn: parent; width: 24; height: 2; radius: 1; color: Col.thin } }
+                                    Nav {
+                                        visible: win.full && !!gr.modelData.id
+                                        icon: gr.modelData.i ?? ""; text: gr.modelData.t ?? ""
+                                        sub: gr.mine && !gr.open ? win.page[2] : ""
+                                        lit: gr.mine && !gr.open
+                                        fold: true; unfolded: gr.open
+                                        onClicked: win.fold(gr.modelData.id)
+                                    }
+                                    Item {
+                                        id: box
+                                        width: parent.width
+                                        height: gr.open ? kids.height : 0
+                                        visible: height > 0
+                                        clip: true
+                                        property bool born: false
+                                        Component.onCompleted: born = true
+                                        Behavior on height { enabled: box.born && win.full; AMed {} }
+                                        Column {
+                                            id: kids
+                                            readonly property real inset: win.full && gr.modelData.id ? 14 : 0
+                                            x: inset; width: parent.width - inset
+                                            topPadding: 2; bottomPadding: gr.modelData.id && win.full ? 6 : 0
+                                            spacing: 2
+                                            Repeater { model: gr.modelData.p; Nav { required property var modelData; icon: modelData[1]; text: modelData[2]; on: win.page[0] === modelData[0]; onClicked: win.go(modelData[0]) } }
+                                        }
+                                    }
+                                }
+                            }
                             Repeater { model: win.hits; Nav { required property var modelData; icon: win.pages.find(p => p[0] === modelData[0])[1]; text: modelData[1]; sub: win.title_(modelData[0]); onClicked: win.visit(modelData) } }
                             Tx { visible: win.q !== "" && !win.hits.length; width: parent.width; wrapMode: Text.WordWrap; x: 8; color: Col.soft; text: Tr.t("Nada con ese nombre") }
                         }
@@ -142,27 +206,37 @@ Scope {
                     property string text
                     property string sub
                     property bool on: false
+                    property bool fold: false           // el título de un grupo: abre y cierra
+                    property bool unfolded: false
+                    property bool lit: false            // cerrado, pero con la página que se ve dentro
                     signal clicked()
-                    width: parent.width; height: sub ? 54 : 44
+                    onOnChanged: if (on) fl.aim(n)
+                    Component.onCompleted: if (on) fl.aim(n)
+                    Component.onDestruction: if (fl.goal === n) fl.goal = null
+                    width: parent?.width ?? 0; height: sub ? 54 : 44
                     radius: on ? 22 : 16
-                    color: on ? Col.sc : "transparent"
+                    color: on ? Col.sc : lit ? Col.high : "transparent"
                     Behavior on color { ATint {} }
                     Behavior on radius { AFast {} }
                     activeFocusOnTab: true
-                    Accessible.role: Accessible.PageTab
+                    Accessible.role: fold ? Accessible.Button : Accessible.PageTab
                     Accessible.name: text
+                    Accessible.checked: fold ? unfolded : on
+                    Keys.onRightPressed: e => { if (fold && !unfolded) clicked(); else e.accepted = false; }
+                    Keys.onLeftPressed: e => { if (fold && unfolded) clicked(); else e.accepted = false; }
                     Keys.onReturnPressed: clicked()
                     Keys.onSpacePressed: clicked()
                     Keys.onDownPressed: nextItemInFocusChain(true)?.forceActiveFocus()
                     Keys.onUpPressed: nextItemInFocusChain(false)?.forceActiveFocus()
                     Rectangle { anchors.fill: parent; radius: parent.radius; color: Col.on; opacity: na.containsMouse && !n.on ? 0.07 : 0 }
                     Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 3; border.color: Col.t; visible: n.activeFocus }
-                    Ic { x: 13; name: n.icon; color: n.on ? Col.inkSc : Col.soft; anchors.verticalCenter: parent.verticalCenter }
+                    Ic { visible: n.fold; anchors { right: parent.right; rightMargin: 10; verticalCenter: parent.verticalCenter } name: "expand_more"; size: 20; color: Col.soft; rotation: n.unfolded ? 180 : 0; Behavior on rotation { AMed {} } }
+                    Ic { x: 13; name: n.icon; color: n.on ? Col.inkSc : n.fold ? Col.p : Col.soft; anchors.verticalCenter: parent.verticalCenter }
                     Column {
                         visible: win.full
-                        x: 47; width: parent.width - 55
+                        x: 47; width: parent.width - 55 - (n.fold ? 24 : 0)
                         anchors.verticalCenter: parent.verticalCenter
-                        Tx { width: parent.width; text: n.text; w: 600; size: n.sub ? 14 : 15; color: n.on ? Col.inkSc : Col.on }
+                        Tx { width: parent.width; text: n.text; w: n.fold ? 700 : 600; size: n.sub ? 14 : 15; color: n.on ? Col.inkSc : Col.on }
                         Tx { visible: n.sub !== ""; width: parent.width; text: n.sub; size: 12; color: Col.soft }
                     }
                     MouseArea { id: na; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: n.clicked() }

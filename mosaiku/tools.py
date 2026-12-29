@@ -1,4 +1,5 @@
 """Capturas, grabación, volumen, brillo, luz nocturna, micrófono sin ruido, cámara, letras y demás órdenes sueltas."""
+import hashlib
 import json
 import os
 import re
@@ -13,7 +14,7 @@ import threading
 import urllib.parse
 import urllib.request
 
-from . import hypr, settings
+from . import hypr, settings, theme
 from .apps import EDIT
 from .i18n import T
 from .journal import Journal
@@ -59,6 +60,89 @@ def pictures(sub):
     d = os.path.join(base, {"shot": "Screenshots", "rec": "Recordings"}[sub])
     os.makedirs(d, exist_ok=True)
     return os.path.join(d, time.strftime("%Y-%m-%d_%H-%M-%S"))
+
+
+# ---------------------------------------------------------------- fondos de un repositorio
+WALLS_FROM = r"https://(?:www\.)?github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?"
+PICS, FILM = (".jpg", ".jpeg", ".png", ".webp"), (".mp4", ".webm", ".mkv", ".mov")
+
+
+def add_walls(p, url=""):
+    """trae los fondos de un repositorio de GitHub, con sus vídeos de entrada, a Imágenes. No ejecuta nada de lo que traiga"""
+    m = re.fullmatch(WALLS_FROM, url.strip())
+    if not m or not have("git"):
+        emit({"error": T("Pega la dirección de un repositorio de GitHub") if not m else T("Instala %1 para usar esto", "git")})
+        return 1
+    base = out("xdg-user-dir", "PICTURES").strip()
+    to = os.path.join(base if base and base != os.path.expanduser("~") else os.path.expanduser("~/Pictures"), m[2])
+    with tempfile.TemporaryDirectory() as d:
+        r = subprocess.run(["git", "-c", "core.symlinks=false", "clone", "-q", "--depth", "1", "--single-branch", "--no-tags", "--", f"https://github.com/{m[1]}/{m[2]}", d + "/r"],
+                           stdin=subprocess.DEVNULL, capture_output=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+        if r.returncode:
+            emit({"error": T("No se pudo descargar ese repositorio")})
+            return 1
+        top = next((f"{d}/r/{x}" for x in ("backgrounds", "wallpapers", "Wallpapers", "walls") if os.path.isdir(f"{d}/r/{x}")), d + "/r")
+        kept = lambda where, ends: [f for f in sorted(os.listdir(where)) if f.lower().endswith(ends) and os.path.isfile(f"{where}/{f}") and not os.path.islink(f"{where}/{f}")
+                                    and not re.match(r"(?i)(preview|screenshot|readme)", f)] if os.path.isdir(where) else []
+        pics, films = kept(top, (*PICS, *FILM, ".gif")), kept(top + "/intros", FILM)
+        pics = [f for f in pics if os.path.getsize(f"{top}/{f}") > 20 << 10]        # los más pequeños no son fondos
+        if not pics:
+            emit({"error": T("Ese repositorio no tiene fondos")})
+            return 1
+        os.makedirs(to + ("/intros" if films else ""), exist_ok=True)
+        for f in pics:
+            shutil.copyfile(f"{top}/{f}", f"{to}/{f}")
+        for f in films:
+            shutil.copyfile(f"{top}/intros/{f}", f"{to}/intros/{f}")
+    emit({"ok": len(pics), "intros": len(films), "first": f"{to}/{pics[0]}"})
+    return 0
+
+
+MADE = ("teselas", "dunas", "cintas", "ciudad", "aurora", "mar", "bosque")
+
+
+def keep_wall(p, shot, recipe):
+    """guarda un fondo hecho en el selector: su imagen quieta y la receta con la que la interfaz lo vuelve a montar"""
+    try:
+        r = json.loads(recipe)
+        style, pal, seed, size = r["style"], r["pal"], int(r["seed"]), int(r["size"])
+        cols, w, h = [str(c) for c in r["colors"]], int(r["w"]), int(r["h"])
+        own = "" if style in MADE else f"{p.walls}/creados/escenas/{style}.qsb"        # una escena de la persona
+        if own and not (re.fullmatch("[a-z0-9_]{1,48}", style) and os.path.isfile(own)) or not re.fullmatch("[a-z]{1,20}", pal) or not (0 <= seed <= 99999 and 0 <= size <= 100 and 0 < w < 20000 and 0 < h < 20000) or len(cols) != 6 or not all(re.fullmatch("#[0-9a-f]{6}", c) for c in cols):
+            raise ValueError
+    except (ValueError, KeyError, TypeError):
+        emit({"error": T("No se pudo guardar el fondo")})
+        return 1
+    name = "-".join([style, pal, str(seed), str(size), "claro" if r.get("light") else "oscuro"])
+    if pal == "tema":       # los mismos números con otro tema son otro fondo
+        name += "-" + hashlib.md5("".join(cols).encode()).hexdigest()[:4]
+    to = f"{p.walls}/creados"
+    os.makedirs(to + "/intros", exist_ok=True)
+    tmp = f"{to}/.{name}.part.jpg"
+    done = subprocess.run(["magick", shot, "-quality", "95", tmp], stdin=subprocess.DEVNULL, capture_output=True).returncode == 0 and os.path.exists(tmp)
+    if os.path.basename(shot) == "mosaiku-made.bmp" and os.path.exists(shot):
+        os.remove(shot)
+    if not done:
+        emit({"error": T("No se pudo guardar el fondo")})
+        return 1
+    if own:         # con su copia: sigue montándose aunque se borre la escena
+        shutil.copyfile(own, f"{to}/intros/{name}.qsb")
+    # la receta, antes que la imagen: cuando se ve el fondo ya se sabe cómo entra
+    theme.save_json(f"{to}/intros/{name}.json", {"style": style, "seed": seed, "size": size, "colors": cols, "light": bool(r.get("light")), "w": w, "h": h, "live": bool(r.get("live"))})
+    os.replace(tmp, f"{to}/{name}.jpg")
+    emit({"path": f"{to}/{name}.jpg"})
+    return 0
+
+
+def drop_wall(p, path):
+    """borra un fondo hecho aquí; ninguno más"""
+    top, name = os.path.split(os.path.realpath(path))
+    if top != os.path.realpath(f"{p.walls}/creados") or not name.endswith(".jpg"):
+        return 1
+    for f in (f"{top}/{name}", f"{top}/intros/{name[:-4]}.json", f"{top}/intros/{name[:-4]}.qsb"):
+        if os.path.exists(f):
+            os.remove(f)
+    return 0
 
 
 def region(windows=False):

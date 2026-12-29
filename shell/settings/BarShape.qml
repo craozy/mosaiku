@@ -16,7 +16,7 @@ Column {
                 { v: "groups", t: Tr.t("Grupos"), s: Tr.t("Cada grupo, su pieza"), r: [[6, 10], [19, 14], [40, 20], [67, 12], [82, 12]] },
                 { v: "zones", t: Tr.t("Por zonas"), s: Tr.t("Una pieza por lado"), r: [[6, 27], [40, 20], [67, 27]] },
                 { v: "whole", t: Tr.t("Entera"), s: Tr.t("Una sola banda"), r: [[6, 88]] },
-                { v: "notch", t: Tr.t("Notch"), s: Tr.t("Sale del borde y se abre"), r: [[0, 27], [36, 28], [73, 27]] }
+                { v: "notch", t: Tr.t("Notch"), s: Tr.t("Sale del borde, en tres piezas"), r: [[0, 27], [36, 28], [73, 27]] }
             ]
             Rectangle {
                 id: b
@@ -68,9 +68,7 @@ Column {
     LGroup {
         width: parent.width
         visible: Cfg.d.bar.shape === "notch"
-        OptSw { key: "bar.hover"; title: Tr.t("Abrir al pasar el ratón"); sub: Tr.t("Muestra la música y lo próximo del día") }
         OptSw { key: "bar.notch_notifs"; title: Tr.t("Avisos desde el notch"); sub: Tr.t("Las notificaciones salen de él") }
-        Opt { title: Tr.t("Verlo abierto"); Btn { text: Ui.notchOpen ? Tr.t("Cerrar") : Tr.t("Abrir"); onClicked: Ui.notchOpen = !Ui.notchOpen } }
     }
     LGroup {
         width: parent.width

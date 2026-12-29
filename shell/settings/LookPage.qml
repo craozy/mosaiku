@@ -45,6 +45,17 @@ Page {
         OptSeg { key: "scheme"; title: Tr.t("Estilo de color"); sub: Tr.t("Cómo salen los colores del fondo"); options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }]; onPicked: Act.theme() }
         OptSeg { key: "tone"; title: Tr.t("Imagen"); sub: Tr.t("Teñida con la paleta o tal como es"); options: [{ v: "duo", t: Tr.t("Dos tonos") }, { v: "original", t: Tr.t("Original") }]; onPicked: Act.theme() }
         OptSeg { key: "wall_fx"; title: Tr.t("Transición"); sub: Tr.t("Cómo entra un fondo nuevo"); options: [{ v: "mosaic", t: Tr.t("Mosaico") }, { v: "fade", t: Tr.t("Fundido") }, { v: "none", t: Tr.t("Ninguna") }] }
+        OptSeg { key: "wall_intro"; title: Tr.t("Entrada animada"); sub: Tr.t("Los fondos que traen un vídeo que acaba en ellos"); options: [{ v: "all", t: Tr.t("Siempre") }, { v: "start", t: Tr.t("Al entrar") }, { v: "pick", t: Tr.t("Al elegirlo") }, { v: "off", t: Tr.t("Nunca") }] }
+    }
+    Head { text: Tr.t("Fondos con IA") }
+    LGroup {
+        width: parent.width
+        Opt {
+            id: ai
+            title: Tr.t("Programa de IA")
+            sub: Tr.t("Una orden que lee la petición por la entrada y escribe la respuesta. Lo que describas se le envía")
+            Field { width: ai.roomy ? 280 : ai.inner; implicitHeight: 44; hint: Tr.t("Sin programa"); text: Cfg.d.wall_ai; input.onEditingFinished: if (text.trim() !== Cfg.d.wall_ai) Cfg.set("wall_ai", text.trim()) }
+        }
     }
     Head { text: Tr.t("Paleta") }
     Flow {

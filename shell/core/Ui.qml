@@ -18,9 +18,6 @@ Singleton {
     // tamaño de la barra (1 = el de serie) y lo que le quita a la pantalla
     readonly property real barK: Math.max(0.7, Math.min(1.3, (Cfg.d.bar.size || 100) / 100))
     readonly property int barZone: Math.round((Cfg.d.bar.shape === "notch" ? 50 : 58) * barK)
-    property bool notchOpen: false
-    property real notchDrop: 0          // lo que baja el notch abierto, para que los avisos salgan debajo
-    property string notchOn: ""         // en qué pantalla se abrió el último
 
     function show(name, screenName, extra) {
         if (screenName) screen = screenName;

@@ -22,7 +22,9 @@ Layer {
             property string group: "all"
             readonly property var favs: Cfg.d.wall_fav
             readonly property bool web: group === "web"
-            readonly property bool wait: Walls.busy || Walls.bringing
+            readonly property bool make: group === "make"
+            property string madeCode: ""        // el último que se hizo y se puso
+            readonly property bool wait: Walls.busy || Walls.bringing || Walls.keeping || mk.keeping
             readonly property var list: web ? Walls.web : Walls.list.filter(v => group === "all" || group === "fav" && favs.includes(v.path) || v.kind === group)
             property string path: Cfg.d.wall
             readonly property int at: list.findIndex(v => v.path === path)
@@ -32,10 +34,14 @@ Layer {
             property string tone: Cfg.d.tone
             property bool light: Cfg.d.light
             property string sent: ""            // el último aplicado (Cfg.d.wall guarda la ruta sin enlaces)
-            readonly property bool dirty: path !== Cfg.d.wall && path !== sent || scheme !== Cfg.d.scheme || palette !== Cfg.d.palette || tone !== Cfg.d.tone || light !== Cfg.d.light
+            readonly property bool dirty: make ? mk.code + mk.live !== madeCode || scheme !== Cfg.d.scheme || palette !== Cfg.d.palette || tone !== Cfg.d.tone : path !== Cfg.d.wall && path !== sent || scheme !== Cfg.d.scheme || palette !== Cfg.d.palette || tone !== Cfg.d.tone || light !== Cfg.d.light
             property bool adding: false
+            Connections { target: Walls; function onAdded(first) { dir.text = ""; b.adding = false; b.group = "mine"; b.wanted = first; } function onListChanged() { if (b.wanted && Walls.list.some(v => v.path === b.wanted)) { b.path = b.wanted; b.wanted = ""; } } }
+            property string wanted: ""          // el primero de los recién traídos, en cuanto salga en la lista
             Connections { target: Walls; function onFailedChanged() { if (Walls.failed) b.sent = ""; } }
-            Component.onCompleted: { Walls.failed = ""; Walls.scan(); car.forceActiveFocus(); }
+            Connections { target: Walls; function onMade(p) { b.path = p; b.sent = p; b.madeCode = mk.code + mk.live; } }
+            onMakeChanged: if (make) adding = false
+            Component.onCompleted: { if (Cfg.d.wall.startsWith(Walls.madeDir + "/" + mk.code)) madeCode = mk.code + mk.live; Walls.failed = ""; Walls.scan(); car.forceActiveFocus(); }
             onListChanged: if (list.length && !list.some(v => v.path === path)) path = list[0].path
             onAtChanged: { car.aim(); if (web && at >= list.length - 10) Walls.more(); }
             onWebChanged: {
@@ -53,8 +59,9 @@ Layer {
                 if (!dirty || !path || wait) return;
                 const p = from.mapToItem(null, from.width / 2, from.height / 2), s = Window.window?.screen;
                 Ui.at = Qt.point((s?.x ?? 0) + p.x, (s?.y ?? 0) + p.y + (Cfg.d.bar.pos === "bottom" ? 0 : Ui.barZone));
-                sent = path;
                 const o = { light: light, scheme: scheme, palette: palette, tone: tone };
+                if (make) { mk.o = o; mk.keep(); return; }
+                sent = path;
                 if (now?.kind === "web") Walls.applyWeb(now, o); else Walls.apply(path, o);
             }
 
@@ -82,8 +89,8 @@ Layer {
                     Row {
                         anchors.right: parent.right
                         spacing: 6
-                        Seg { h: 34; anchors.verticalCenter: parent.verticalCenter; value: b.group; onPick: v => b.group = v; options: [{ v: "all", t: Tr.t("Todos") }, { v: "mine", t: Tr.t("Míos") }, { v: "mosaiku", t: "Mosaiku" }, { v: "classic", t: Tr.t("Clásicos") }, { v: "web", t: "Web", i: "public" }, { v: "fav", i: "favorite", tip: Tr.t("Favoritos") }] }
-                        IcBtn { visible: !b.web; icon: "create_new_folder"; tip: Tr.t("Añadir una carpeta"); on: b.adding; onClicked: { b.adding = !b.adding; if (b.adding) dir.grab(); } }
+                        Seg { h: 34; anchors.verticalCenter: parent.verticalCenter; value: b.group; onPick: v => b.group = v; options: [{ v: "all", t: Tr.t("Todos") }, { v: "mine", t: Tr.t("Míos") }, { v: "mosaiku", t: "Mosaiku" }, { v: "classic", t: Tr.t("Clásicos") }, { v: "web", t: "Web", i: "public" }, { v: "make", t: Tr.t("Crear"), i: "auto_awesome" }, { v: "fav", i: "favorite", tip: Tr.t("Favoritos") }] }
+                        IcBtn { visible: !b.web && !b.make; icon: "create_new_folder"; tip: Tr.t("Añadir una carpeta"); on: b.adding; onClicked: { b.adding = !b.adding; if (b.adding) dir.grab(); } }
                         IcBtn { icon: "close"; tip: Tr.t("Cerrar"); onClicked: Ui.close() }
                     }
                 }
@@ -92,8 +99,10 @@ Layer {
                     visible: b.adding
                     width: parent.width
                     icon: "folder"
-                    hint: Tr.t("Carpeta con tus fondos, por ejemplo ~/Fondos")
+                    hint: Tr.t("Una carpeta, por ejemplo ~/Fondos, o un repositorio de GitHub con fondos")
+                    Load { visible: Walls.adding; implicitWidth: 30; implicitHeight: 30; anchors.verticalCenter: parent.verticalCenter }
                     onAccepted: {
+                        if (/^https?:\/\//.test(text.trim())) { Walls.addRepo(text.trim()); return; }
                         const p = text.trim().replace(/^~(?=\/|$)/, Env.home).replace(/\/+$/, "");
                         if (!p.startsWith("/")) return;
                         if (!(Cfg.d.wall_dirs ?? []).includes(p)) Cfg.set("wall_dirs", [...(Cfg.d.wall_dirs ?? []), p]);
@@ -114,8 +123,34 @@ Layer {
                     Keys.onDownPressed: car.forceActiveFocus()
                     Tx { anchors.verticalCenter: parent.verticalCenter; visible: Walls.webScreen !== ""; text: Tr.t("%1 o más", Walls.webScreen); size: 14; color: Col.soft }
                 }
+                Field {
+                    id: tell
+                    visible: b.make
+                    width: parent.width
+                    icon: "auto_awesome"
+                    hint: Tr.t("Describe tu fondo, por ejemplo «un faro en la tormenta»")
+                    input.enabled: !Walls.drawing
+                    onAccepted: Walls.draw_(text, "")
+                    Connections { target: Walls; function onDrawn() { tell.text = ""; } }
+                    Tx { visible: Walls.drawing; anchors.verticalCenter: parent.verticalCenter; property int s: 0; text: Walls.sceneStep + " " + s + " s"; color: Col.soft; Timer { running: Walls.drawing; repeat: true; interval: 500; triggeredOnStart: true; onTriggered: parent.s = (Date.now() - Walls.sceneSince) / 1000 } }
+                    Load { visible: Walls.drawing; implicitWidth: 30; implicitHeight: 30; anchors.verticalCenter: parent.verticalCenter }
+                    Btn { visible: Walls.drawing; height: 40; kind: "text"; text: Tr.t("Cancelar"); anchors.verticalCenter: parent.verticalCenter; onClicked: Walls.stopDrawing() }
+                    Btn { visible: !Walls.drawing && !!mk.kind.s && tell.text.trim() !== ""; height: 40; text: Tr.t("Cambiar esta"); anchors.verticalCenter: parent.verticalCenter; onClicked: Walls.draw_(tell.text, mk.kind.v) }
+                    Btn { visible: !Walls.drawing && tell.text.trim() !== ""; height: 40; kind: "filled"; text: Tr.t("Crear"); anchors.verticalCenter: parent.verticalCenter; onClicked: Walls.draw_(tell.text, "") }
+                }
+                WallMake {
+                    id: mk
+                    property var o
+                    visible: b.make
+                    width: parent.width
+                    height: Math.max(204, Math.min(250, b.room - 470 + (b.low ? 66 : 0)))
+                    light: b.light
+                    onKept: (recipe, file) => Walls.make(recipe, file, o)
+                    onLost: Walls.failed = Tr.t("No se pudo guardar el fondo")
+                }
                 Flickable {
                     id: car
+                    visible: !b.make
                     width: parent.width
                     height: Math.max(110, Math.min(190, b.room - 450 + (b.low ? 66 : 0) - (b.adding || b.web ? 66 : 0)))
                     readonly property int count: b.list.length
@@ -167,6 +202,7 @@ Layer {
                                         on: spot.on
                                         there: spot.modelData.kind !== "web" || !!Walls.webGot[spot.modelData.id]
                                         fav: b.favs.includes(path)
+                                        intro: !!spot.modelData.intro
                                         duo: on && b.tone === "duo" && b.pal ? b.pal.primary : null
                                         wait: on && b.wait
                                         onPicked: { car.forceActiveFocus(); b.path = path; }
@@ -189,11 +225,12 @@ Layer {
                 }
                 Item {
                     width: parent.width; height: 48
-                    IcBtn { id: heart; enabled: !!b.now && !b.web; anchors.verticalCenter: parent.verticalCenter; icon: "favorite"; tip: Tr.t("Favorito"); on: b.favs.includes(b.path); onClicked: b.fav() }
+                    IcBtn { id: heart; visible: !b.make; enabled: !!b.now && !b.web; anchors.verticalCenter: parent.verticalCenter; icon: "favorite"; tip: Tr.t("Favorito"); on: b.favs.includes(b.path); onClicked: b.fav() }
+                    IcBtn { id: bin; visible: !b.make && !!b.now?.made && b.path !== Cfg.d.wall && b.path !== b.sent; anchors { left: heart.right; verticalCenter: parent.verticalCenter } icon: "delete"; tip: Tr.t("Borrar este fondo"); onClicked: { if (b.favs.includes(b.path)) b.fav(); Walls.drop(b.path); } }
                     Column {
-                        anchors { left: heart.right; leftMargin: 10; right: sws.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                        Tx { width: parent.width; text: b.now?.name ?? ""; size: 20; w: 700 }
-                        Tx { width: parent.width; text: b.now?.sub ?? ""; color: Col.soft }
+                        anchors { left: b.make ? parent.left : bin.visible ? bin.right : heart.right; leftMargin: b.make ? 4 : 10; right: sws.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                        Tx { width: parent.width; text: b.make ? mk.name : b.now?.name ?? ""; size: 20; w: 700 }
+                        Tx { width: parent.width; text: b.make ? Tr.t("Se monta al ponerlo y al entrar") : (b.now?.sub ?? "") + (b.now?.intro ? " · " + Tr.t("con entrada animada") : ""); color: Col.soft }
                     }
                     Row {
                         id: sws
@@ -207,7 +244,7 @@ Layer {
                                 width: 43; height: 36
                                 topLeftRadius: index ? 8 : 18; bottomLeftRadius: topLeftRadius
                                 topRightRadius: index === 5 ? 18 : 8; bottomRightRadius: topRightRadius
-                                color: b.pal ? b.pal[modelData] : Col.top
+                                color: b.make ? mk.colors[index] : b.pal ? b.pal[modelData] : Col.top
                                 Behavior on color { ColorAnimation { duration: Mo.off ? 0 : 300 } }
                             }
                         }
@@ -238,13 +275,13 @@ Layer {
                 }
                 Item {
                     width: parent.width; height: 48
-                    Tx { anchors { left: parent.left; right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: Walls.failed || (b.web && b.list.length ? Walls.webFailed : ""); color: Col.e; w: 500 }
+                    Tx { anchors { left: parent.left; right: acts.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: Walls.failed || (b.make ? Walls.sceneFailed : "") || (b.web && b.list.length ? Walls.webFailed : ""); color: Col.e; w: 500 }
                     Row {
                         id: acts
                         anchors.right: parent.right
                         spacing: 8
                         Btn { height: 48; kind: "text"; text: Tr.t("Cerrar"); onClicked: Ui.close() }
-                        Btn { id: ok; height: 48; pad: 26; kind: "filled"; text: Walls.bringing ? Tr.t("Descargando…") : Walls.busy ? Tr.t("Aplicando…") : b.dirty ? Tr.t("Aplicar") : Tr.t("Puesto"); enabled: b.dirty && !b.wait; onClicked: b.apply(ok) }
+                        Btn { id: ok; height: 48; pad: 26; kind: "filled"; text: Walls.bringing ? Tr.t("Descargando…") : b.wait ? Tr.t("Aplicando…") : b.dirty ? Tr.t("Aplicar") : Tr.t("Puesto"); enabled: b.dirty && !b.wait; onClicked: b.apply(ok) }
                     }
                 }
             }

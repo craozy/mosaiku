@@ -13,7 +13,7 @@ import qs.desk
 ShellRoot {
     id: root
     // las actualizaciones reemplazan los archivos y reinician: no hay que recargar a medio copiar
-    Component.onCompleted: { Quickshell.watchFiles = false; hello.start(); }
+    Component.onCompleted: { Quickshell.watchFiles = false; hello.start(); if (Env.intro && Mo.off) Wall.release(); }
     // la primera vez, la guía; tras actualizar, las novedades
     Timer { id: hello; interval: 1200; onTriggered: if (!Cfg.d.guide_done) Ui.show("guide", Hypr.screen); else if (news.due) Ui.show("news", Hypr.screen) }
 
@@ -70,6 +70,7 @@ ShellRoot {
         function timer(a: string): void { root.pop("timer"); }
         function activity(a: string): void { root.pop("activity"); }
         function media(a: string): void { root.pop("media"); }
+        function unlocked(a: string): void { Wall.release(); }
         function wall(a: string): void { Ui.toggle("wall", Hypr.screen); }
         function overview(a: string): void { Ui.toggle("overview", Hypr.screen); }
         function dock(a: string): void { if (Cfg.d.dock.on) Ui.toggle("dock", Hypr.screen); }

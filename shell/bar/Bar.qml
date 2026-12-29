@@ -27,7 +27,7 @@ PanelWindow {
     WlrLayershell.namespace: "mosaiku-bar"
     WlrLayershell.layer: WlrLayer.Top
     exclusiveZone: Ui.barZone
-    implicitHeight: notch ? Math.ceil(340 * k) : Ui.barZone
+    implicitHeight: notch ? Math.ceil((50 + Math.max(er, fr)) * k) : Ui.barZone        // el notch, con sus curvas por fuera
     // solo recibe el ratón lo que se ve
     mask: Region {
         Seen { of: w.notch ? left : line }
@@ -115,30 +115,23 @@ PanelWindow {
                 Fillet { visible: w.notch; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
                 Fillet { visible: w.notch; r: w.er; x: parent.width - r; y: w.top_ ? parent.height : -r; corner: w.top_ ? 1 : 2 }
             }
-            // centro; en el notch, se abre
+            // centro
             Rectangle {
                 id: mid
-                readonly property bool open: w.notch && (hov.hovered && w.b.hover && !Game.on || Ui.notchOpen) && Ui.open === "" && !Ui.edit
-                readonly property real drop: open ? more.implicitHeight + 16 : 0
-                onDropChanged: { if (drop) Ui.notchOn = w.name; if (Ui.notchOn === w.name) Ui.notchDrop = drop * w.k; }
                 visible: zc.width > 1 || Extra.recSince > 0 || w.notch
                 // centrado; si un lado es muy largo, se aparta lo justo
                 readonly property real lo: left.visible ? left.width + (w.notch ? 44 : 8) : 0
                 readonly property real hi: line.width - (right.visible ? right.width + (w.notch ? 44 : 8) : 0) - width
                 x: Math.max(lo, Math.min(hi, (line.width - width) / 2))
-                y: w.notch && !w.top_ ? parent.height - height : 0
                 readonly property real base: Math.max(w.notch ? 120 : 0, zc.width + (rec.width > 0 ? rec.width + 6 : 0) + (w.notch ? 16 : 0))
-                width: open ? Math.max(base, 392) : base
-                height: open ? 50 + more.implicitHeight + 16 : parent.height
+                width: base
+                height: parent.height
                 color: left.color
                 radius: w.notch ? 0 : 24
-                readonly property real br: !w.curvy ? 0 : open ? 38 : 28
+                readonly property real br: w.curvy ? 28 : 0
                 bottomLeftRadius: w.notch ? (w.top_ ? br : 0) : radius; bottomRightRadius: bottomLeftRadius
                 topLeftRadius: w.notch ? (w.top_ ? 0 : br) : radius; topRightRadius: topLeftRadius
                 Behavior on width { enabled: w.notch; AMed {} }
-                Behavior on height { enabled: w.notch; AMed {} }
-                HoverHandler { id: hov }
-                TapHandler { enabled: w.notch; onTapped: Ui.notchOpen = !Ui.notchOpen }
                 Row {
                     id: cr
                     anchors.horizontalCenter: parent.horizontalCenter
@@ -150,17 +143,6 @@ PanelWindow {
                 }
                 Fillet { visible: w.notch; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
                 Fillet { visible: w.notch; r: w.fr; x: parent.width; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 0 : 3 }
-                Loader {
-                    id: more
-                    active: w.notch
-                    width: 360
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    y: w.top_ ? 54 : 14
-                    opacity: mid.open ? 1 : 0
-                    visible: opacity > 0.01
-                    Behavior on opacity { AFade {} }
-                    sourceComponent: NotchMore {}
-                }
             }
         }
     }

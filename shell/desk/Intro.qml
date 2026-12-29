@@ -11,7 +11,7 @@ Scope {
     property bool active: Env.intro && !Mo.off
     property bool go: false
     property int gone: 0
-    readonly property Timer wait: Timer { running: i.active; interval: Wall.shown ? 120 : 2000; onTriggered: i.go = true }
+    readonly property Timer wait: Timer { running: i.active; interval: Wall.shown ? 120 : 2000; onTriggered: { i.go = true; Wall.release(); } }
     Variants {
         model: i.active ? Quickshell.screens : []
         PanelWindow {

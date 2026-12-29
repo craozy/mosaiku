@@ -28,6 +28,7 @@ ShellRoot {
         if (!open) return;
         late.stop();
         lock.locked = false;
+        if (Env.boot) Env.run("unlocked");      // el fondo espera a que se vea para empezar su entrada
         if (Env.preview || Mo.off) end.start();
         else show.active = true;
     }

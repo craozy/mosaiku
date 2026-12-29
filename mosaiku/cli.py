@@ -9,21 +9,21 @@
   mosaiku shot area|window|full|edit    mosaiku rec [area|full] [mute]    mosaiku capture | pick | ocr | qr
   mosaiku vol +5|-5|mute|micmute    mosaiku bright +5|-5|N    mosaiku night | noise | camera | awake | game [on|off|toggle]
   mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor|tmux
-  mosaiku greeter preview|reset|direct on|off    mosaiku walls
+  mosaiku greeter preview|reset|direct on|off    mosaiku walls    mosaiku add-walls https://github.com/…
 """
 import json
 import os
 import subprocess
 import sys
 
-from . import actions, cursors, hypr, i18n, journal, pkg, settings, shellctl, system, terminal, theme, tools, wallhaven
+from . import actions, cursors, hypr, i18n, journal, pkg, scenes, settings, shellctl, system, terminal, theme, tools, wallhaven
 from .apps import APPS
 from .i18n import T
 from .paths import REPO, Paths
 from .plan import EXTRAS, Options
 
 IPC = {"launcher": "launcher", "panel": "panel", "notifs": "notifs", "settings": "settings", "wall": "wall", "clip": "clip", "overview": "overview", "dock": "dock",
-       "media": "media", "widgets": "widgets", "welcome": "welcome", "news": "news", "capture": "capture", "awake": "awake", "game": "game", "calendar": "calendar", "timer": "timer"}
+       "media": "media", "widgets": "widgets", "welcome": "welcome", "news": "news", "capture": "capture", "awake": "awake", "game": "game", "calendar": "calendar", "timer": "timer", "unlocked": "unlocked"}
 
 
 def flag(args, name, value=False):
@@ -179,7 +179,8 @@ def session(p):
     cursors.apply(p, s)
     # al encender, detrás del bloqueo: descubre el escritorio él, y la bienvenida suena al entrar
     shut = hypr.hyprctl("locked") == "true"
-    if not shellctl.start(p, intro=not shut):
+    theme.sync_intro(p)
+    if not shellctl.start(p, intro="lock" if shut else "1"):
         return 1
     if not shut:
         shellctl.ipc(p, "sound", "inicio")
@@ -347,6 +348,8 @@ def main(argv=None):
               "preview": lambda: preview(p, args), "still": lambda: still(p, args), "updates": lambda: tools.updates(p), "weather": lambda: tools.weather(p, " ".join(args)), "lyrics": lambda: tools.lyrics(p, *args[:3]),
               "wallhaven": lambda: wallhaven.get(p, *args[1:3]) if args[:1] == ["get"] else wallhaven.search(p, *args[1:4]),
               "terminal": lambda: terminal.show(p, settings.load(p)) if args == ["show"] else terminal.apply(p, settings.load(p)),
+              "add-walls": lambda: tools.add_walls(p, *args[:1]),
+              "scene": lambda: scenes.main(p, args), "keep-wall": lambda: tools.keep_wall(p, *args[:2]), "drop-wall": lambda: tools.drop_wall(p, *args[:1]),
               "cursors": lambda: cursors.main(p, args),
               "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),
               "apps": lambda: tools.apps_list(p), "activity": lambda: tools.activity(p), "launch": lambda: tools.launch(" ".join(args)) or 0,

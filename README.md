@@ -25,7 +25,7 @@ Solo mirar, sin tocar nada:
 ./install.sh --dry-run
 ```
 
-Los fondos pueden ser imágenes, GIF o vídeos: Super+Mayús+W.
+Los fondos pueden ser imágenes, GIF o vídeos: Super+Mayús+W. Mosaiku también los crea: paisajes animados que se sortean o, con la IA que elijas, se describen con una frase.
 
 ### Las apps
 
