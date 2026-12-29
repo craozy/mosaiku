@@ -50,7 +50,7 @@ Page {
                 property bool edit: false
                 title: edit ? "" : modelData.name
                 sub: edit ? "" : WebApps.host(modelData.url)
-                lead: Component { Item { width: 36; height: 36; Image { anchors.fill: parent; source: "file://" + it.modelData.icon + "?" + WebApps.turn; sourceSize: Qt.size(72, 72); asynchronous: true; mipmap: true } } }
+                lead: Component { Item { width: 36; height: 36; Image { anchors.fill: parent; source: "file://" + it.modelData.icon; sourceSize: Qt.size(72, 72); asynchronous: true; mipmap: true } } }
                 Field {
                     id: ed
                     visible: it.edit
@@ -59,6 +59,8 @@ Page {
                     onAccepted: { WebApps.rename(it.modelData.id, text); it.edit = false; }
                     onVisibleChanged: if (visible) { text = it.modelData.name; grab(); }
                 }
+                Load { visible: WebApps.dressing === it.modelData.id; implicitWidth: 28; implicitHeight: 28; anchors.verticalCenter: parent?.verticalCenter }
+                IcBtn { visible: !it.edit && pg.sure !== it.modelData.id && it.modelData.px < 128 && WebApps.dressing !== it.modelData.id; icon: "image_search"; tip: Tr.t("Buscar su icono otra vez"); onClicked: WebApps.dress(it.modelData.id) }
                 IcBtn { visible: !it.edit && pg.sure !== it.modelData.id; icon: "edit"; tip: Tr.t("Cambiar el nombre"); onClicked: it.edit = true }
                 IcBtn { visible: !it.edit && pg.sure !== it.modelData.id; icon: "delete"; tip: Tr.t("Quitar"); onClicked: pg.sure = it.modelData.id }
                 Btn { visible: pg.sure === it.modelData.id; implicitHeight: 40; kind: "text"; text: Tr.t("Cancelar"); onClicked: pg.sure = "" }

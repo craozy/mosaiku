@@ -13,7 +13,6 @@ Singleton {
     property bool loaded: false
     property string failed: ""
     property var fresh: null            // la última que se hizo
-    property int turn: 0                // para volver a leer un icono que cambió
     readonly property alias making: mk.running
     signal made(var app)
     function scan() { if (!ls.running) ls.running = true; }
@@ -27,7 +26,10 @@ Singleton {
     Process { id: ls; command: [Env.bin, "webapp", "list"]; stdout: StdioCollector { onStreamFinished: { try { const j = JSON.parse(text); w.list = j.apps; w.zen = j.zen; w.ready = j.ready; w.loaded = true; } catch (e) {} } } }
     Process {
         id: mk
-        stdout: StdioCollector { onStreamFinished: { let j = {}; try { j = JSON.parse(text); } catch (e) { j = { error: Tr.t("No se pudo crear") }; } if (j.error) w.failed = j.error; else { w.fresh = j; w.turn++; w.made(j); } w.scan(); } }
+        stdout: StdioCollector { onStreamFinished: { let j = {}; try { j = JSON.parse(text); } catch (e) { j = { error: Tr.t("No se pudo crear") }; } if (j.error) w.failed = j.error; else { w.fresh = j; w.made(j); } w.scan(); } }
     }
+    function dress(id) { if (!dr.running) { dr.which = id; dr.exec([Env.bin, "webapp", "icon", id]); } }
+    readonly property string dressing: dr.running ? dr.which : ""
+    Process { id: dr; property string which; onExited: w.scan() }
     Process { id: act; onExited: w.scan() }
 }

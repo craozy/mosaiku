@@ -9,8 +9,10 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import tempfile
+import time
 import unicodedata
 import urllib.error
 import urllib.parse
@@ -37,14 +39,15 @@ def load(p):
     try:
         with open(book(p)) as f:
             d = json.load(f)
-        return {k: {"name": str(v["name"]), "url": str(v["url"])} for k, v in d.items() if re.fullmatch(r"[a-z0-9-]{1,40}", k) and address(v["url"])}
+        return {k: {"name": str(v["name"]), "url": str(v["url"]), "px": v["px"] if isinstance(v.get("px"), int) else 0, "pic": v["pic"] if re.fullmatch(r"[a-z0-9-]{1,60}\.png", str(v.get("pic"))) else f"{k}.png"}
+                for k, v in d.items() if re.fullmatch(r"[a-z0-9-]{1,40}", k) and address(v["url"])}
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return {}
 
 
 def table(p):
     """lo que lee Zen"""
-    return json.dumps(load(p), ensure_ascii=False, indent=1) + "\n"
+    return json.dumps({k: {"name": a["name"], "url": a["url"]} for k, a in load(p).items()}, ensure_ascii=False, indent=1) + "\n"
 
 
 def address(text):
@@ -116,10 +119,13 @@ def fetch(url, most, timeout=10):
 
 def about(url):
     """(nombre, [iconos, el mejor primero]) de una página; lo que no se pueda saber, vacío"""
+    own = [urllib.parse.urljoin(url, x) for x in ("/apple-touch-icon.png", "/favicon.ico")]
     try:
         b, base = fetch(url, 3 << 20)
     except (OSError, ValueError):
-        return "", []
+        # pide entrar, o no se deja leer: su portada suele decir lo mismo, y el favicon del sitio está donde siempre
+        top = urllib.parse.urljoin(url, "/")
+        return about(top) if top != url else ("", own)
     h = Head()
     try:
         h.feed(b.decode("utf-8", errors="replace"))
@@ -142,7 +148,6 @@ def about(url):
     icons = [i for _, i in icons]
     # Gmail o Calendar mandan a la página de entrar de otro sitio: lo que diga esa no es suyo
     away = urllib.parse.urlsplit(base).hostname != urllib.parse.urlsplit(url).hostname and domain(base) == domain(url)
-    own = [urllib.parse.urljoin(url, x) for x in ("/apple-touch-icon.png", "/favicon.ico")]
     if away and re.search(r"(?i)sign-?in|login|auth|accounts?\.", base):
         return "", own
     return clean(name) or clean(re.split(r"\s+[|·–—-]\s+", h.title.strip())[0]), icons[:4] + own
@@ -229,14 +234,82 @@ def slug(name, taken):
     return out
 
 
+def kept(p, url):
+    """los favicons que Zen ya guardó de ese sitio, el mayor primero: también los de páginas en las que hay que entrar. Se lee una copia"""
+    from . import theme
+    at, host = theme.zen_profile(p), urllib.parse.urlsplit(url).hostname or ""
+    if not at or not os.path.isfile(f"{at}/favicons.sqlite"):
+        return []
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            for x in ("", "-wal"):          # con Zen abierto, lo último está en el -wal
+                if os.path.isfile(f"{at}/favicons.sqlite{x}"):
+                    shutil.copyfile(f"{at}/favicons.sqlite{x}", f"{d}/f.sqlite{x}")
+            db = sqlite3.connect(f"{d}/f.sqlite")
+            try:
+                rows = db.execute("SELECT p.page_url, i.width, i.data FROM moz_icons i JOIN moz_icons_to_pages x ON x.icon_id = i.id JOIN moz_pages_w_icons p ON p.id = x.page_id WHERE p.page_url LIKE ? AND length(i.data) < 4000000 ORDER BY i.width DESC LIMIT 60",
+                                  (f"http%://{host}/%",)).fetchall()
+            finally:
+                db.close()
+        except (OSError, sqlite3.Error):
+            return []
+    out = []
+    for page, _, data in rows:
+        if isinstance(data, bytes) and data not in out and urllib.parse.urlsplit(page).hostname == host:
+            out.append(data)
+    return out[:4]
+
+
+def dress(p, k, app, icons):
+    """le pone el mejor icono que encuentre: los del sitio y, si no bastan, los que Zen conoce. Si no mejora el que hay, lo deja"""
+    top = f"{p.data}/webapps"
+    os.makedirs(top, exist_ok=True)
+    best, new = app.get("px", 0), f"{top}/.{k}.nuevo.png"
+
+    def found():
+        for i in icons:
+            try:
+                yield fetch(i, 4 << 20)[0]
+            except (OSError, ValueError):
+                continue
+        yield from kept(p, app["url"])[:2]
+    good = ""
+    for data in found():
+        if best >= 128:         # de sobra para el dock
+            break
+        try:
+            px = picture(data, new)
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if px > best and px >= 16:
+            best = px
+            good = f"{top}/.{k}.mejor.png"
+            os.replace(new, good)
+    if not good and not (app.get("pic") and os.path.exists(f"{top}/{app['pic']}")):
+        good = f"{top}/.{k}.mejor.png"
+        letter(app["name"], good)
+    if good and os.path.exists(good):
+        # con otro nombre cada vez: el lanzador y el dock recuerdan la imagen por su ruta
+        with open(good, "rb") as f:
+            pic = f"{k}-{hashlib.md5(f.read()).hexdigest()[:6]}.png"
+        os.replace(good, f"{top}/{pic}")
+        if app.get("pic") and app["pic"] != pic and os.path.exists(f"{top}/{app['pic']}"):
+            os.remove(f"{top}/{app['pic']}")
+        app["pic"] = pic
+    if os.path.exists(new):
+        os.remove(new)
+    app["px"] = best
+    return app
+
+
 def entry(p, k, app):
     esc = lambda s: s.replace("\\", "\\\\")
-    return (f"[Desktop Entry]\nType=Application\nName={esc(app['name'])}\nComment={esc(urllib.parse.urlsplit(app['url']).hostname or '')}\nExec=\"{p.bin}/mosaiku\" webapp open {k}\nIcon={icon(p, k)}\n"
+    return (f"[Desktop Entry]\nType=Application\nName={esc(app['name'])}\nComment={esc(urllib.parse.urlsplit(app['url']).hostname or '')}\nExec=\"{p.bin}/mosaiku\" webapp open {k}\nIcon={icon(p, app)}\n"
             f"StartupWMClass=mosaiku-{k}\nCategories=Network;WebApp;\nStartupNotify=false\nTerminal=false\n")
 
 
-def icon(p, k):
-    return f"{p.data}/webapps/{k}.png"
+def icon(p, app):
+    return f"{p.data}/webapps/{app['pic']}"
 
 
 def desktop(p, k):
@@ -264,35 +337,36 @@ def add(p, url, name=""):
     said, icons = about(u)
     name = clean(name) or said or called(u)
     k = slug(name, d)
-    os.makedirs(f"{p.data}/webapps", exist_ok=True)
-    best = 0
-    for i in icons:
-        try:
-            side_ = picture(fetch(i, 4 << 20)[0], icon(p, k) + ".otro")
-        except (OSError, ValueError, subprocess.TimeoutExpired):
-            continue
-        if side_ > best:
-            best = side_
-            os.replace(icon(p, k) + ".otro", icon(p, k))
-        if best >= 128:         # de sobra para el dock
-            break
-    if os.path.exists(icon(p, k) + ".otro"):
-        os.remove(icon(p, k) + ".otro")
-    if best < 24:
-        letter(name, icon(p, k))
-    d[k] = {"name": name, "url": u}
+    d[k] = dress(p, k, {"name": name, "url": u, "px": 0}, icons)
     save(p, d)
     Journal(p, "runtime").write(desktop(p, k), entry(p, k, d[k]), 0o644, generated=True)
-    return {"id": k, **d[k], "icon": icon(p, k)}
+    return {"id": k, **d[k], "icon": icon(p, d[k])}
+
+
+def again(p, k, wait=0):
+    """vuelve a buscarle el icono; con `wait`, da tiempo a que Zen abra la página y guarde el suyo"""
+    from .journal import Journal
+    time.sleep(wait)
+    d = load(p)
+    if k not in d:
+        raise Bad(T("Esa app ya no está"))
+    was = dict(d[k])
+    new = dress(p, k, d[k], about(d[k]["url"])[1])
+    now = load(p)               # entretanto pudo cambiar de nombre o irse
+    if k in now and new != was:
+        now[k].update(px=new["px"], pic=new["pic"])
+        save(p, now)
+        Journal(p, "runtime").write(desktop(p, k), entry(p, k, now[k]), 0o644, generated=True)
+    return {"id": k, "better": new["pic"] != was["pic"]}
 
 
 def drop(p, k):
     d = load(p)
     if k not in d:
         raise Bad(T("Esa app ya no está"))
-    del d[k]
+    pic = icon(p, d.pop(k))
     save(p, d)
-    for f in (desktop(p, k), icon(p, k)):
+    for f in (desktop(p, k), pic):
         if os.path.lexists(f):
             os.remove(f)
     return {"id": k}
@@ -342,6 +416,8 @@ def open_(p, k):
         if w.get("class") == f"mosaiku-{k}":
             hypr.hyprctl("dispatch", f"hl.dsp.focus({{ window = \"address:{w['address']}\" }})")
             return {"id": k, "how": "focus"}
+    if app["px"] < 48 and os.path.exists(f"{p.bin}/mosaiku"):       # se quedó sin uno bueno: en cuanto Zen la muestre, tendrá el suyo
+        spawn([f"{p.bin}/mosaiku", "webapp", "icon", k, "--later"])
     z = zen(p)
     if not z:
         spawn(["xdg-open", app["url"]])
@@ -357,11 +433,13 @@ def main(p, args):
     what, rest = (args[0], args[1:]) if args else ("list", [])
     try:
         if what == "list":
-            r = {"apps": [{"id": k, **a, "icon": icon(p, k)} for k, a in load(p).items()], "zen": bool(zen(p)), "ready": ready(p)}
+            r = {"apps": [{"id": k, **a, "icon": icon(p, a)} for k, a in load(p).items()], "zen": bool(zen(p)), "ready": ready(p)}
         elif what == "add" and rest:
             r = add(p, rest[0], " ".join(rest[1:]))
         elif what == "remove" and len(rest) == 1:
             r = drop(p, rest[0])
+        elif what == "icon" and rest:
+            r = again(p, rest[0], 25 if rest[1:] == ["--later"] else 0)
         elif what == "rename" and len(rest) > 1:
             r = rename(p, rest[0], " ".join(rest[1:]))
         elif what == "open" and len(rest) == 1:

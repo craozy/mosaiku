@@ -3,6 +3,7 @@ import configparser
 import json
 import os
 import shutil
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -97,13 +98,46 @@ class WebApps(unittest.TestCase):
         a = w.add(self.p, "web.b.com")
         self.assertEqual((a["name"], theme.probe(a["icon"])), ("B", (256, 256)))
 
+    @unittest.skipUnless(PIC, "necesita magick")
+    def test_paginas_en_las_que_hay_que_entrar(self):
+        """GitLab contesta «prohibido» a quien no entró: se quedaba con su inicial"""
+        self.site = {"https://git.com/": b"<title>Git | Portada</title><link rel=icon href=/g.png sizes=192x192>", "https://git.com/g.png": self.png(192)}
+        a = w.add(self.p, "git.com/panel/proyectos")
+        self.assertEqual((a["name"], a["px"], a["url"]), ("Git", 192, "https://git.com/panel/proyectos"))
+        self.site = {"https://solo.com/favicon.ico": self.png(48)}
+        self.assertEqual(w.add(self.p, "solo.com/x")["px"], 48)
+
+    @unittest.skipUnless(PIC, "necesita magick")
+    def test_el_icono_que_zen_ya_conoce(self):
+        prof = f"{self.p.xdg}/zen/x"
+        put(f"{self.p.xdg}/zen/profiles.ini", "[Profile0]\nPath=x\nDefault=1\n")
+        a = w.add(self.p, "cal.com")            # el sitio no dice nada
+        self.assertEqual(a["px"], 0)
+        os.makedirs(prof + "/chrome/mosaiku")
+        db = sqlite3.connect(prof + "/favicons.sqlite")
+        db.executescript("CREATE TABLE moz_icons(id INTEGER PRIMARY KEY, width INT, data BLOB); CREATE TABLE moz_pages_w_icons(id INTEGER PRIMARY KEY, page_url TEXT); CREATE TABLE moz_icons_to_pages(page_id INT, icon_id INT);"
+                         "INSERT INTO moz_pages_w_icons VALUES(1,'https://cal.com/r/semana'),(2,'https://otro.com/https://cal.com/'); INSERT INTO moz_icons_to_pages VALUES(1,1),(1,2),(2,3);")
+        db.executemany("INSERT INTO moz_icons VALUES(?,?,?)", [(1, 16, self.png(16)), (2, 64, self.png(64, "blue")), (3, 256, self.png(256))])
+        db.commit()
+        db.close()
+        self.assertTrue(w.again(self.p, a["id"])["better"])
+        b = w.load(self.p)[a["id"]]
+        self.assertEqual(b["px"], 64)           # el mayor de ese sitio, y no el de otro
+        self.assertNotEqual(b["pic"], a["pic"])         # otra ruta: el lanzador no se queda con la imagen de antes
+        self.assertFalse(os.path.exists(a["icon"]))
+        with open(w.desktop(self.p, a["id"])) as f:
+            self.assertIn(f"Icon={w.icon(self.p, b)}\n", f.read())
+        self.assertFalse(w.again(self.p, a["id"])["better"])
+        put(prof + "/favicons.sqlite", "roto")
+        self.assertEqual(w.kept(self.p, "https://cal.com/"), [])
+
     def test_la_lista_rota_no_rompe(self):
         for t in ("", "[]", '{"a": 1}', '{"../x": {"name": "x", "url": "https://x.com"}}', '{"a": {"name": "x", "url": "javascript:1"}}'):
             put(w.book(self.p), t)
             self.assertEqual(w.load(self.p), {})
 
     def test_como_se_abre(self):
-        put(w.book(self.p), json.dumps({"a": {"name": "A", "url": "https://a.com/"}}))
+        put(w.book(self.p), json.dumps({"a": {"name": "A", "url": "https://a.com/", "px": 180}}))
         top, prof = self.p.sys("/opt/zen-browser-bin"), f"{self.p.xdg}/zen/x"
         ran, pids, wins = [], [], []
         ask = lambda *a: wins
