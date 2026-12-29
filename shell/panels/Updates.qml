@@ -26,7 +26,8 @@ Layer {
             }
             LGroup {
                 width: parent.width
-                LItem { visible: Extra.updates.length === 0; icon: Extra.checking ? "sync" : "check_circle"; title: Extra.checking ? Tr.t("Buscando…") : Tr.t("Todo está al día") }
+                LItem { visible: Extra.fresh !== ""; icon: "auto_awesome"; title: "Mosaiku " + Extra.fresh; sub: Tr.t("Versión nueva"); Btn { implicitHeight: 34; pad: 14; kind: "filled"; text: Tr.t("Actualizar"); onClicked: { Env.run("term", "upgrade"); Ui.close(); } } }
+                LItem { visible: Extra.updates.length === 0 && Extra.fresh === "" || Extra.checking; icon: Extra.checking ? "sync" : "check_circle"; title: Extra.checking ? Tr.t("Buscando…") : Tr.t("Todo está al día") }
                 Repeater { model: Extra.updates.slice(0, b.most); LItem { required property string modelData; icon: "deployed_code"; title: modelData } }
                 LItem { visible: Extra.updates.length > b.most; icon: "more_horiz"; title: Tr.t("y %1 más", Extra.updates.length - b.most) }
             }

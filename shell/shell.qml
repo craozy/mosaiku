@@ -54,6 +54,8 @@ ShellRoot {
     Idle {}
     Noises {}
 
+    readonly property var profiles: Profiles.list       // que estén vivos desde el principio: los que van a su hora no esperan a que se abra nada
+
     // desde un atajo no hay módulo pulsado: se abre donde está el suyo, en el centro de la barra
     function pop(name) { const s = Quickshell.screens.find(s => s.name === Hypr.screen) ?? Quickshell.screens[0]; Ui.at = Qt.point(s.x + s.width / 2, 0); Ui.toggle(name, s.name); }
 
@@ -70,6 +72,7 @@ ShellRoot {
         function timer(a: string): void { root.pop("timer"); }
         function activity(a: string): void { root.pop("activity"); }
         function media(a: string): void { root.pop("media"); }
+        function profile(n: string): void { const p = Profiles.find(n); if (p) Profiles.apply(p); else Ui.goSettings("profiles"); }
         function unlocked(a: string): void { Wall.release(); }
         function wall(a: string): void { Ui.toggle("wall", Hypr.screen); }
         function overview(a: string): void { Ui.toggle("overview", Hypr.screen); }

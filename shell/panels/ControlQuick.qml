@@ -2,6 +2,7 @@ import QtQuick
 import qs.core
 import qs.ui
 import qs.services
+import qs.desk
 
 // lo de todos los días: ocho botones, volumen, brillo y lo que suena
 Column {
@@ -35,6 +36,13 @@ Column {
         T { on: Cfg.d.night.on; icon: on ? "nightlight" : "light_mode"; title: Tr.t("Luz nocturna"); sub: on ? Cfg.d.night.temp + " K" : Tr.t("Apagada"); onClicked: Env.run("night", on ? "off" : "on"); onMore: Ui.tab = "screen" }
         T { on: Extra.awake; icon: on ? "coffee" : "bedtime"; title: Tr.t("Sin reposo"); sub: on ? Tr.t("Activo") : Tr.t("Apagado"); onClicked: Extra.awake = !Extra.awake }
         T { on: Game.on; icon: on ? "sports_esports" : "stadia_controller"; title: Tr.t("Modo juego"); sub: on ? Tr.t("Activo") : Tr.t("Apagado"); onClicked: Game.toggle() }
+    }
+    // los perfiles, si hay
+    Flow {
+        width: parent.width
+        spacing: 6
+        visible: Profiles.list.length > 0
+        Repeater { model: Profiles.list; Chip { required property var modelData; icon: modelData.icon; text: modelData.name; on: Profiles.on(modelData); onClicked: if (!on) Profiles.apply(modelData) } }
     }
     Column {
         width: parent.width

@@ -31,6 +31,10 @@ WIN = {"address": "0x1", "mapped": True, "hidden": False, "at": [100, 100], "siz
 SPACE = {"id": 1, "name": "1", "monitor": "HEADLESS-1", "windows": 1, "hasfullscreen": False}
 
 
+# uno que cambia lo que se puede ver en settings.json, y otro que llega a su hora: la de la última medianoche
+PROFILES = [{"id": "a", "name": "Trabajo", "icon": "work", "at": "", "set": {"notifs.dnd": True, "sounds.vol": 33}}, {"id": "b", "name": "Noche", "icon": "nightlight", "at": "00:00", "set": {"sounds.vol": 11}}, {"id": "c", "name": "Al revés", "icon": "palette", "at": "", "set": {"light": True}}]
+
+
 def script(path, text):
     with open(path, "w") as f:
         f.write(text)
@@ -64,7 +68,7 @@ else: print("ok")
 """)
     script(f"{home}/.local/bin/mosaiku", f'#!/bin/sh\nPYTHONPATH={REPO} exec {sys.executable} -P -m mosaiku "$@"\n')
     with open(f"{home}/.config/mosaiku/settings.json", "w") as f:
-        json.dump({"lang": lang, "light": light, "guide_done": True, "news_seen": open(f"{REPO}/VERSION").read().strip(), "sounds": {"on": False}}, f)
+        json.dump({"lang": lang, "light": light, "guide_done": True, "news_seen": open(f"{REPO}/VERSION").read().strip(), "profiles": [*PROFILES[:2], {**PROFILES[2], "set": {"light": not light}}], "sounds": {"on": False}}, f)
     with open(f"{d}/sway.conf", "w") as f:
         f.write("output * resolution 1920x1080\nexec true\n")
     # un bus propio y sin servicios: con los de siempre se despertaban los del equipo (gvfs, portales)
@@ -125,9 +129,28 @@ else: print("ok")
             ask(name, arg)
             look(f"{name} {arg}".strip())
             ask(name, arg) if name not in ("panel", "welcome", "news") else ask("clip", "") or ask("clip", "")
+        def saved():
+            time.sleep(1)
+            with open(f"{home}/.config/mosaiku/settings.json") as f:
+                return json.load(f)
+        if saved()["sounds"].get("vol") != 11:
+            bad.append("perfiles: el de su hora no se puso")
+        ask("profile", "trabajo")
+        s = saved()
+        if s["sounds"].get("vol") != 33 or s.get("notifs", {}).get("dnd") is not True:
+            bad.append(f"perfiles: no se puso el pedido: {s['sounds']} {s.get('notifs')}")
         for p in pages():
             ask("settings", p)
             look(f"ajustes {p}")
+        ask("profile", "al reves")        # el que cambia el tema: lo último, que da la vuelta a los colores
+        for _ in range(30):
+            time.sleep(.5)
+            with open(f"{home}/.local/state/mosaiku/colors.json") as f:
+                if json.load(f)["light"] is not light:
+                    break
+        else:
+            bad.append("perfiles: no cambió el tema")
+        look("perfil al revés")
     except RuntimeError as e:
         bad.append(str(e))
     finally:

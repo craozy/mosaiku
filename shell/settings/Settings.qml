@@ -21,7 +21,7 @@ Scope {
 
             // las páginas por grupos: { id, icono, nombre, páginas: [id, icono, nombre, componente] }. Sin nombre de grupo van sueltas
             readonly property var groups: [
-                { id: "aspecto", i: "palette", t: Tr.t("Aspecto"), p: [["look", "wallpaper", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["sounds", "music_note", Tr.t("Sonidos"), sounds]] },
+                { id: "aspecto", i: "palette", t: Tr.t("Aspecto"), p: [["look", "wallpaper", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["sounds", "music_note", Tr.t("Sonidos"), sounds], ["profiles", "tune", Tr.t("Perfiles"), profiles]] },
                 { id: "escritorio", i: "space_dashboard", t: Tr.t("Escritorio"), p: [["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock], ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["notifs", "notifications", Tr.t("Notificaciones"), notifs]] },
                 { id: "equipo", i: "devices", t: Tr.t("Dispositivos"), p: [["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input]] },
                 { id: "apps", i: "apps", t: Tr.t("Apps y sesión"), p: [["system", "deployed_code", Tr.t("Apps y juegos"), system], ["terminal", "terminal", Tr.t("Terminal"), term], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock]] },
@@ -45,6 +45,7 @@ Scope {
             Component { id: lock; LockPage {} }
             Component { id: notifs; NotifPage {} }
             Component { id: sounds; SoundsPage {} }
+            Component { id: profiles; ProfilesPage {} }
             Component { id: monitors; MonitorsPage {} }
             Component { id: input; InputPage {} }
             Component { id: mouse; MousePage {} }
@@ -70,7 +71,8 @@ Scope {
                 ["terminal", Tr.t("Fuente de la terminal"), "letra tipografía kitty font prompt zsh"], ["terminal", Tr.t("Tamaño de la letra"), "terminal kitty"], ["terminal", Tr.t("Conseguir más fuentes"), "terminal"], ["terminal", Tr.t("Margen"), "terminal kitty"], ["terminal", Tr.t("Opacidad"), "terminal kitty transparencia"], ["terminal", Tr.t("Cursor"), "terminal kitty bloque barra"], ["terminal", Tr.t("Estela del cursor"), "terminal kitty"],
                 ["keys", Tr.t("Cambiar un atajo"), "teclas combinación"],
                 ["system", Tr.t("Navegador"), "app predeterminada"], ["system", Tr.t("Terminal"), "app predeterminada"], ["system", Tr.t("Archivos"), "app predeterminada"], ["system", Tr.t("Modo juego automático"), "game"], ["system", Tr.t("Modo juego ahora"), "game"], ["system", Tr.t("Limpiar mi voz"), "ruido micrófono"], ["system", Tr.t("Efectos de cámara"), "desenfocar webcam obs"],
-                ["about", Tr.t("Versión"), "novedades"], ["about", Tr.t("Guía de inicio"), ""], ["about", Tr.t("Volver a la configuración anterior"), "restaurar desinstalar"]
+                ["profiles", Tr.t("Perfil nuevo"), "perfiles trabajo noche horario hora automático"],
+                ["about", Tr.t("Versión"), "novedades actualizar"], ["about", Tr.t("Avisar de versiones nuevas"), "actualizar update"], ["about", Tr.t("Exportar tus ajustes"), "compartir copia guardar otro equipo"], ["about", Tr.t("Importar"), "compartir ajustes otro equipo"], ["about", Tr.t("Guía de inicio"), ""], ["about", Tr.t("Volver a la configuración anterior"), "restaurar desinstalar"]
             ]
             readonly property string q: Apps.fold(find.text.trim())
             readonly property var hits: q ? index.filter(i => q.split(/\s+/).every(w => Apps.fold(i[1] + " " + i[2] + " " + title_(i[0])).includes(w))) : []

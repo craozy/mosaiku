@@ -15,6 +15,29 @@ Singleton {
     Timer { interval: 3600000; repeat: true; triggeredOnStart: true; running: x.updWatch > 0; onTriggered: upd.running = true }
     Process { id: upd; command: [Env.bin, "updates"]; stdout: StdioCollector { onStreamFinished: { try { x.updates = JSON.parse(text); } catch (e) {} } } }
 
+    // ---- la propia Mosaiku: mira una vez al día si hay versión nueva publicada
+    property string fresh: ""           // "1.1.0", si la hay
+    property string freshSaid: ""       // lo que contestó la última búsqueda a mano
+    readonly property alias asking: rel.running
+    readonly property int news: updates.length + (fresh ? 1 : 0)
+    function askFresh(hand) { if (rel.running) return; freshSaid = ""; rel.hand = hand; rel.exec(hand ? [Env.bin, "release", "--now"] : [Env.bin, "release"]); }
+    // la primera, cuando ya pasó el ajetreo de entrar
+    Timer { interval: 60000; running: Cfg.d.update_check && !Env.isGreeter; onTriggered: x.askFresh(false) }
+    Timer { interval: 6 * 3600000; repeat: true; running: Cfg.d.update_check && !Env.isGreeter; onTriggered: x.askFresh(false) }
+    Process {
+        id: rel
+        property bool hand
+        stdout: StdioCollector {
+            onStreamFinished: {
+                let j = {};
+                try { j = JSON.parse(text); } catch (e) { return; }
+                x.fresh = j.new ?? "";
+                x.freshSaid = j.error ? Tr.t("Sin conexión con GitHub") : j.new ? "" : Tr.t("Tienes la última");
+                if (j.first && !rel.hand) Quickshell.execDetached(["notify-send", "-a", "Mosaiku", "-i", "software-update-available", Tr.t("Hay una versión nueva: Mosaiku %1", j.new), Tr.t("Actualízala desde Ajustes, en Acerca de")]);
+            }
+        }
+    }
+
     // ---- tiempo
     property var weather: ({ error: "city" })
     property int wxWatch: 0
