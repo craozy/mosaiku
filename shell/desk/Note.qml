@@ -31,7 +31,7 @@ Column {
                 Accessible.name: modelData.text
                 Accessible.checked: modelData.done
                 Ic { x: 12; anchors.verticalCenter: parent.verticalCenter; name: r.modelData.done ? "check_circle" : "radio_button_unchecked"; color: r.modelData.done ? Col.p : Col.on }
-                Tx { x: 48; width: parent.width - 48 - (hr.visible ? hr.width + 20 : 12); anchors.verticalCenter: parent.verticalCenter; text: r.modelData.text; opacity: r.modelData.done ? 0.6 : 1; font.strikeout: r.modelData.done }
+                Glide { x: 48; width: parent.width - 48 - (hr.visible ? hr.width + 20 : 12); height: parent.height; run: ra.containsMouse; text: r.modelData.text; opacity: r.modelData.done ? 0.6 : 1; label.font.strikeout: r.modelData.done }
                 Tx { id: hr; visible: r.modelData.due > 0; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: visible ? Tr.date(new Date(r.modelData.due), "HH:mm") : ""; size: 13; color: Col.soft }
                 MouseArea { id: ra; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Agenda.flip(r.modelData.id) }
             }
