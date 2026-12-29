@@ -10,7 +10,7 @@ import re
 import shutil
 import subprocess
 
-from . import settings
+from . import settings, terminal
 from .journal import Journal
 from .paths import REPO
 
@@ -203,6 +203,7 @@ def apply(paths, wall=None, apps=True, **changes):
     save_json(f"{paths.state}/wall.json", {"source": src, "image": out})
     save_json(paths.colors, {"light": s["light"], **c})
     sync_greeter(paths, c, s, out)
+    terminal.write_prompt(paths, s)
     bad = theme_apps(paths, c, s) if apps and s["apps_theme"] else []
     return {"image": out, "source": src, "colors": c, "failed": bad}
 
@@ -383,6 +384,7 @@ def kitty(p, c, s):
     mine = read(f"{d}/kitty.conf")
     if not re.search(r"(?m)^\s*confirm_os_window_close\b", mine):
         rows.append("confirm_os_window_close 0")        # cerrar sin preguntar, salvo que la persona haya dicho otra cosa
+    rows += terminal.kitty_lines(s)
     return {f"{d}/mosaiku.conf": ("\n".join(rows) + "\n", True), f"{d}/kitty.conf": (with_block(mine, "include mosaiku.conf"), False)}
 
 

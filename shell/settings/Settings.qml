@@ -22,7 +22,7 @@ Scope {
             readonly property var pages: [
                 ["look", "palette", Tr.t("Fondo y colores"), look], ["style", "style", Tr.t("Estilo y fuentes"), style], ["bar", "toolbar", Tr.t("Barra"), bar], ["dock", "dock_to_bottom", Tr.t("Dock"), dock],
                 ["desktop", "widgets", Tr.t("Widgets"), desktop], ["launcher", "search", Tr.t("Lanzador"), launcher], ["lock", "lock", Tr.t("Bloqueo y reposo"), lock], ["notifs", "notifications", Tr.t("Notificaciones"), notifs],
-                ["sounds", "music_note", Tr.t("Sonidos"), sounds], ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
+                ["sounds", "music_note", Tr.t("Sonidos"), sounds], ["monitors", "desktop_windows", Tr.t("Monitores"), monitors], ["mouse", "mouse", Tr.t("Ratón y puntero"), mouse], ["input", "keyboard", Tr.t("Teclado y panel táctil"), input], ["terminal", "terminal", Tr.t("Terminal"), term], ["keys", "keyboard_command_key", Tr.t("Atajos"), keys], ["system", "deployed_code", Tr.t("Apps y juegos"), system], ["about", "info", Tr.t("Acerca de"), about]
             ]
             readonly property var page: pages.find(p => p[0] === Ui.page) ?? pages[0]
             Component { id: look; LookPage {} }
@@ -37,6 +37,7 @@ Scope {
             Component { id: monitors; MonitorsPage {} }
             Component { id: input; InputPage {} }
             Component { id: mouse; MousePage {} }
+            Component { id: term; TerminalPage {} }
             Component { id: keys; KeysPage { host: win } }
             Component { id: system; SystemPage {} }
             Component { id: about; AboutPage {} }
@@ -55,6 +56,7 @@ Scope {
                 ["sounds", Tr.t("Sonidos de la interfaz"), "asmr silencio apagar cerámica madera papel agua material"], ["sounds", Tr.t("Volumen de los sonidos"), "asmr"], ["sounds", Tr.t("Avisos"), "sonido notificaciones"], ["sounds", Tr.t("Botones y teclas"), "sonido clic"], ["sounds", Tr.t("Entrar y bloquear"), "sonido inicio"],
                 ["monitors", Tr.t("Resolución"), "pantalla monitor"], ["monitors", Tr.t("Frecuencia"), "hz hercios"], ["monitors", Tr.t("Escala"), "tamaño dpi"], ["monitors", Tr.t("Girar"), "rotar vertical"], ["monitors", Tr.t("HDR"), "color brillo"], ["monitors", Tr.t("Refresco variable (VRR)"), "freesync gsync"],
                 ["input", Tr.t("Distribución del teclado"), "idioma layout español"], ["input", Tr.t("La tecla Bloq Mayús"), "caps escape"], ["input", Tr.t("Espera antes de repetir"), "teclado"], ["input", Tr.t("Velocidad al repetir"), "teclado"], ["mouse", Tr.t("Tamaño del puntero"), "cursor flecha estilo tema bibata"], ["mouse", Tr.t("Velocidad del puntero"), "ratón sensibilidad"], ["mouse", Tr.t("Aceleración"), "ratón"], ["mouse", Tr.t("Activar la ventana al pasar por encima"), "foco focus"], ["mouse", Tr.t("Velocidad de la rueda"), "scroll ratón"], ["mouse", Tr.t("Desplazamiento natural"), "rueda scroll"], ["mouse", Tr.t("Para zurdos"), "ratón"], ["mouse", Tr.t("Pegar con el botón central"), "ratón"], ["mouse", Tr.t("Mientras escribes"), "esconder puntero cursor"], ["input", Tr.t("Tocar para hacer clic"), "panel táctil touchpad"],
+                ["terminal", Tr.t("Fuente de la terminal"), "letra tipografía kitty font prompt zsh"], ["terminal", Tr.t("Tamaño de la letra"), "terminal kitty"], ["terminal", Tr.t("Conseguir más fuentes"), "terminal"], ["terminal", Tr.t("Margen"), "terminal kitty"], ["terminal", Tr.t("Opacidad"), "terminal kitty transparencia"], ["terminal", Tr.t("Cursor"), "terminal kitty bloque barra"], ["terminal", Tr.t("Estela del cursor"), "terminal kitty"],
                 ["keys", Tr.t("Cambiar un atajo"), "teclas combinación"],
                 ["system", Tr.t("Navegador"), "app predeterminada"], ["system", Tr.t("Terminal"), "app predeterminada"], ["system", Tr.t("Archivos"), "app predeterminada"], ["system", Tr.t("Modo juego automático"), "game"], ["system", Tr.t("Modo juego ahora"), "game"], ["system", Tr.t("Limpiar mi voz"), "ruido micrófono"], ["system", Tr.t("Efectos de cámara"), "desenfocar webcam obs"],
                 ["about", Tr.t("Versión"), "novedades"], ["about", Tr.t("Guía de inicio"), ""], ["about", Tr.t("Volver a la configuración anterior"), "restaurar desinstalar"]
