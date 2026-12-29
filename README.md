@@ -27,20 +27,20 @@ You can also describe one in a sentence. That part is optional and uses the AI p
 Arch and derivatives (CachyOS, EndeavourOS…), with Hyprland 0.57 or later.
 
 ```bash
-git clone https://github.com/craozy/mosaiku.git
-cd mosaiku
-./install.sh
+curl -fsSL https://install.craozy.dev/mosaiku | bash
 ```
 
-Keep that folder: new versions come through it. Mosaiku tells you when there is one, and `mosaiku upgrade` brings it and installs it.
+It downloads Mosaiku to `~/.local/share/mosaiku-src` and opens its installer. Keep that folder: new versions come through it. Mosaiku tells you when there is one, and `mosaiku upgrade` brings it and installs it.
 
 The installer shows what it is going to do and changes nothing until you press Install. It backs up what is yours, asks for the password to install packages, and carries over your monitors, keyboard and apps.
 
 To look without touching anything:
 
 ```bash
-./install.sh --dry-run
+curl -fsSL https://install.craozy.dev/mosaiku | bash -s -- --dry-run
 ```
+
+To keep it in another folder, clone the repository there and run `./install.sh`, which takes the same options.
 
 ### Apps
 

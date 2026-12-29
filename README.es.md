@@ -27,20 +27,20 @@ También puedes describir uno con una frase. Esa parte es opcional y usa el prog
 Arch y derivados (CachyOS, EndeavourOS…), con Hyprland 0.57 o posterior.
 
 ```bash
-git clone https://github.com/craozy/mosaiku.git
-cd mosaiku
-./install.sh
+curl -fsSL https://install.craozy.dev/mosaiku | bash
 ```
 
-Guarda esa carpeta: por ella llegan las versiones nuevas. Mosaiku avisa cuando hay una, y `mosaiku upgrade` la trae y la instala.
+Descarga Mosaiku en `~/.local/share/mosaiku-src` y abre su instalador. Guarda esa carpeta: por ella llegan las versiones nuevas. Mosaiku avisa cuando hay una, y `mosaiku upgrade` la trae y la instala.
 
 Se abre un instalador que enseña lo que va a hacer y no cambia nada hasta que pulsas Instalar. Guarda lo tuyo, pide la contraseña para los paquetes y traslada tus monitores, teclado y apps.
 
 Solo mirar, sin tocar nada:
 
 ```bash
-./install.sh --dry-run
+curl -fsSL https://install.craozy.dev/mosaiku | bash -s -- --dry-run
 ```
+
+Para tenerlo en otra carpeta, clona ahí el repositorio y ejecuta `./install.sh`, que admite las mismas opciones.
 
 ### Las apps
 
