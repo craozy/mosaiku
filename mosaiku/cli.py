@@ -9,6 +9,7 @@
   mosaiku shot area|window|full|edit    mosaiku rec [area|full] [mute]    mosaiku capture | pick | ocr | qr
   mosaiku vol +5|-5|mute|micmute    mosaiku bright +5|-5|N    mosaiku night | noise | camera | awake | game [on|off|toggle]
   mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor|tmux
+  mosaiku upgrade    mosaiku profile NOMBRE    mosaiku export [archivo]    mosaiku import archivo.mosaiku | --undo
   mosaiku greeter preview|reset|direct on|off    mosaiku walls    mosaiku add-walls https://github.com/…
 """
 import json
@@ -16,14 +17,14 @@ import os
 import subprocess
 import sys
 
-from . import actions, cursors, hypr, i18n, journal, pkg, scenes, settings, shellctl, system, terminal, theme, tools, wallhaven
+from . import actions, cursors, hypr, i18n, journal, pkg, scenes, settings, share, shellctl, system, terminal, theme, tools, wallhaven
 from .apps import APPS
 from .i18n import T
 from .paths import REPO, Paths
 from .plan import EXTRAS, Options
 
 IPC = {"launcher": "launcher", "panel": "panel", "notifs": "notifs", "settings": "settings", "wall": "wall", "clip": "clip", "overview": "overview", "dock": "dock",
-       "media": "media", "widgets": "widgets", "welcome": "welcome", "news": "news", "capture": "capture", "awake": "awake", "game": "game", "calendar": "calendar", "timer": "timer", "unlocked": "unlocked"}
+       "media": "media", "widgets": "widgets", "welcome": "welcome", "news": "news", "capture": "capture", "awake": "awake", "game": "game", "calendar": "calendar", "timer": "timer", "unlocked": "unlocked", "profile": "profile"}
 
 
 def flag(args, name, value=False):
@@ -341,7 +342,7 @@ def main(argv=None):
               "shot": lambda: tools.shot(p, *args[:1]), "rec": lambda: tools.rec(p, *args[:2]), "ocr": lambda: tools.ocr(p, *args[:1]), "qr": lambda: tools.qr(p, *args[:1]), "pick": lambda: tools.pick(p),
               "vol": lambda: tools.vol(p, *args[:1]), "bright": lambda: tools.bright(p, *args[:2]), "night": lambda: tools.night(p, *args[:1]), "noise": lambda: tools.noise(p, *args[:1]),
               "noise-test": lambda: tools.noise_test(p), "camera": lambda: tools.camera(p, *args[:1]), "open": lambda: tools.open_(p, *args[:1]), "edit": lambda: tools.edit(p, args), "power": lambda: tools.power(p, args[0]) if args else 0 if shellctl.ipc(p, "powermenu", "")[0] else 1,
-              "term": lambda: tools.term(p, *args) if args and args[0] in ("restore", "update", "status", "greeter") else 2,
+              "term": lambda: tools.term(p, *args) if args and args[0] in ("restore", "update", "upgrade", "status", "greeter") else 2,
               "greeter": lambda: greeter_cmd(p, args),
               "walls": lambda: (os.makedirs(p.walls, exist_ok=True), actions.classics(p, print))[1] and 1 or 0,
               # para la interfaz
@@ -349,6 +350,7 @@ def main(argv=None):
               "wallhaven": lambda: wallhaven.get(p, *args[1:3]) if args[:1] == ["get"] else wallhaven.search(p, *args[1:4]),
               "terminal": lambda: terminal.show(p, settings.load(p)) if args == ["show"] else terminal.apply(p, settings.load(p)),
               "add-walls": lambda: tools.add_walls(p, *args[:1]),
+              "export": lambda: share.main(p, "export", args), "import": lambda: share.main(p, "import", args), "release": lambda: tools.release(p, "--now" in args), "upgrade": lambda: tools.upgrade(p),
               "scene": lambda: scenes.main(p, args), "keep-wall": lambda: tools.keep_wall(p, *args[:2]), "drop-wall": lambda: tools.drop_wall(p, *args[:1]),
               "cursors": lambda: cursors.main(p, args),
               "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),

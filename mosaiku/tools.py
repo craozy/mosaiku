@@ -18,6 +18,7 @@ from . import hypr, settings, theme
 from .apps import EDIT
 from .i18n import T
 from .journal import Journal
+from .paths import REPO
 from .shellctl import end, ipc, procs, spawn
 
 
@@ -99,6 +100,20 @@ def add_walls(p, url=""):
 
 
 MADE = ("teselas", "dunas", "cintas", "ciudad", "aurora", "mar", "bosque")
+
+
+def recipe_of(src):
+    """la receta limpia de un fondo hecho con lo que trae Mosaiku, de un archivo o de su contenido; None si no lo es"""
+    try:
+        if isinstance(src, str):
+            with open(src) as f:
+                src = f.read(1 << 16)
+        r = json.loads(src)
+        out = {"style": r["style"], "seed": int(r["seed"]), "size": int(r["size"]), "colors": [str(c) for c in r["colors"]], "light": bool(r.get("light")), "w": int(r["w"]), "h": int(r["h"]), "live": bool(r.get("live"))}
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
+        return None
+    good = out["style"] in MADE and 0 <= out["seed"] <= 99999 and 0 <= out["size"] <= 100 and 0 < out["w"] < 20000 and 0 < out["h"] < 20000 and len(out["colors"]) == 6 and all(re.fullmatch("#[0-9a-f]{6}", c) for c in out["colors"])
+    return out if good else None
 
 
 def keep_wall(p, shot, recipe):
@@ -696,6 +711,73 @@ def updates(p):
     """[paquete, ...] pendientes; la lista vacía también es una respuesta"""
     print(json.dumps([x.split()[0] for x in out("checkupdates", timeout=90).splitlines() if x.strip()]))
     return 0
+
+
+# ---------------------------------------------------------------- la propia versión de Mosaiku
+LATEST = "https://api.github.com/repos/craozy/mosaiku/releases/latest"
+
+
+def version_now():
+    try:
+        with open(f"{REPO}/VERSION") as f:
+            return f.read().strip()
+    except OSError:
+        return ""
+
+
+def number(v):
+    m = re.fullmatch(r"v?(\d{1,4})\.(\d{1,4})\.(\d{1,4})", str(v))
+    return tuple(map(int, m.groups())) if m else ()
+
+
+def release(p, now=False):
+    """si hay una versión más nueva publicada. Pregunta a GitHub una vez al día como mucho, sin decirle nada de este equipo"""
+    f, mine, d = f"{p.state}/release.json", version_now(), {}
+    try:
+        with open(f) as h:
+            d = json.load(h)
+        if not isinstance(d, dict):
+            d = {}
+    except (OSError, ValueError):
+        pass
+    if now or not 0 <= time.time() - (d.get("asked") or 0) < 20 * 3600:
+        try:
+            r = fetch(LATEST)
+            if number(r["tag_name"]):
+                d["latest"] = r["tag_name"].lstrip("v")
+            d["asked"] = int(time.time())
+        except (OSError, ValueError, KeyError, TypeError):
+            emit({"mine": mine, "error": "net", **({"new": d["latest"]} if number(d.get("latest")) > number(mine) else {})})
+            return 0
+    new = d["latest"] if number(d.get("latest")) > number(mine) else ""
+    first = bool(new) and d.get("told") != new         # de cada una se avisa una vez
+    if first:
+        d["told"] = new
+    theme.save_json(f, d)
+    emit({"mine": mine, "new": new, "first": first})
+    return 0
+
+
+def upgrade(p):
+    """trae lo último a la carpeta desde la que se instaló y actualiza. Si alguien trabaja en ella, no la toca"""
+    from . import actions
+    d = actions.source(p)
+    git = lambda *a: subprocess.run(["git", "-C", d, *a], stdin=subprocess.DEVNULL, capture_output=True, text=True, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    why = ("" if d else T("No se encuentra la carpeta de Mosaiku. Descárgala y ejecuta ./install.sh en ella."))
+    if not why and git("rev-parse", "--git-dir").returncode:
+        why = T("%1 no es un repositorio de git: descarga la versión nueva y ejecuta ./install.sh en ella.", d)
+    if not why and git("status", "--porcelain", "--untracked-files=no").stdout.strip():
+        why = T("En %1 hay cambios sin guardar. Guárdalos y ejecuta «git pull» y «mosaiku update».", d)
+    if not why and git("branch", "--show-current").stdout.strip() != "main":
+        why = T("%1 no está en la rama main. Cámbiala y ejecuta «git pull» y «mosaiku update».", d)
+    if not why:
+        print(T("Trayendo la versión nueva…"), flush=True)
+        r = git("pull", "--ff-only")
+        why = r.stderr.strip() if r.returncode else ""
+    if why:
+        print(why)
+        return 1
+    return subprocess.run([sys.executable, "-P", "-m", "mosaiku", "update"], env={**os.environ, "PYTHONPATH": d}).returncode
 
 
 # ---------------------------------------------------------------- red: tiempo y letras

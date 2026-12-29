@@ -32,7 +32,7 @@ cd mosaiku
 ./install.sh
 ```
 
-Guarda esa carpeta: `mosaiku update` toma de ahí las versiones nuevas (`git pull` y `mosaiku update`).
+Guarda esa carpeta: por ella llegan las versiones nuevas. Mosaiku avisa cuando hay una, y `mosaiku upgrade` la trae y la instala.
 
 Se abre un instalador que enseña lo que va a hacer y no cambia nada hasta que pulsas Instalar. Guarda lo tuyo, pide la contraseña para los paquetes y traslada tus monitores, teclado y apps.
 
@@ -56,6 +56,11 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 | tmux | Paneles y pestañas en la terminal, casi todo con Alt. Super+Intro abre kitty con tu sesión, Super+Alt+Intro una suelta y Super+Alt+K enseña sus atajos |
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
+
+## Perfiles y ajustes compartidos
+
+- Los **perfiles** (Ajustes → Perfiles) guardan juntos un fondo, sus colores, los sonidos y los avisos, y los vuelven a poner con un clic, con `mosaiku profile NOMBRE` o todos los días a la hora que elijas.
+- **Llévate tus ajustes** (Ajustes → Acerca de): expórtalos a un archivo `.mosaiku` e impórtalo en otro equipo, o dáselo a alguien. No lleva datos personales, un archivo importado no puede ejecutar nada y se puede deshacer.
 
 ## Volver atrás
 
@@ -86,7 +91,7 @@ Todos los atajos están en Ajustes → Atajos y se pueden cambiar.
 
 ## Órdenes
 
-`mosaiku` a secas las enseña todas. Las más útiles: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku update`, `mosaiku theme IMAGEN`, `mosaiku lock`, `mosaiku greeter preview`.
+`mosaiku` a secas las enseña todas. Las más útiles: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku upgrade`, `mosaiku theme IMAGEN`, `mosaiku lock`, `mosaiku greeter preview`.
 
 ## Dónde está cada cosa
 

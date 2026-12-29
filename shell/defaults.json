@@ -53,6 +53,8 @@
   "camera": {"on": false, "effect": "blur", "image": ""},
   "weather": {"city": ""},
   "settings_open": ["aspecto"],
+  "profiles": [],
+  "update_check": true,
   "guide_done": false,
   "news_seen": ""
 }

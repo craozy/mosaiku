@@ -32,7 +32,7 @@ cd mosaiku
 ./install.sh
 ```
 
-Keep that folder: `mosaiku update` takes new versions from it (`git pull`, then `mosaiku update`).
+Keep that folder: new versions come through it. Mosaiku tells you when there is one, and `mosaiku upgrade` brings it and installs it.
 
 The installer shows what it is going to do and changes nothing until you press Install. It backs up what is yours, asks for the password to install packages, and carries over your monitors, keyboard and apps.
 
@@ -56,6 +56,11 @@ The *Apps* step offers one for each everyday job. They come selected and you can
 | tmux | Panes and tabs in the terminal, almost all with Alt. Super+Enter opens kitty with your session, Super+Alt+Enter a separate one, and Super+Alt+K shows its shortcuts |
 
 AUR packages are always installed with paru; if it is missing, `paru-bin` is installed first. Without questions: `./install.sh --yes --apps strata,zsh`.
+
+## Profiles and sharing
+
+- **Profiles** (Settings → Profiles) keep a wallpaper, colors, sounds and notifications together, and bring them back with a click, with `mosaiku profile NAME` or every day at a time you choose.
+- **Take your settings with you** (Settings → About): export them to a `.mosaiku` file and import it on another computer, or give it to someone. It carries no personal data, an imported file can't run anything, and importing can be undone.
 
 ## Go back
 
@@ -86,7 +91,7 @@ They are all in Settings → Shortcuts, and can be changed.
 
 ## Commands
 
-`mosaiku` on its own lists them all. The most useful: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku update`, `mosaiku theme IMAGE`, `mosaiku lock`, `mosaiku greeter preview`.
+`mosaiku` on its own lists them all. The most useful: `mosaiku status`, `mosaiku start`, `mosaiku stop`, `mosaiku upgrade`, `mosaiku theme IMAGE`, `mosaiku lock`, `mosaiku greeter preview`.
 
 ## Where things are
 

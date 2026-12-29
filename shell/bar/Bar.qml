@@ -53,7 +53,7 @@ PanelWindow {
     property int tight: 0
     readonly property real spare: width / k - (notch ? 100 : 44) - zl.want - zr.want - Math.max(notch ? 120 : 0, zc.want) - rec.width
     // aparece o se va algo: se vuelve a probar holgado
-    readonly property string mix: [Media.there, Batt.there, Tray.items.length, Audio.listeners.length, Extra.updates.length > 0, Extra.recSince > 0].join()
+    readonly property string mix: [Media.there, Batt.there, Tray.items.length, Audio.listeners.length, Extra.news > 0, Extra.recSince > 0].join()
     onMixChanged: { tight = 0; fit.restart(); }
     onSpareChanged: fit.restart()
     onWidthChanged: { tight = 0; fit.restart(); }

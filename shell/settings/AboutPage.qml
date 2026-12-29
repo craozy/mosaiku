@@ -32,10 +32,22 @@ Page {
     }
     LGroup {
         width: parent.width
-        Opt { title: Tr.t("Versión"); sub: "Mosaiku " + pg.version; Btn { text: Tr.t("Novedades"); onClicked: Ui.show("news", Hypr.screen) } }
+        Opt {
+            title: Tr.t("Versión")
+            sub: "Mosaiku " + pg.version + (Extra.fresh ? ". " + Tr.t("Hay una nueva: %1", Extra.fresh) : Extra.freshSaid ? ". " + Extra.freshSaid : "")
+            Btn { text: Tr.t("Novedades"); kind: "text"; onClicked: Ui.show("news", Hypr.screen) }
+            Btn { visible: !Extra.fresh; text: Extra.asking ? Tr.t("Buscando…") : Tr.t("Comprobar"); icon: "refresh"; enabled: !Extra.asking; onClicked: Extra.askFresh(true) }
+            Btn { visible: Extra.fresh !== ""; kind: "filled"; text: Tr.t("Actualizar"); icon: "download"; onClicked: Env.run("term", "upgrade") }
+        }
+        OptSw { key: "update_check"; title: Tr.t("Avisar de versiones nuevas"); sub: Tr.t("Pregunta a GitHub una vez al día, sin enviar nada de tu equipo"); onFlipped: v => { if (v) Extra.askFresh(true); else Extra.fresh = ""; } }
         Opt { title: Tr.t("Este equipo"); sub: pg.sys }
         Opt { title: Tr.t("Guía de inicio"); Btn { text: Tr.t("Abrir"); onClicked: { Ui.settings = false; Ui.show("guide", Hypr.screen); } } }
         Opt { title: Tr.t("Tus ajustes"); sub: "~/.config/mosaiku/settings.json"; Btn { text: Tr.t("Ver carpeta"); onClicked: Env.launch("xdg-open ~/.config/mosaiku") } }
+    }
+    Head { text: Tr.t("Llevarte tus ajustes") }
+    ShareBox { width: parent.width }
+    LGroup {
+        width: parent.width
         Opt {
             title: Tr.t("Volver a la configuración anterior")
             sub: pg.sure ? Tr.t("Se abre la terminal y allí te lo vuelve a preguntar antes de tocar nada.") : Tr.t("Deja todo como estaba antes de Mosaiku")

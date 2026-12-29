@@ -1,4 +1,40 @@
 {
+ "1.1.0": {
+  "es": [
+   {
+    "i": "tune",
+    "t": "Perfiles",
+    "d": "Fondo, colores, sonidos y avisos que cambian juntos, con un clic o a su hora. Ajustes → Perfiles"
+   },
+   {
+    "i": "ios_share",
+    "t": "Llévate tus ajustes",
+    "d": "Expórtalos a un archivo e impórtalos en otro equipo. Ajustes → Acerca de"
+   },
+   {
+    "i": "download",
+    "t": "Avisa cuando hay versión nueva",
+    "d": "Y se actualiza con un botón"
+   }
+  ],
+  "en": [
+   {
+    "i": "tune",
+    "t": "Profiles",
+    "d": "Wallpaper, colors, sounds and notifications that change together, with a click or at their time. Settings → Profiles"
+   },
+   {
+    "i": "ios_share",
+    "t": "Take your settings with you",
+    "d": "Export them to a file and import them on another computer. Settings → About"
+   },
+   {
+    "i": "download",
+    "t": "It tells you when there's a new version",
+    "d": "And updates with one button"
+   }
+  ]
+ },
  "1.0.0": {
   "es": [
    {

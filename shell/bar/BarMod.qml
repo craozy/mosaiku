@@ -129,7 +129,7 @@ Item {
     Component { id: prv3; PrvB { w_: 22 + 27 + 18; G { name: m.mic ? "mic" : "videocam" } Bars { n: 4; mic: true; run: m.run && m.spy } } }
 
     // ---------------- actualizaciones: con cero, no ocupa sitio
-    readonly property int upn: inert && !Extra.updates.length ? 3 : Extra.updates.length
+    readonly property int upn: inert && !Extra.news ? 3 : Extra.news
     component UpdB: B { property real w_: 0; visible: m.upn > 0; width: m.upn > 0 ? Math.max(40, w_) : 0; tip: Tr.t("Actualizaciones"); onClicked: m.open("updates") }
     Component { id: upd0; UpdB { w_: 49 + un0.width; G { name: "deployed_code_update" } L { id: un0; text: m.upn } } }
     Component { id: upd1; UpdB { on: true; w_: 22 + un1.width; L { id: un1; text: m.upn === 1 ? Tr.t("1 nueva") : Tr.t("%1 nuevas", m.upn); color: Col.inkPc } } }
