@@ -53,11 +53,16 @@ Singleton {
         onRunningChanged: if (!running) x.bars = Array(24).fill(0)
     }
 
-    // ---- cámara en uso: quién tiene abierto /dev/video*
-    property bool camOn: false
+    // ---- cámara en uso: qué programas tienen abierto /dev/video*. Un solo find: con un readlink por archivo gastaba medio núcleo
+    property var cams: []
+    readonly property bool camOn: cams.length > 0
     property int camWatch: 0
     Timer { interval: 4000; repeat: true; triggeredOnStart: true; running: x.camWatch > 0; onTriggered: cam.running = true }
-    Process { id: cam; command: ["sh", "-c", "for f in /proc/[0-9]*/fd/*; do case $(readlink \"$f\" 2>/dev/null) in /dev/video*) echo 1; exit;; esac; done; echo 0"]; stdout: StdioCollector { onStreamFinished: x.camOn = text.trim() === "1" } }
+    Process {
+        id: cam
+        command: ["sh", "-c", "ls /dev/video* >/dev/null 2>&1 || exit 0; find /proc/[0-9]*/fd -maxdepth 1 -lname '/dev/video*' -printf '%h\\n' 2>/dev/null | sort -u | while read -r d; do cat \"${d%/fd}/comm\" 2>/dev/null; done | sort -u"]
+        stdout: StdioCollector { onStreamFinished: { const l = text.trim().split("\n").filter(s => s); if (l.join() !== x.cams.join()) x.cams = l; } }
+    }
 
     // ---- grabación y otras luces
     property real recSince: 0

@@ -6,14 +6,15 @@ import qs.services
 Item {
     id: v
     property bool shown: false
+    property bool unseen: false
     MediaPlayer {
         id: player
         source: Walls.url(Wall.source)
         loops: MediaPlayer.Infinite
         videoOutput: out
-        readonly property bool go: !Game.rest
+        readonly property bool go: !Game.rest && !v.unseen
         onGoChanged: go ? play() : pause()
-        Component.onCompleted: play()
+        Component.onCompleted: play()      // aunque esté tapado: hace falta su primer fotograma
         onPositionChanged: at => { if (at > 0) v.shown = true; }
         onErrorOccurred: v.shown = false
     }

@@ -86,6 +86,15 @@ class Texts(unittest.TestCase):
         for k in used:
             self.assertEqual(sorted(re.findall(r"%\d", k)), sorted(re.findall(r"%\d", en[k])), k)
 
+    def test_en_reposo_no_gasta(self):
+        for f in glob.glob(f"{REPO}/shell/**/*.qml", recursive=True):
+            t = read(f)
+            # mirar cada archivo abierto del sistema con un proceso gastaba medio núcleo, siempre
+            self.assertNotRegex(t, r"for \w+ in /proc/\[0-9\]\*/fd/\*", f)
+            # lo que gira sin parar va con Beat: una sola animación así redibuja la barra al ritmo de la pantalla
+            self.assertNotRegex(t, r"NumberAnimation on (turn|rotation|phase|ph) \{[^}]*Infinite" if "/bar/" in f or f.endswith(("Wave.qml", "Widget.qml")) else r"(?!)", f)
+        self.assertTrue(os.path.getsize(f"{REPO}/shell/ui/wave.frag.qsb"))
+
     def test_ajustes_no_pierde_paginas(self):
         t = read(f"{REPO}/shell/settings/Settings.qml")
         groups = t[t.index("readonly property var groups"):t.index("readonly property var pages")]

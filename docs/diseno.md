@@ -201,6 +201,7 @@ Estructura interna del código, formato exacto de ajustes, conversión de los mu
 - **Colores «expresivos»:** el esquema `expressive` de matugen cambia el matiz del fondo (la noche estrellada salía verde). Se usa `vibrant` con el terciario sacado del color opuesto.
 - **Conexión propia con Hyprland:** el módulo de Hyprland de Quickshell 0.3.2 libera memoria que Qt aún usa y la interfaz se cae. Hay una prueba que impide volver a importarlo.
 - **Muelles en 9 tramos:** Qt reserva sitio para 10 por curva y no comprueba si hay más. También hay prueba.
+- **Gasto en reposo:** lo que se mueve sin parar va al pulso de `core/Tick.qml`, 30 por segundo y el mismo para todo (`ui/Beat.qml`); una sola `NumberAnimation` sin fin redibuja la barra al ritmo de la pantalla. Los fondos que se mueven se paran cuando las ventanas en mosaico tapan el escritorio (`Hypr.buried`). La cámara en uso se mira con un solo `find`.
 - **Memoria:** el asignador de Quickshell guardaba la memoria libre; con un ajuste al arrancar baja de 490 a unos 300 MB.
 - **Fondos animados** (GIF y vídeo): los colores, el bloqueo y el acceso salen de un fotograma. Se pausan a pantalla completa y en modo juego.
 - **Luz nocturna y selector de color** con `hyprsunset` y `hyprpicker`, de los repositorios oficiales, en vez de herramientas de AUR.
