@@ -1,4 +1,30 @@
 {
+ "1.2.1": {
+  "es": [
+   {
+    "i": "download_done",
+    "t": "Instalar en un equipo nuevo",
+    "d": "Avisa si el sistema está sin actualizar, enciende la red si nadie la lleva y dice cómo entrar"
+   },
+   {
+    "i": "web_asset",
+    "t": "Zen listo desde el principio",
+    "d": "Sus colores y las apps web funcionan sin tener que abrirlo antes"
+   }
+  ],
+  "en": [
+   {
+    "i": "download_done",
+    "t": "Installing on a new computer",
+    "d": "It tells you when the system is out of date, turns the network on if nothing runs it, and says how to get in"
+   },
+   {
+    "i": "web_asset",
+    "t": "Zen ready from the start",
+    "d": "Its colors and web apps work without opening it first"
+   }
+  ]
+ },
  "1.2.0": {
   "es": [
    {

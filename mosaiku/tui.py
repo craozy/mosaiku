@@ -39,6 +39,9 @@ def settle(t, stiff=380.0, drag=31.2):
 
 
 # ---------------------------------------------------------------- bloques
+OFF = "· " if os.environ.get("TERM") == "linux" else "□ "     # la letra de la consola no tiene □ y pone una almohadilla
+
+
 @dataclass
 class Choice:
     """elegir uno, o encender y apagar varios (many)"""
@@ -296,7 +299,7 @@ class Guide:
         if b.title:
             self.sheet.write((self.sheet.cols - len(b.title)) // 2 if centered else x + self.slide, y, b.title, SNOW if mine and not centered else HUSH, k, bold=mine)
             y += 1
-        labels = [("■ " if b.on(v) else "□ ") + n if b.many else n for v, n in b.options]
+        labels = [("■ " if b.on(v) else OFF) + n if b.many else n for v, n in b.options]
         sizes = [self.size(n) for n in labels]
         at = start = (self.sheet.cols - sum(sizes) - len(sizes) + 1) // 2 if centered else x
         high = 3 if self.roomy else 1

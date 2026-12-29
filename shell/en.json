@@ -1300,5 +1300,11 @@
  "Figura viajera": "Travelling shape",
  "Números de los espacios": "Workspace numbers",
  "En los diseños que los llevan": "In the designs that show them",
- "Espacio %1": "Workspace %1"
+ "Espacio %1": "Workspace %1",
+ "Suele pasar cuando el sistema lleva días sin actualizarse.": "This usually happens when the system has not been updated for a while.",
+ "¿Actualizar el sistema entero (sudo pacman -Syu) y seguir?": "Update the whole system (sudo pacman -Syu) and go on?",
+ "pacman no pudo instalar los paquetes. Actualiza con «%1» y vuelve a probar": "pacman couldn’t install the packages. Update with “%1” and try again",
+ "Zen aún no tiene perfil: ábrelo una vez y ejecuta «mosaiku update» para sus colores y las apps web.": "Zen has no profile yet: open it once and run “mosaiku update” to get its colors and web apps.",
+ "La red la lleva %1 y se queda así. Para elegir el wifi desde Mosaiku hace falta NetworkManager.": "%1 runs your network and stays that way. To pick a Wi-Fi network from Mosaiku you need NetworkManager.",
+ "Para entrar, escribe en la consola: %1": "To start it, type in the console: %1"
 }

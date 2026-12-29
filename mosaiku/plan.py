@@ -37,6 +37,9 @@ class Options:
     def wanted(self):
         """[(paquete, viene de AUR)]"""
         out = [(p, False) for p in CORE]
+        # algo pide «jack» y pacman elegiría jack2, que no se entiende con PipeWire. Quien ya tenga uno se queda con el suyo
+        if not {"jack", "jack2", "pipewire-jack"} & self.have:
+            out.append(("pipewire-jack", False))
         if self.greeter:
             out.append(("greetd", False))
         for k in EXTRAS:
@@ -112,6 +115,8 @@ class Options:
         # solo cuando el servicio llega con Mosaiku: si ya estaba y la persona lo tiene apagado, sus motivos tendrá
         if ("bluez", False) in self.missing():
             out.append(("bluetooth", "Bluetooth", False))
+        if ("networkmanager", False) in self.missing():
+            out.append(("network", T("Red"), False))
         if self.greeter:
             out.append(("greeter", T("Pantalla de acceso"), False))
         out.append(("verify", T("Comprobación"), True))

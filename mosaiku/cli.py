@@ -101,7 +101,7 @@ def install(p, args, update=False):
             print("  ! " + w)
         print(T("No se ha cambiado nada."))
         return 0
-    ins = actions.Install(o, skip_packages=nopk)
+    ins = actions.Install(o, skip_packages=nopk, ask=None if yes else tui.ask)
     with tui.Progress(T("actualizando") if was else T("instalando")) as pr:
         try:
             ok = ins.go(pr.step)
@@ -124,7 +124,8 @@ def install(p, args, update=False):
     done += [("", s) for s in ins.todo]
     live = hypr.running()
     if o.hypr == "new" and not live:
-        done.append(("", T("Cierra la sesión y entra en Hyprland: Mosaiku arranca con ella.")))
+        done.append(("", T("Cierra la sesión y entra en Hyprland: Mosaiku arranca con ella.") if system.greeter_on() else
+                     T("Para entrar, escribe en la consola: %1", "start-hyprland")))
     done.append(("", T("Atajos para empezar: Super+Espacio apps, Super+D panel, Super+Tab ventanas, Super+K todos.")))
     tui.lines(done)
     if live and not nopk:
