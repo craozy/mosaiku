@@ -4,7 +4,7 @@
 Un sway sin pantalla hace de compositor y un hyprctl de mentira contesta por Hyprland. Todo en una carpeta de paso, sin los buses del sistema:
 no toca nada del equipo. Pasa por todos los paneles y todas las páginas de Ajustes, en oscuro y en claro, en español y en inglés.
 
-  python3 tests/smoke.py [carpeta para las capturas]        (necesita sway, quickshell, grim y dbus)
+  python3 tests/smoke.py [carpeta para las capturas]        (necesita sway, quickshell, grim, dbus, matugen y magick)
 """
 import json
 import os
@@ -74,6 +74,11 @@ else: print("ok")
     env = {"HOME": home, "XDG_RUNTIME_DIR": rt, "PATH": f"{bins}:{os.environ['PATH']}", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8", "USER": "prueba", "SHELL": "/bin/sh",
            "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={rt}/no-hay", "WLR_BACKENDS": "headless", "WLR_RENDERER": "pixman", "WLR_LIBINPUT_NO_DEVICES": "1", "LIBGL_ALWAYS_SOFTWARE": "1", "QS_NO_RELOAD_POPUP": "1",
            **{k: os.environ[k] for k in ("LD_LIBRARY_PATH",) if k in os.environ}}
+    # los colores salen del tema: sin hacerlo, el claro se veía oscuro
+    made = subprocess.run([sys.executable, "-P", "-c", "import sys; from mosaiku import theme; from mosaiku.paths import Paths; print(theme.apply(Paths(), sys.argv[1], apps=False, light=sys.argv[2] == '1')['colors']['surface'])",
+                           f"{REPO}/assets/wallpapers/mosaiku-{'amanecer' if light else 'noche'}.jpg", "01"[light]], env={**env, "PYTHONPATH": REPO}, capture_output=True, text=True)
+    if made.returncode or (int(made.stdout.strip()[1:3], 16) > 128) != light:
+        return [f"el tema no salió: {made.stdout} {made.stderr[-800:]}"]
     log, bad, procs = f"{d}/qs.log", [], []
     try:
         with open(f"{d}/sway.log", "w") as o:
@@ -137,7 +142,7 @@ else: print("ok")
 
 
 def main():
-    lost = [c for c in ("sway", "quickshell", "grim", "dbus-run-session") if not shutil.which(c)]
+    lost = [c for c in ("sway", "quickshell", "grim", "dbus-run-session", "matugen", "magick") if not shutil.which(c)]
     if lost:
         print("falta", ", ".join(lost))
         return 2
