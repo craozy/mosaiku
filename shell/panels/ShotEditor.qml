@@ -75,10 +75,11 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: Math.max(16, Math.min(76, ed.height * 0.045))
                     width: tr.implicitWidth + 16; height: 56
-                    radius: 28
+                    radius: Mat.on ? 20 : 28
                     color: Col.mid
+                    Relief { h: Mat.pod }
                     component Cut: Rectangle { width: 1; height: 40; color: Col.thin }
-                    component T: IcBtn { ink: on ? Col.inkPc : Col.on; fill: on ? Col.pc : "transparent"; glyph: 21; onHoveredChanged: tips.over(this, hovered); onActiveFocusChanged: tips.over(this, activeFocus) }
+                    component T: IcBtn { ink: on ? (Mat.on ? Col.inkP : Col.inkPc) : Col.on; fill: on ? (Mat.on ? Col.p : Col.pc) : "transparent"; glyph: 21; onHoveredChanged: tips.over(this, hovered); onActiveFocusChanged: tips.over(this, activeFocus) }
                     Row {
                         id: tr
                         anchors.centerIn: parent
@@ -109,8 +110,9 @@ Scope {
                     y: bar.y + 64
                     z: 3
                     width: sr.implicitWidth + 16; height: 56
-                    radius: 28
-                    color: Col.high
+                    radius: Mat.on ? 20 : 28
+                    color: Mat.on ? Col.mid : Col.high
+                    Relief { h: Mat.pod }
                     visible: ed.tool === "stk"
                     Row { id: sr; anchors.centerIn: parent; spacing: 3; Repeater { model: ed.stickers; IcBtn { required property var modelData; required property int index; icon: modelData[0]; tip: Tr.t("Pegatina %1", index + 1); glyph: 22; on: ed.stk === index; ink: on ? Col.inkPc : Col.on; fill: on ? Col.pc : "transparent"; onClicked: ed.stk = index } } }
                 }
@@ -157,7 +159,7 @@ Scope {
                                     id: typing
                                     visible: false
                                     property real px: 20
-                                    font { family: Cfg.d.font || "Google Sans Flex"; pixelSize: px; weight: 700 }
+                                    font { family: Mat.font; pixelSize: px; weight: 700 }
                                     color: ed.inks[ed.ink][0]
                                     // sin dejar pasar la tecla: Intro con el editor guarda
                                     Keys.onReturnPressed: ed.finish()
@@ -324,8 +326,9 @@ Scope {
                     Rectangle {
                         anchors.centerIn: parent
                         width: 400; height: ask.height + 48
-                        radius: 32
-                        color: Col.high
+                        radius: Mat.on ? 24 : 32
+                        color: Mat.on ? Col.mid : Col.high
+                        Relief { h: Mat.slab }
                         MouseArea { anchors.fill: parent }
                         Column {
                             id: ask

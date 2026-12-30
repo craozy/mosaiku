@@ -111,6 +111,8 @@ Referencia: documentación oficial de Material 3 Expressive y valores del códig
 
 **Color.** matugen genera todos los roles de Material 3 (primario, secundario, terciario, error, contenedores, `on*`, superficies, contornos) y se guardan en `colors.json`. Durante la migración se mantienen alias para el código heredado: `bg`→surface, `bg_alt`→surfaceContainerHigh, `outer`→surfaceContainerLowest, `mid`→secondary, `dim`→outline, `fg`→primary, `bright`→primaryFixed, `text`→onSurface. El texto sobre un relleno usa su rol `on*`, no `surface`. Los alias se eliminan al terminar la fase 7. Ningún componente nuevo escribe colores a mano.
 
+**Material.** Plano, el de siempre, o en relieve: losas de arcilla crema o grafito, teclas que se hunden al pulsarlas y surcos para lo que guarda algo dentro. La luz viene de arriba. El acento sale del color vivo que más ocupa en el fondo, en un tono medio con tinta oscura encima, y el terciario es coral. Las ventanas llevan el mismo canto. La letra es Rubik.
+
 **Fondo.** La imagen se tiñe a dos tonos por defecto y se puede ver original; la elección se recuerda. Se mantienen la paleta automática y las 19 con nombre. Colección: los tres paisajes de piezas incluidos y los clásicos de dominio público, que se descargan al instalar. Sin red, se instala con los que vienen incluidos.
 
 **Apps que siguen los colores y el modo.** kitty, foot, alacritty, btop, cava, spotify-player, Vesktop, Zen Browser, GTK 3 y 4 y Qt. Solo se tocan las que estén instaladas y cada una se puede desactivar en Ajustes.

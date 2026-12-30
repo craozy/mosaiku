@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import qs.core
@@ -13,6 +14,7 @@ PanelWindow {
     readonly property var c: Cfg.d.dock
     readonly property string pos: ["left", "right"].includes(c.pos) ? c.pos : "bottom"
     readonly property bool tall: pos !== "bottom"
+    readonly property int air: Mat.on ? 8 : 4         // entre pieza y pieza
     readonly property real size: Math.max(36, Math.min(88, c.size))
     readonly property real thick: size + 16
     readonly property real room: 252             // sitio para la vista previa y para crecer
@@ -65,7 +67,7 @@ PanelWindow {
     onGroupsChanged: { const ids = Object.keys(groups), keep = run.filter(i => ids.includes(i)), next = [...keep, ...ids.filter(i => !keep.includes(i))]; if (next.join() !== run.join()) run = next; }
     readonly property var order: { const more = run.filter(i => !pins.includes(i) && i !== drag && i !== "set"); return [...pins, ...(pins.length && more.length ? ["|1"] : []), ...more, "|2", "set"]; }
     function wide(id) { return id[0] === "|" ? 10 : size; }
-    readonly property var spots: { const o = {}; let at = 8; for (const id of order) { o[id] = at + wide(id) / 2; at += wide(id) + 4; } o.end = at + 4; return o; }
+    readonly property var spots: { const o = {}; let at = 8; for (const id of order) { o[id] = at + wide(id) / 2; at += wide(id) + air; } o.end = at + 8 - air; return o; }
     readonly property real total: spots.end
 
     function entry(id) { return Apps.all.length && !id.startsWith("win:") ? Apps.byId(id) : null; }     // la lista llega poco a poco
@@ -117,8 +119,10 @@ PanelWindow {
             y: w.tall ? a : w.height - height - 12
             width: w.tall ? w.thick : b - a
             height: w.tall ? b - a : w.thick
-            radius: w.thick / 2
-            color: Col.mid
+            radius: Mat.on ? 24 : w.thick / 2
+            color: Mat.on ? Mat.ink : Col.mid
+            RectangularShadow { visible: Mat.on; z: -2; anchors.fill: parent; radius: parent.radius; blur: 20; offset.y: 8; color: Mat.cast }
+            Relief { h: Mat.slab }
             Behavior on color { ATint {} }
         }
         MouseArea {
@@ -132,7 +136,7 @@ PanelWindow {
             property point from
             function along(m) { const p = mapToItem(slide, m.x, m.y); return (w.tall ? p.y : p.x) - w.base; }
             // la pieza bajo el ratón: se deshace el aumento buscando a qué punto del dock sin ampliar cae
-            function hit(m) { const u = along(m); for (const id of w.order) { const s = w.spots[id], h = w.wide(id) / 2 + 2; if (u >= w.warp(s - h) && u < w.warp(s + h)) return id[0] === "|" ? "" : id; } return ""; }
+            function hit(m) { const u = along(m); for (const id of w.order) { const s = w.spots[id], h = w.wide(id) / 2 + w.air / 2; if (u >= w.warp(s - h) && u < w.warp(s + h)) return id[0] === "|" ? "" : id; } return ""; }
             cursorShape: w.hot !== "" ? Qt.PointingHandCursor : Qt.ArrowCursor
             onPositionChanged: m => {
                 w.nose = along(m);
@@ -179,14 +183,14 @@ PanelWindow {
                 width: sep && w.tall ? w.size : side
                 height: sep && !w.tall ? w.size : side
                 opacity: w.drag === app ? 0.25 : 1
-                Rectangle { visible: it.sep; anchors.centerIn: parent; width: w.tall ? 32 : 2; height: w.tall ? 2 : 32; radius: 1; color: Col.thin }
-                Loader { active: !it.sep; anchors.fill: parent; sourceComponent: Component { DockIcon { app: it.app; entry: w.entry(it.app); running: it.wins.length > 0; lit: it.lit; focused: w.keys && w.pickAt === it.app; urgent: it.wins.some(v => Hypr.hot.includes(v.address)); badge: w.badge(it.app); name: w.title(it.app) } } }
+                Rectangle { visible: it.sep; anchors.centerIn: parent; width: w.tall ? 32 : 2; height: w.tall ? 2 : 32; radius: 1; color: Mat.on ? Mat.edge(Mat.ink) : Col.thin }
+                Loader { active: !it.sep; anchors.fill: parent; sourceComponent: Component { DockIcon { app: it.app; entry: w.entry(it.app); running: it.wins.length > 0; lit: it.lit; here: it.on; focused: w.keys && w.pickAt === it.app; urgent: it.wins.some(v => Hypr.hot.includes(v.address)); badge: w.badge(it.app); name: w.title(it.app) } } }
                 Rectangle {
                     readonly property real long: it.on ? 24 : it.wins.length > 1 ? 16 : 8
                     visible: it.wins.length > 0
                     width: w.tall ? 4 : long; height: w.tall ? long : 4
                     radius: 2
-                    color: it.on ? Col.p : Col.line
+                    color: it.on ? Col.p : Mat.on ? "#8d857c" : Col.line
                     Behavior on width { AFast {} }
                     Behavior on height { AFast {} }
                     x: w.pos === "left" ? -6 - it.rise : w.pos === "right" ? it.width + 2 + it.rise : (it.width - width) / 2
@@ -217,7 +221,7 @@ PanelWindow {
         off = far > size * 0.6;
         const rest = pinned.filter(i => i !== drag);
         let i = 0, at = 8;
-        for (const id of rest) { if (u > at + size / 2) i++; at += size + 4; }
+        for (const id of rest) { if (u > at + size / 2) i++; at += size + air; }
         // una abierta sin anclar solo se ancla si se lleva hasta las ancladas
         const keep = pinned.includes(drag) || u < at + size / 2;
         const next = off || !keep ? rest : [...rest.slice(0, i), drag, ...rest.slice(i)];

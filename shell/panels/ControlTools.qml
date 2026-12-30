@@ -7,7 +7,7 @@ import qs.services
 // capturas y utilidades de pantalla
 Grid {
     id: g
-    columns: 3; spacing: 6
+    columns: 3; spacing: Mat.on ? 11 : 6
     // la captura espera a que el panel se haya ido
     function run(...cmd) { Ui.close(); Quickshell.execDetached(["sh", "-c", "sleep 0.4; exec \"$@\"", "sh", Env.bin, ...cmd]); }
     readonly property bool rec: Extra.recSince > 0
@@ -24,10 +24,12 @@ Grid {
             required property int index
             readonly property bool hot: index === 2 && g.rec
             readonly property bool main: index % 4 === 0
-            readonly property color ink: hot ? Col.inkEc : main ? Col.inkPc : Col.on
-            width: (g.width - 12) / 3; height: 88
-            radius: area.pressed ? 16 : main ? 44 : 24
-            color: hot ? Col.ec : main ? Col.pc : Col.high
+            readonly property color ink: Mat.on ? (hot ? Col.inkT : Col.on) : hot ? Col.inkEc : main ? Col.inkPc : Col.on
+            width: (g.width - 2 * g.spacing) / 3; height: 88
+            radius: Mat.on ? 16 : area.pressed ? 16 : main ? 44 : 24
+            transform: Translate { y: Mat.on && area.pressed ? Mat.key : 0 }
+            Relief { down: area.pressed }
+            color: Mat.on ? (hot ? Col.t : Col.sc) : hot ? Col.ec : main ? Col.pc : Col.high
             Behavior on radius { AFast {} }
             Behavior on color { ATint {} }
             activeFocusOnTab: true

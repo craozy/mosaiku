@@ -35,8 +35,8 @@ Column {
                 width: yr.cell; height: width
                 radius: width * 0.3
                 visible: day <= gr.last
-                color: h > 0 ? Col.p : Col.top
-                opacity: h > 0 ? Math.min(1, 0.3 + h / 10 * 0.7) : 1
+                color: h > 0 ? (Mat.on ? Mat.mix(Mat.rail, Mat.edge(Col.p), Math.min(1, 0.3 + h / 10 * 0.7)) : Col.p) : Mat.on ? Mat.rail : Col.top
+                opacity: h > 0 && !Mat.on ? Math.min(1, 0.3 + h / 10 * 0.7) : 1
             }
         }
     }

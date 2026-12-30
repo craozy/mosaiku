@@ -17,7 +17,7 @@ Singleton {
     property bool settings: false       // la ventana de ajustes va aparte de las capas
     // tamaño de la barra (1 = el de serie) y lo que le quita a la pantalla
     readonly property real barK: Math.max(0.7, Math.min(1.3, (Cfg.d.bar.size || 100) / 100))
-    readonly property int barZone: Math.round((Cfg.d.bar.shape === "notch" ? 50 : 58) * barK)
+    readonly property int barZone: Math.round(((Cfg.d.bar.shape === "notch" ? 50 : 58) + (Mat.on && Cfg.d.bar.pos !== "bottom" ? Mat.pod : 0)) * barK)
 
     function show(name, screenName, extra) {
         if (screenName) screen = screenName;

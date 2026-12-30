@@ -14,10 +14,11 @@ Item {
     width: m.shown * 38; height: 40
     MShape {
         id: fig
-        width: 34; height: 34; y: 3
+        width: 34; height: 34; y: Mat.on ? 2 : 3
         x: ws.at * 38 + 2
         shape: ws.figs[ws.at % ws.figs.length]
         color: Col.p
+        thick: 2.5
         turn: ws.at * 95
         Behavior on x { enabled: ws.born; AMed {} }
         Behavior on turn { enabled: ws.born; AMed {} }

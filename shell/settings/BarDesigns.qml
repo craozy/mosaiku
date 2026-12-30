@@ -30,8 +30,9 @@ Column {
             readonly property bool unused: Mods.lay.off[0].includes(k)
             width: ds.width
             height: gr.height + 58
-            radius: 26
+            radius: Mat.on ? 20 : 26
             color: Col.high
+            Dent {}
             Tx { x: 18; y: 12; text: Mods.name(c.k); w: 700; width: parent.width / 2 - 20 }
             Tx { x: parent.width / 2; y: 12; width: parent.width / 2 - 18; horizontalAlignment: Text.AlignRight; size: 13; color: Col.soft; text: c.unused ? Tr.t("Sin usar en la barra") : Mods.designs[c.k][Mods.des(c.k)] }
             Grid {
@@ -47,8 +48,9 @@ Column {
                         readonly property bool live: modelData > 1
                         width: (ds.width - 28 - 6 * (ds.cols - 1)) / ds.cols
                         height: 112
-                        radius: on ? 30 : 20
-                        color: Col.low
+                        radius: Mat.on ? 16 : on ? 30 : 20
+                        color: Mat.on ? Col.low : Col.low
+                        Relief { h: 0; line: b.on ? 3 : 0 }
                         border.width: on ? 3 : 0; border.color: Col.p
                         clip: true
                         Behavior on radius { AFast {} }
@@ -64,8 +66,9 @@ Column {
                             width: parent.width; height: 64; y: 6
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: ld.width + 8; height: 48; radius: 24
+                                width: ld.width + 8; height: 48; radius: Mat.on ? 17 : 24
                                 color: Col.mid
+                                Relief { h: 4 }
                                 scale: Math.min(1, (b.width - 14) / width)
                                 Loader { id: ld; x: 4; y: 4; active: c.seen; sourceComponent: Component { Item { width: bm.width; height: 40; BarMod { id: bm; k: c.k; des: b.modelData; inert: true } } } }
                             }

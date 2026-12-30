@@ -9,6 +9,7 @@ Item {
     id: i
     required property var app
     property real size: 34
+    property color ink: Col.pi
     readonly property string mode: Cfg.d.launcher.icons
     readonly property string source: mode === "letters" ? "" : Apps.icon(app)
     readonly property bool has: img.status === Image.Ready
@@ -23,7 +24,7 @@ Item {
         visible: i.mode !== "tint"
         layer.enabled: i.mode === "tint"
     }
-    MultiEffect { anchors.fill: parent; visible: i.has && i.mode === "tint"; source: img; brightness: Col.light ? 0 : 0.2; colorization: 1; colorizationColor: Col.p }
+    MultiEffect { anchors.fill: parent; visible: i.has && i.mode === "tint"; source: img; brightness: i.ink.hslLightness < 0.5 ? 0 : 0.2; colorization: 1; colorizationColor: i.ink }
     MShape { anchors.fill: parent; visible: i.source === "" || img.status === Image.Error; shape: Sh.order[i.seed % Sh.order.length]; color: [Col.pc, Col.sc, Col.tc][i.seed % 3] }
     Tx { anchors.centerIn: parent; visible: i.source === "" || img.status === Image.Error; text: Array.from(i.app.name)[0].toUpperCase(); size: i.size * 0.48; w: 700; color: [Col.inkPc, Col.inkSc, Col.inkTc][i.seed % 3] }
 }

@@ -31,7 +31,7 @@ Page {
         visible: Profiles.list.length === 0
         spacing: 10
         topPadding: 24
-        MShape { anchors.horizontalCenter: parent.horizontalCenter; width: 96; height: 96; shape: "c9"; color: Col.sc; Ic { anchors.centerIn: parent; name: "tune"; size: 40; color: Col.inkSc } }
+        MShape { anchors.horizontalCenter: parent.horizontalCenter; width: 96; height: 96; shape: "c9"; color: Mat.on ? Col.p : Col.sc; thick: 5; Ic { anchors.centerIn: parent; name: "tune"; size: 40; color: Mat.on ? Col.inkP : Col.inkSc } }
         Tx { anchors.horizontalCenter: parent.horizontalCenter; text: Tr.t("Todavía no hay perfiles"); color: Col.soft }
     }
     Repeater {

@@ -217,7 +217,7 @@ Layer {
                         visible: b.web ? !b.list.length : Walls.ready && !b.list.length
                         spacing: 10
                         Load { visible: b.web && Walls.webBusy; anchors.horizontalCenter: parent.horizontalCenter }
-                        Ic { visible: !(b.web && Walls.webBusy); anchors.horizontalCenter: parent.horizontalCenter; name: b.web ? (Walls.webFailed ? "cloud_off" : "search_off") : b.group === "fav" ? "favorite" : "wallpaper"; size: 40; color: Col.p }
+                        Ic { visible: !(b.web && Walls.webBusy); anchors.horizontalCenter: parent.horizontalCenter; name: b.web ? (Walls.webFailed ? "cloud_off" : "search_off") : b.group === "fav" ? "favorite" : "wallpaper"; size: 40; color: Col.pi }
                         Tx { anchors.horizontalCenter: parent.horizontalCenter; text: b.web ? (Walls.webBusy ? Tr.t("Buscando fondos…") : Walls.webFailed || Tr.t("Nada con esas palabras para esta pantalla. En inglés suele haber más")) : b.group === "fav" ? Tr.t("Marca un fondo con el corazón y sale aquí") : b.group === "classic" ? Tr.t("Los clásicos se descargan de Wikimedia Commons") : Tr.t("No hay fondos en tu carpeta de imágenes"); color: Col.soft }
                         Btn { visible: b.web && Walls.webFailed !== ""; anchors.horizontalCenter: parent.horizontalCenter; icon: "refresh"; text: Tr.t("Reintentar"); onClicked: b.seek() }
                         Btn { visible: b.group === "classic"; anchors.horizontalCenter: parent.horizontalCenter; icon: "download"; text: Walls.fetching ? Tr.t("Descargando…") : Tr.t("Descargar"); enabled: !Walls.fetching; onClicked: Walls.fetch() }

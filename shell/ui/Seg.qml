@@ -10,7 +10,7 @@ Row {
     property bool fill: false           // reparte el ancho
     property real size: h < 38 ? 14 : 15
     signal pick(var v)
-    spacing: 3
+    spacing: Mat.on ? 0 : 3
     Repeater {
         id: rep
         model: g.options
@@ -23,10 +23,10 @@ Row {
             readonly property bool last: index === rep.count - 1
             readonly property real in_: on ? height / 2 : area.pressed ? 5 : 8
             height: g.h
-            width: g.fill ? (g.width - g.spacing * (rep.count - 1)) / rep.count : row.implicitWidth + (g.h < 38 ? 22 : 28)
-            color: on ? Col.p : Col.top
-            topLeftRadius: first ? height / 2 : in_; bottomLeftRadius: topLeftRadius
-            topRightRadius: last ? height / 2 : in_; bottomRightRadius: topRightRadius
+            width: g.fill ? (g.width - g.spacing * (rep.count - 1)) / rep.count : row.implicitWidth + (g.h < 38 ? 22 : 28) + (Mat.on ? 6 : 0)
+            color: Mat.on ? Col.high : on ? Col.p : Col.top
+            topLeftRadius: Mat.on ? (first ? 14 : 0) : first ? height / 2 : in_; bottomLeftRadius: topLeftRadius
+            topRightRadius: Mat.on ? (last ? 14 : 0) : last ? height / 2 : in_; bottomRightRadius: topRightRadius
             Behavior on topLeftRadius { AFast {} }
             Behavior on topRightRadius { AFast {} }
             Behavior on color { ATint {} }
@@ -36,6 +36,7 @@ Row {
             Accessible.checked: on
             Keys.onReturnPressed: g.pick(modelData.v)
             Keys.onSpacePressed: g.pick(modelData.v)
+            Slot { flat: true; inset: 3; corner: 11; on: b.on }
             Rectangle { anchors.fill: parent; topLeftRadius: b.topLeftRadius; bottomLeftRadius: topLeftRadius; topRightRadius: b.topRightRadius; bottomRightRadius: topRightRadius; color: Col.on; opacity: area.containsMouse && !b.on ? 0.07 : 0 }
             Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: 3; border.color: Col.t; visible: b.activeFocus }
             Row {

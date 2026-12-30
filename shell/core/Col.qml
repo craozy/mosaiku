@@ -13,6 +13,7 @@ Singleton {
     // la primera vez no se funde: desde los de fábrica se vería un destello
     component Fade: Behavior { enabled: col.rev > 0; ColorAnimation { duration: Mo.off ? 0 : 420; easing.type: Easing.OutCubic } }
     property color p: j.primary ?? "#b9c3ff";                       Fade on p {}
+    property color pi: j.primary_ink ?? p                          // el acento para escribir con él sobre el fondo
     property color inkP: j.on_primary ?? "#0a1c70";                  Fade on inkP {}
     property color pc: j.primary_container ?? "#2b3a86";            Fade on pc {}
     property color inkPc: j.on_primary_container ?? "#dde1ff";       Fade on inkPc {}
@@ -21,6 +22,7 @@ Singleton {
     property color sc: j.secondary_container ?? "#434659";          Fade on sc {}
     property color inkSc: j.on_secondary_container ?? "#dfe1f9";     Fade on inkSc {}
     property color t: j.tertiary ?? "#ffb68e";                      Fade on t {}
+    property color ti: j.tertiary_ink ?? t
     property color inkT: j.on_tertiary ?? "#532200";                 Fade on inkT {}
     property color tc: j.tertiary_container ?? "#763300";           Fade on tc {}
     property color inkTc: j.on_tertiary_container ?? "#ffdbca";      Fade on inkTc {}

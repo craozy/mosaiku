@@ -22,12 +22,13 @@ Layer {
                 width: 250; height: list.implicitHeight + 12
                 x: Math.max(12, b.west ? b.px - width : b.px)
                 y: Math.max(12, b.north ? b.py - height : b.py)
-                radius: 28
+                radius: Mat.on ? 22 : 28
                 color: Col.mid
+                Relief { h: Mat.slab }
                 scale: b.in_ ? 1 : 0.9
                 transformOrigin: b.north ? (b.west ? Item.BottomRight : Item.BottomLeft) : b.west ? Item.TopRight : Item.TopLeft
                 Behavior on scale { AMed {} }
-                RectangularShadow { z: -1; anchors.fill: parent; radius: 28; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+                RectangularShadow { z: -1; anchors.fill: parent; radius: 28; blur: Mat.on ? 40 : 28; offset.y: Mat.on ? 20 : 6; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
                 PopBody {
                     id: list

@@ -225,6 +225,9 @@ def look_lines(s, c):
     gap = int(s["gap"])
     out = [f"hl.config({{ general = {{ gaps_in = {gap // 2}, gaps_out = {gap}, float_gaps = {gap}, col = {{ active_border = {rgb('primary')}, inactive_border = {rgb('outline_variant')} }} }}, "
            f"decoration = {{ rounding = {int(s['round'])} }}, misc = {{ background_color = {rgb('surface')}, vrr = {VRR['games']} }} }})"]
+    # en relieve las ventanas también tienen canto: una sombra dura, justo debajo
+    if c.get("material") == "relief":
+        out.append(f"hl.config({{ decoration = {{ shadow = {{ enabled = true, sharp = true, range = 1, render_power = 4, offset = {{ 0, 7 }}, color = {rgb('edge')}, color_inactive = {rgb('edge')} }} }} }})")
     # el editor que usan git, sudoedit y los demás
     if s["apps"].get("editor") in ("mosaiku-nvim.desktop", "nvim.desktop"):
         out += ['hl.env("EDITOR", "nvim")', 'hl.env("VISUAL", "nvim")']

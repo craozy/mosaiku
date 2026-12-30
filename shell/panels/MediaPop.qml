@@ -55,7 +55,7 @@ Layer {
             Column {
                 visible: Media.there && Media.lines.length > 0
                 width: parent.width
-                component Verse: Tx { property int at: 0; readonly property bool here: at === 0; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: here ? 3 : 2; w: 700; size: here ? 24 : 19; lineHeight: 1.1; color: here ? Col.p : Col.on; opacity: here ? 1 : 0.4; text: Media.lines[Media.line + at]?.[1] || (here ? "♪" : "") }
+                component Verse: Tx { property int at: 0; readonly property bool here: at === 0; width: parent.width; wrapMode: Text.Wrap; maximumLineCount: here ? 3 : 2; w: 700; size: here ? 24 : 19; lineHeight: 1.1; color: here ? Col.pi : Col.on; opacity: here ? 1 : 0.4; text: Media.lines[Media.line + at]?.[1] || (here ? "♪" : "") }
                 Verse { at: -1; height: Math.max(25, implicitHeight) }
                 Verse { height: Math.max(32, implicitHeight) }
                 Verse { at: 1; height: Math.max(25, implicitHeight) }

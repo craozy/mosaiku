@@ -31,8 +31,10 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             height: 36
             width: row.implicitWidth + (here ? 24 : apps.length ? 16 : 14)
-            radius: here ? 18 : 12
-            color: here ? Col.pc : hot ? Col.ec : apps.length ? Col.high : "transparent"
+            radius: here && !Mat.on ? 18 : 12
+            Relief { h: 2; on: c.here }
+            Dent { on: !c.here && c.apps.length > 0 }
+            color: here ? (Mat.on ? Col.p : Col.pc) : hot ? Col.ec : apps.length ? Col.high : "transparent"
             Behavior on width { AFast {} }
             Behavior on radius { AFast {} }
             Behavior on color { ATint {} }
@@ -40,7 +42,7 @@ Row {
                 id: row
                 anchors.centerIn: parent
                 spacing: 4
-                Rectangle { visible: !c.apps.length; anchors.verticalCenter: parent.verticalCenter; width: c.here ? 16 : 8; height: 8; radius: 4; color: c.here ? Col.inkPc : Col.thin; Behavior on width { AFast {} } }
+                Rectangle { visible: !c.apps.length; anchors.verticalCenter: parent.verticalCenter; width: c.here ? 16 : 8; height: 8; radius: 4; color: c.here ? (Mat.on ? Col.inkP : Col.inkPc) : Col.thin; Behavior on width { AFast {} } }
                 Repeater {
                     model: c.apps.slice(0, ws.most)
                     Item {
@@ -53,11 +55,11 @@ Row {
                         scale: c.here ? 1.05 : 0.88
                         Behavior on opacity { AFade {} }
                         Behavior on scale { AFast {} }
-                        Loader { anchors.centerIn: parent; active: !!ap.entry; sourceComponent: Component { LauncherIcon { app: ap.entry; size: 20 } } }
-                        Ic { anchors.centerIn: parent; visible: !ap.entry; name: ap.ours ? "settings" : "web_asset"; size: 19; color: c.here ? Col.inkPc : Col.soft }
+                        Loader { anchors.centerIn: parent; active: !!ap.entry; sourceComponent: Component { LauncherIcon { app: ap.entry; size: 20; ink: Mat.on && c.here ? Col.inkP : Col.pi } } }
+                        Ic { anchors.centerIn: parent; visible: !ap.entry; name: ap.ours ? "settings" : "web_asset"; size: 19; color: c.here ? (Mat.on ? Col.inkP : Col.inkPc) : Col.soft }
                     }
                 }
-                Tx { visible: c.apps.length > ws.most; anchors.verticalCenter: parent.verticalCenter; text: "+" + (c.apps.length - ws.most); size: 12; w: 700; color: c.here ? Col.inkPc : c.hot ? Col.inkEc : Col.soft }
+                Tx { visible: c.apps.length > ws.most; anchors.verticalCenter: parent.verticalCenter; text: "+" + (c.apps.length - ws.most); size: 12; w: 700; color: c.here ? (Mat.on ? Col.inkP : Col.inkPc) : c.hot ? Col.inkEc : Col.soft }
             }
             Accessible.role: Accessible.Button
             Accessible.name: Tr.t("Espacio %1", n)

@@ -125,6 +125,9 @@ class Hypr(unittest.TestCase):
             hypr.write(self.p, s)
             self.assertEqual(verify(self.tmp, f"{self.p.hypr}/hyprland.lua"), "config ok")
         self.assertFalse(hypr.write(self.p, s))
+        put(self.p.colors, '{"light": true, "material": "relief", "primary": "#51bd7c", "outline_variant": "#c9b6a1", "surface": "#f4e8dc", "edge": "#cdb8a2"}')
+        self.assertTrue(hypr.write(self.p, s))
+        self.assertEqual(verify(self.tmp, f"{self.p.hypr}/hyprland.lua"), "config ok")
 
     def test_traslado_cachyos(self):
         h = self.p.hypr

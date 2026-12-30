@@ -57,7 +57,7 @@ Layer {
                                         required property int index
                                         title: modelData.t
                                         sub: modelData.d
-                                        lead: Component { Item { implicitWidth: 44; width: 44; height: 44; MShape { anchors.fill: parent; shape: Sh.order[it.index % 8]; color: [Col.pc, Col.tc, Col.sc][it.index % 3] } Ic { anchors.centerIn: parent; name: it.modelData.i; size: 22; color: [Col.inkPc, Col.inkTc, Col.inkSc][it.index % 3] } } }
+                                        lead: Component { Item { implicitWidth: 44; width: 44; height: 44; MShape { anchors.fill: parent; thick: 3; shape: Sh.order[it.index % 8]; color: [Col.pc, Col.tc, Col.sc][it.index % 3] } Ic { anchors.centerIn: parent; name: it.modelData.i; size: 22; color: [Col.inkPc, Col.inkTc, Col.inkSc][it.index % 3] } } }
                                         opacity: 0
                                         transform: Translate { id: sl; y: 22 }
                                         SequentialAnimation { running: true; PauseAnimation { duration: Mo.off ? 0 : 60 + it.index * 55 } ParallelAnimation { AFade { target: it; property: "opacity"; to: 1 } AMed { target: sl; property: "y"; to: 0 } } }

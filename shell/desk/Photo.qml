@@ -22,16 +22,19 @@ Item {
     readonly property string from: card.o.file ?? ""
     onFromChanged: again.restart()
     Timer { id: again; interval: 400; onTriggered: { look.running = false; look.running = true; } }
-    ShapeImage { anchors.fill: parent; source: f.url(f.path); shape: "c4"; visible: f.path !== "" }
+    // en relieve, una copia de papel con su marco
+    Rectangle { visible: Mat.on && f.path !== ""; anchors.fill: parent; radius: 16; color: "#fbf4ea"; Relief { h: Mat.slab } }
+    ShapeImage { anchors.fill: parent; anchors.margins: Mat.on ? 10 : 0; source: f.url(f.path); shape: Mat.on ? "square" : "c4"; visible: f.path !== "" }
     Rectangle {
         anchors.fill: parent
         visible: f.list !== null && !f.path
-        radius: 32
+        radius: Mat.on ? 24 : 32
+        Relief { h: Mat.slab }
         color: Col.mid
         Column {
             anchors.centerIn: parent
             spacing: 8
-            Ic { anchors.horizontalCenter: parent.horizontalCenter; name: "add_photo_alternate"; size: 40; color: Col.p }
+            Ic { anchors.horizontalCenter: parent.horizontalCenter; name: "add_photo_alternate"; size: 40; color: Col.pi }
             Tx { width: f.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; color: Col.soft; text: f.from ? Tr.t("No hay fotos en %1", f.from) : Tr.t("Elige una foto en «Editar widgets»") }
         }
     }

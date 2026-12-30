@@ -27,8 +27,9 @@ Item {
         height: Math.min(m.height - 24, list.height + 20)
         x: Math.max(12, Math.min(m.width - width - 12, cx - width / 2))
         y: up ? Math.max(12, top_ - height - 10) : end + 10
-        radius: 28
+        radius: Mat.on ? 20 : 28
         color: Col.low
+        Relief { h: Mat.pod }
         opacity: m.open ? 1 : 0
         scale: m.open ? 1 : 0.94
         transformOrigin: up ? Item.Bottom : Item.Top

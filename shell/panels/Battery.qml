@@ -25,7 +25,8 @@ Layer {
                         required property var modelData
                         readonly property bool low: modelData.value <= 0.15 && !modelData.charging
                         width: parent.width; height: 44; radius: 14
-                        color: Col.sc
+                        color: Mat.on ? Col.high : Col.sc
+                        Dent {}
                         Accessible.name: modelData.name + " " + num.text
                         Rectangle { height: parent.height; radius: 14; width: Math.max(28, parent.width * Math.min(1, c.modelData.value)); topRightRadius: c.modelData.value > 0.97 ? 14 : 4; bottomRightRadius: topRightRadius; color: c.low ? Col.ec : Col.pc }
                         Ic { id: ic; x: 14; anchors.verticalCenter: parent.verticalCenter; name: c.modelData.icon; color: c.low ? Col.inkEc : Col.inkPc }

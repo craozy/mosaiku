@@ -27,8 +27,9 @@ Rectangle {
     x: dock.pos === "left" ? clear : dock.pos === "right" ? dock.width - clear - width : Math.max(12, Math.min(dock.width - width - 12, mid - width / 2))
     y: dock.tall ? Math.max(12, Math.min(dock.height - height - 12, mid - height / 2)) : dock.height - clear - height
     width: body.width + 20; height: body.height + 20
-    radius: wins.length ? 26 : 18
+    radius: Mat.on ? (wins.length ? 22 : 13) : wins.length ? 26 : 18
     color: Col.mid
+    Relief { h: Mat.pod }
     opacity: shown ? 1 : 0
     visible: opacity > 0
     scale: shown ? 1 : 0.92
@@ -52,7 +53,7 @@ Rectangle {
                 readonly property real tall: t.dock.tall ? 96 : 120
                 width: t.dock.tall ? 170 : Math.max(120, Math.min(214, tall * modelData.size[0] / Math.max(1, modelData.size[1])))
                 height: tall + 30
-                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: 20; color: Col.high; visible: va.containsMouse || xb.hovered }
+                Rectangle { anchors.fill: parent; anchors.margins: -4; radius: Mat.on ? 16 : 20; color: Col.high; visible: va.containsMouse || xb.hovered }
                 Rectangle {
                     id: pic
                     width: parent.width; height: v.tall

@@ -75,13 +75,14 @@ Layer {
                         readonly property string iso: b.year + "-" + String(b.month + 1).padStart(2, "0") + "-" + String(index + 1).padStart(2, "0")
                         readonly property bool on: iso === b.sel
                         readonly property bool today: iso === Agenda.today
-                        width: grid.cell; height: 32; radius: 16
+                        width: grid.cell; height: 32; radius: Mat.on ? 10 : 16
+                        Relief { on: c.on }
                         color: on ? Col.p : da.containsMouse ? Col.top : "transparent"
                         border.width: grid.keyed && on ? 3 : b.busy[iso] ? 2 : 0
                         border.color: Col.t
                         Accessible.role: Accessible.Button
                         Accessible.name: Tr.date(b.day(iso), "dddd d MMMM")
-                        Tx { anchors.centerIn: parent; text: c.index + 1; size: 14; w: c.on || c.today ? 800 : 400; color: c.on ? Col.inkP : c.today ? Col.p : Col.on; font.features: ({ "tnum": 1 }) }
+                        Tx { anchors.centerIn: parent; text: c.index + 1; size: 14; w: c.on || c.today ? 800 : 400; color: c.on ? Col.inkP : c.today ? Col.pi : Col.on; font.features: ({ "tnum": 1 }) }
                         MouseArea { id: da; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: b.sel = c.iso }
                     }
                 }

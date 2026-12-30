@@ -13,14 +13,15 @@ Rectangle {
     property alias hovered: area.containsMouse
     property alias label: lab
     signal clicked(var mouse)
-    readonly property color ink: !enabled ? Col.line : kind === "filled" || on ? Col.inkP : kind === "text" ? Col.p : kind === "danger" ? Col.inkEc : kind === "outline" ? Col.on : Col.inkSc
+    readonly property color ink: !enabled ? Col.line : kind === "filled" || on ? Col.inkP : kind === "text" ? Col.pi : kind === "danger" ? (Mat.on ? Col.inkT : Col.inkEc) : kind === "outline" ? Col.on : Col.inkSc
     implicitHeight: 40
     implicitWidth: row.implicitWidth + (text ? pad * 2 : 20)
-    radius: area.pressed ? height * 0.28 : on ? height * 0.36 : height / 2
-    color: !enabled ? Col.a(Col.on, 0.08) : kind === "filled" || on ? Col.p : kind === "danger" ? Col.ec : kind === "tonal" ? Col.sc : "transparent"
+    radius: Mat.on ? Mat.round(height) : area.pressed ? height * 0.28 : on ? height * 0.36 : height / 2
+    color: !enabled ? Col.a(Col.on, 0.08) : kind === "filled" || on ? Col.p : kind === "danger" ? (Mat.on ? Col.t : Col.ec) : kind === "tonal" ? Col.sc : "transparent"
     border.width: kind === "outline" && !on ? 1 : 0
     border.color: Col.line
-    scale: area.pressed ? 0.97 : 1
+    scale: area.pressed && !Mat.on ? 0.97 : 1
+    transform: Translate { y: Mat.on && area.pressed && b.color.a > 0.99 ? Mat.key : 0 }
     Behavior on radius { AFast {} }
     Behavior on color { ATint {} }
     Behavior on scale { AFast {} }
@@ -29,6 +30,7 @@ Rectangle {
     Accessible.name: text || icon
     Keys.onReturnPressed: b.clicked(null)
     Keys.onSpacePressed: b.clicked(null)
+    Relief { down: area.pressed; on: b.enabled }
     Rectangle { anchors.fill: parent; radius: parent.radius; color: b.ink; opacity: area.pressed ? 0.14 : area.containsMouse ? 0.08 : 0; Behavior on opacity { AFade {} } }
     Rectangle { anchors.fill: parent; anchors.margins: -3; radius: parent.radius + 3; color: "transparent"; border.width: 3; border.color: Col.t; visible: b.activeFocus }
     Row {

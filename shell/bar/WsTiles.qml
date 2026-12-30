@@ -25,7 +25,8 @@ Item {
                 radius: c.here ? 8.5 : 5
                 rotation: c.here ? 90 : 0
                 scale: c.here ? 1 : c.busy || c.hot ? 0.82 : 0.56
-                color: c.here ? Col.p : c.hot ? Col.e : c.busy ? Col.soft : Col.thin
+                color: c.here ? Col.p : c.hot ? Col.e : c.busy ? (Mat.on ? Col.s : Col.soft) : Col.thin
+                Relief { h: c.here || c.busy || c.hot ? 2 : 1; on: !c.here }
                 Behavior on radius { AMed {} }
                 Behavior on rotation { AMed {} }
                 Behavior on scale { AMed {} }

@@ -18,14 +18,23 @@ Row {
         id: rep
         model: zn.groups
         Rectangle {
-            id: g
+            id: base_
             required property var modelData
+            width: g.width; height: g.height
+            visible: g.some
+            radius: g.radius
+            color: g.color
+            readonly property real aim: g.aim
+            Relief { h: Mat.pod }
+        Rectangle {
+            id: g
+            readonly property var modelData: base_.modelData
             readonly property bool some: row.width > 0.5
             height: 48
             readonly property real aim: some ? row.width + 8 : 0
             width: aim
             visible: some
-            radius: 24
+            radius: Mat.on ? 17 : 24
             color: zn.bare ? "transparent" : Col.mid
             Behavior on width { enabled: zn.settled && !Mo.off; AFast {} }
             clip: true
@@ -36,6 +45,7 @@ Row {
                 spacing: 3
                 Repeater { model: g.modelData; BarMod { required property string modelData; k: modelData; screen: zn.screen } }
             }
+        }
         }
     }
 }

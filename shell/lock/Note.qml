@@ -16,7 +16,8 @@ Item {
         readonly property color ink: n.kind === "bad" ? Col.inkEc : n.kind === "warn" ? Col.inkTc : Col.on
         anchors.centerIn: parent
         width: Math.min(n.maxW, row.implicitWidth + 28); height: 36
-        radius: 18
+        radius: Mat.on ? 12 : 18
+        Relief {}
         color: n.kind === "bad" ? Col.ec : n.kind === "warn" ? Col.tc : Col.mid
         opacity: n.text ? 1 : 0
         scale: n.text ? 1 : 0.9

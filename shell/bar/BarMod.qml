@@ -40,7 +40,7 @@ Item {
 
     // ---------------- lanzador
     component LaunchB: B { tip: Tr.t("Lanzador"); on: false; onClicked: e => e.button === Qt.RightButton ? m.open("barmenu") : m.open("launcher") }
-    Component { id: launch0; LaunchB { color: Col.p; radius: 14; width: 40; G { name: "apps"; color: Col.inkP } } }
+    Component { id: launch0; LaunchB { color: Col.p; radius: 14; width: 40; thick: 2; G { name: "apps"; color: Col.inkP } } }
     Component { id: launch1; LaunchB { color: Col.pc; G { name: "search"; color: Col.inkPc } L { text: Tr.t("Apps"); color: Col.inkPc } } }
     Component { id: launch2; LaunchB { pad: 1; Item { width: 38; height: 40; MShape { id: ls; property int at: 0; anchors.centerIn: parent; width: 30; height: 30; color: Col.p; shape: Sh.order[at % 8]; turn: lb.v; Beat { id: lb; running: m.run; duration: 14000 } Timer { interval: 1800; repeat: true; running: m.run; onTriggered: ls.at++ } } G { anchors.centerIn: parent; anchors.verticalCenter: undefined; name: "apps"; color: Col.inkP; size: 17 } } } }
     Component {
@@ -74,7 +74,7 @@ Item {
     component Spaces: Row { id: sp; property Component cell; height: 40; spacing: 3; Repeater { model: m.shown; Loader { required property int index; property int n: index + 1; property bool here: m.inert ? n === 1 : m.cur === n; property bool busy: m.inert ? n === 2 : Hypr.used(m.screen, n); property bool hot: Hypr.urgent(m.screen, n); sourceComponent: sp.cell } } WheelHandler { enabled: !m.inert; onWheel: e => m.step(e) } }
     Component {
         id: ws0
-        Spaces { cell: Rectangle { width: here ? 58 : 36; height: 40; radius: here ? 20 : 12; color: here ? Col.p : hot ? Col.ec : "transparent"; Behavior on width { AFast {} } Behavior on radius { AFast {} } Behavior on color { ATint {} } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: m.num(n); color: here ? Col.inkP : hot ? Col.inkEc : busy ? Col.on : Col.line } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } }
+        Spaces { cell: Rectangle { width: here ? 58 : 36; height: 40; radius: here && !Mat.on ? 20 : 12; Relief { h: 2; on: here } color: here ? Col.p : hot ? Col.ec : "transparent"; Behavior on width { AFast {} } Behavior on radius { AFast {} } Behavior on color { ATint {} } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: m.num(n); color: here ? Col.inkP : hot ? Col.inkEc : busy ? Col.on : Col.line } MouseArea { anchors.fill: parent; enabled: !m.inert; cursorShape: Qt.PointingHandCursor; onClicked: m.go(n) } } }
     }
     Component { id: ws1; WsTiles { m: m_ } }
     Component { id: ws2; WsTrip { m: m_ } }
@@ -105,15 +105,16 @@ Item {
     function week(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())), n = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - n + 3); const f = new Date(Date.UTC(t.getUTCFullYear(), 0, 4)); return 1 + Math.round(((t - f) / 86400000 - 3 + (f.getUTCDay() + 6) % 7) / 7); }
     component ClockB: B { tip: m.time; onClicked: m.open("timer") }
     Component { id: clk0; ClockB { on: true; L { text: m.time; color: Col.inkPc } } }
-    Component { id: clk1; ClockB { gap: 4; L { text: m.hh; size: 18; w: 800; color: Col.p } L { text: m.mm; size: 18; w: 800; color: Col.t } } }
+    Component { id: clk1; ClockB { gap: 4; L { text: m.hh; size: 18; w: 800; color: Col.pi } L { text: m.mm; size: 18; w: 800; color: Col.ti } } }
     Component {
         id: clk2
         ClockB {
             Item {
                 width: 34; height: 40
-                MShape { anchors.centerIn: parent; width: 34; height: 34; shape: "c12"; color: Col.pc }
-                Item { anchors.centerIn: parent; width: 1; height: 1; rotation: (m.d.getHours() % 12 + m.d.getMinutes() / 60) * 30; Rectangle { x: -1.5; y: -8; width: 3; height: 9; radius: 1.5; color: Col.inkPc } }
-                Item { anchors.centerIn: parent; width: 1; height: 1; rotation: m.d.getMinutes() * 6; Rectangle { x: -1; y: -12; width: 2; height: 13; radius: 1; color: Col.inkPc } }
+                MShape { visible: !Mat.on; anchors.centerIn: parent; width: 34; height: 34; shape: "c12"; color: Col.pc }
+                Dial { visible: Mat.on; anchors.centerIn: parent; width: 34; height: 34; face: true; lift: 2; hour: m.d.getHours(); minute: m.d.getMinutes() }
+                Item { anchors.centerIn: parent; width: 1; height: 1; visible: !Mat.on; rotation: (m.d.getHours() % 12 + m.d.getMinutes() / 60) * 30; Rectangle { x: -1.5; y: -8; width: 3; height: 9; radius: 1.5; color: Col.inkPc } }
+                Item { anchors.centerIn: parent; width: 1; height: 1; visible: !Mat.on; rotation: m.d.getMinutes() * 6; Rectangle { x: -1; y: -12; width: 2; height: 13; radius: 1; color: Col.inkPc } }
                 Item { anchors.centerIn: parent; width: 1; height: 1; rotation: sb.v; Beat { id: sb; running: m.run; duration: 60000 } Rectangle { x: -1; y: -13; width: 2; height: 14; radius: 1; color: Col.t } }
             }
             L { text: m.time }
@@ -163,7 +164,7 @@ Item {
     readonly property color batInk: bat < 0.16 && !Batt.charging ? Col.e : Col.on
     component BatB: B { property real w_: 40; visible: m.hasBat; width: m.hasBat ? Math.max(40, w_) : 0; tip: Tr.t("Batería al %1 %", Math.round(m.bat * 100)); onClicked: m.open("battery") }
     Component { id: bat0; BatB { w_: 49 + bl0.width; G { name: m.batIc; color: m.batInk } L { id: bl0; text: Math.round(m.bat * 100) + "%"; color: m.batInk } } }
-    component Pill: Rectangle { anchors.verticalCenter: parent?.verticalCenter; width: 54; height: 26; radius: 13; color: Col.top; clip: true }
+    component Pill: Rectangle { Dent {} anchors.verticalCenter: parent?.verticalCenter; width: 54; height: 26; radius: 13; color: Col.top; clip: true }
     Component { id: bat1; BatB { w_: 76; Pill { Rectangle { height: 26; width: Math.max(13, 54 * m.bat); radius: 13; color: m.bat < 0.16 ? Col.ec : Col.pc; Behavior on width { AMed {} } } L { anchors.centerIn: parent; anchors.verticalCenter: undefined; text: Math.round(m.bat * 100); size: 13; w: 700 } } } }
     Component {
         id: bat2
@@ -192,7 +193,7 @@ Item {
     // ---------------- notificaciones
     readonly property int nn: inert && !Notifs.count ? 3 : Notifs.count
     component NtfB: B { tip: Tr.t("Notificaciones"); onClicked: e => e.button === Qt.RightButton ? Cfg.set("notifs.dnd", !Cfg.d.notifs.dnd) : m.open("notifs") }
-    component Badge: Rectangle { visible: m.nn > 0 && !Notifs.dnd; anchors.verticalCenter: parent?.verticalCenter; width: Math.max(19, bt.implicitWidth + 10); height: 19; radius: 9.5; color: Col.e; Tx { id: bt; anchors.centerIn: parent; text: m.nn > 99 ? "99+" : m.nn; size: 12; w: 700; color: Col.inkE } }
+    component Badge: Rectangle { visible: m.nn > 0 && !Notifs.dnd; anchors.verticalCenter: parent?.verticalCenter; width: Math.max(19, bt.implicitWidth + 10); height: 19; radius: 9.5; color: Mat.on ? Col.t : Col.e; Tx { id: bt; anchors.centerIn: parent; text: m.nn > 99 ? "99+" : m.nn; size: 12; w: 700; color: Mat.on ? Col.inkT : Col.inkE } }
     readonly property string bell: Notifs.dnd ? "notifications_off" : "notifications"
     Component { id: ntf0; NtfB { G { name: m.bell } Badge {} } }
     Component { id: ntf1; NtfB { G { name: m.bell } Rectangle { visible: m.nn > 0 && !Notifs.dnd; anchors.verticalCenter: parent.verticalCenter; width: 9; height: 9; radius: 5; color: Col.t } } }
@@ -203,7 +204,7 @@ Item {
     component QckB: B { on: Ui.open === "panel" && !m.inert && Ui.screen === m.screen; tip: Tr.t("Panel de control"); onClicked: e => e.button === Qt.MiddleButton ? Audio.flip(Audio.sink) : m.open("panel"); onWheel: d => { Audio.set(Audio.sink, Audio.vol + d * 0.05); Osd.show("vol", m.screen); } }
     readonly property string volText: Math.round(Audio.vol * 100) + "%"
     Component { id: qck0; QckB { id: q0; gap: 10; G { name: Net.icon; color: q0.ink } G { visible: Bt.there; name: Bt.icon; color: q0.ink } G { name: Audio.icon; color: q0.ink } L { text: m.volText; color: q0.ink } } }
-    Component { id: qck1; QckB { pad: 4; gap: 4; Repeater { model: Bt.there ? [Net.icon, Bt.icon, Audio.icon] : [Net.icon, Audio.icon]; Rectangle { required property string modelData; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; radius: 16; color: Col.sc; G { anchors.centerIn: parent; anchors.verticalCenter: undefined; name: modelData; color: Col.inkSc } } } } }
+    Component { id: qck1; QckB { pad: 4; gap: 4; Repeater { model: Bt.there ? [Net.icon, Bt.icon, Audio.icon] : [Net.icon, Audio.icon]; Rectangle { required property string modelData; anchors.verticalCenter: parent.verticalCenter; width: 32; height: 32; radius: Mat.on ? 10 : 16; color: Col.sc; Relief { h: 2 } G { anchors.centerIn: parent; anchors.verticalCenter: undefined; name: modelData; color: Col.inkSc } } } } }
     Component { id: qck2; QckB { gap: 10; Row { anchors.verticalCenter: parent.verticalCenter; spacing: 2; height: 18; Repeater { model: 4; Rectangle { id: sg; required property int index; anchors.bottom: parent.bottom; width: 4; height: 18 * (index + 1) / 4; radius: 2; color: Net.online ? Col.p : Col.thin; SequentialAnimation on opacity { running: m.run && Net.online; loops: Animation.Infinite; onStopped: sg.opacity = 1; PauseAnimation { duration: sg.index * 200 } NumberAnimation { to: 0.3; duration: 300 } NumberAnimation { to: 1; duration: 300 } PauseAnimation { duration: 1600 - sg.index * 200 } } } } } G { visible: Bt.there; name: Bt.icon } Bars { n: 4; run: m.run } } }
     Component { id: qck3; QckB { G { name: Net.icon } G { name: Audio.icon } Wave { anchors.verticalCenter: parent.verticalCenter; width: m.tight > 1 ? 34 : m.tight || m.inert ? 60 : 84; value: Audio.vol; live: m.run && !Audio.muted } } }
 

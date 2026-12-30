@@ -103,10 +103,10 @@ def now(paths):
 
 def show(paths, s):
     """lo que necesita la página de Ajustes"""
-    from .theme import ansi
+    from .theme import ansi, plain
     try:
         with open(paths.colors) as f:
-            c = json.load(f)
+            c = plain(json.load(f))
         pal = {"palette": ansi(c, s["light"]), "bg": c["surface_container_low"], "fg": c["on_surface"], "cur": c["primary"]}
     except (OSError, ValueError, KeyError):
         pal = {}

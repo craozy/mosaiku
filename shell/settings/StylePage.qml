@@ -5,6 +5,10 @@ import qs.ui
 Page {
     LGroup {
         width: parent.width
+        OptSeg { key: "material"; title: Tr.t("Material"); sub: Tr.t("Plano, como siempre, o en relieve: piezas con grosor que se hunden al pulsarlas"); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }]; onPicked: Act.theme() }
+    }
+    LGroup {
+        width: parent.width
         OptSeg { key: "lang"; title: Tr.t("Idioma"); options: [{ v: "auto", t: Tr.t("Del sistema") }, { v: "es", t: "Español" }, { v: "en", t: "English" }]; onPicked: Act.hypr() }
         OptSeg { key: "motion"; title: Tr.t("Animaciones"); sub: Tr.t("Suave no rebota"); options: [{ v: "full", t: Tr.t("Completas") }, { v: "soft", t: Tr.t("Suaves") }, { v: "none", t: Tr.t("Ninguna") }]; onPicked: Act.hypr() }
     }
@@ -18,7 +22,7 @@ Page {
         Opt {
             title: Tr.t("Fuente")
             sub: Tr.t("La de toda la interfaz; la terminal conserva la suya")
-            Pick { tip: Tr.t("Fuente"); fonts: true; value: Cfg.d.font; options: Qt.fontFamilies().filter(f => f && !/^\.|symbol|icon|icomoon|awesome|emoji/i.test(f)).map(f => ({ v: f, t: f })); onPick: v => Cfg.set("font", v) }
+            Pick { tip: Tr.t("Fuente"); fonts: true; value: Cfg.d.font; options: [{ v: "", t: Tr.t("La del material") }, ...Qt.fontFamilies().filter(f => f && !/^\.|symbol|icon|icomoon|awesome|emoji/i.test(f)).map(f => ({ v: f, t: f }))]; onPick: v => Cfg.set("font", v) }
         }
         OptSeg { key: "icon_fill"; title: Tr.t("Iconos"); sub: "Material Symbols"; options: [{ v: true, t: Tr.t("Llenos") }, { v: false, t: Tr.t("Línea") }] }
     }

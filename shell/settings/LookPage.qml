@@ -16,7 +16,7 @@ Page {
 
     ClippingRectangle {
         width: parent.width; height: 180
-        radius: 28
+        radius: Mat.on ? 20 : 28
         color: Col.high
         Image { anchors.fill: parent; source: Act.image ? "file://" + Act.image : ""; sourceSize.width: 1400; fillMode: Image.PreserveAspectCrop; asynchronous: true }
         Tx { visible: !Act.image; anchors.centerIn: parent; text: Tr.t("Sin fondo elegido"); color: Col.soft }

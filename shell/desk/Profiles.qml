@@ -11,7 +11,7 @@ Singleton {
     readonly property var list: Cfg.d.profiles
     // lo que puede llevar cada uno, por partes
     readonly property var parts: [
-        { v: "look", i: "palette", t: Tr.t("Fondo y colores"), keys: ["wall", "light", "palette", "scheme", "tone"] },
+        { v: "look", i: "palette", t: Tr.t("Fondo y colores"), keys: ["wall", "light", "palette", "scheme", "tone", "material"] },
         { v: "sounds", i: "music_note", t: Tr.t("Sonidos"), keys: ["sounds.on", "sounds.pack", "sounds.vol"] },
         { v: "dnd", i: "do_not_disturb_on", t: Tr.t("No molestar"), keys: ["notifs.dnd"] },
         { v: "night", i: "nightlight", t: Tr.t("Luz nocturna"), keys: ["night.on", "night.temp"] }
@@ -44,10 +44,10 @@ Singleton {
         for (const k in v) was[k] = Cfg.get(k);
         for (const k of ["sounds.on", "sounds.pack", "sounds.vol", "notifs.dnd"]) if (k in v && v[k] !== was[k]) Cfg.set(k, v[k]);
         if ("night.on" in v && (v["night.on"] !== was["night.on"] || v["night.on"] && v["night.temp"] !== was["night.temp"])) Env.run("night", v["night.on"] ? String(v["night.temp"] ?? was["night.temp"]) : "off");
-        const look = ["wall", "light", "palette", "scheme", "tone"].filter(k => k in v && v[k] !== was[k]);
+        const look = ["wall", "light", "palette", "scheme", "tone", "material"].filter(k => k in v && v[k] !== was[k]);
         if (look.length) {
             const o = {};
-            for (const k of ["light", "palette", "scheme", "tone"]) if (k in v) o[k] = v[k];
+            for (const k of ["light", "palette", "scheme", "tone", "material"]) if (k in v) o[k] = v[k];
             // si su fondo ya no está, se quedan los colores con el de ahora
             probe.go(v.wall || Cfg.d.wall, Cfg.d.wall, o);
         }

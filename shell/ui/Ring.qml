@@ -14,8 +14,8 @@ Item {
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        ShapePath { strokeColor: Col.sc; strokeWidth: r.thick; fillColor: "transparent"; PathAngleArc { centerX: r.width / 2; centerY: r.height / 2; radiusX: (r.width - r.thick) / 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 } }
+        ShapePath { strokeColor: Mat.rail; strokeWidth: r.thick; fillColor: "transparent"; PathAngleArc { centerX: r.width / 2; centerY: r.height / 2; radiusX: (r.width - r.thick) / 2; radiusY: radiusX; startAngle: 0; sweepAngle: 360 } }
         ShapePath { strokeColor: r.ink; strokeWidth: r.thick; capStyle: ShapePath.RoundCap; fillColor: "transparent"; PathAngleArc { centerX: r.width / 2; centerY: r.height / 2; radiusX: (r.width - r.thick) / 2; radiusY: radiusX; startAngle: -90; sweepAngle: 360 * Math.max(0.001, Math.min(1, r.shown)) } }
     }
-    Ic { anchors.centerIn: parent; name: r.icon; size: r.width * 0.4; color: r.ink; visible: r.icon !== "" }
+    Ic { anchors.centerIn: parent; name: r.icon; size: r.width * 0.4; color: Mat.on && Qt.colorEqual(r.ink, Col.p) ? Col.pi : r.ink; visible: r.icon !== "" }
 }

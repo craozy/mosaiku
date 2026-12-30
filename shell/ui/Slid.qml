@@ -32,6 +32,7 @@ Item {
         Behavior on hx { enabled: !area.pressed; AMed {} }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !Mat.on
             width: Math.max(0, track.hx - 7); height: 24
             topLeftRadius: 12; bottomLeftRadius: 12; topRightRadius: 4; bottomRightRadius: 4
             color: s.dim ? Col.line : Col.p
@@ -39,11 +40,28 @@ Item {
         }
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter
+            visible: !Mat.on
             x: track.hx + 7; width: Math.max(0, track.width - x); height: 24
             topLeftRadius: 4; bottomLeftRadius: 4; topRightRadius: 12; bottomRightRadius: 12
             color: Col.sc
         }
-        Rectangle { x: track.hx - width / 2; anchors.verticalCenter: parent.verticalCenter; width: area.pressed ? 2 : 4; height: 44; radius: 2; color: s.dim ? Col.line : Col.p; Behavior on width { AFast {} } }
+        // en relieve: un surco que se llena y una perilla de grafito
+        Rectangle {
+            visible: Mat.on
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width; height: 16; radius: 8
+            color: Col.top
+            Dent {}
+            Rectangle { height: parent.height; width: Math.max(height, track.hx); radius: 8; color: s.dim ? Col.line : Col.p; Relief { h: 0 } }
+        }
+        Rectangle {
+            visible: Mat.on
+            width: 28; height: 28; radius: 14
+            x: Math.max(0, Math.min(parent.width - width, track.hx - width / 2)); y: (parent.height - height) / 2 - 1
+            color: Mat.ink
+            Relief { h: area.pressed ? 1 : Mat.key }
+        }
+        Rectangle { visible: !Mat.on; x: track.hx - width / 2; anchors.verticalCenter: parent.verticalCenter; width: area.pressed ? 2 : 4; height: 44; radius: 2; color: s.dim ? Col.line : Col.p; Behavior on width { AFast {} } }
         Rectangle { anchors.fill: parent; anchors.topMargin: 6; anchors.bottomMargin: 6; radius: 14; color: "transparent"; border.width: 2; border.color: Col.t; visible: s.activeFocus }
         MouseArea {
             id: area

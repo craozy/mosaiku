@@ -88,8 +88,10 @@ def roles(image, s):
     elif re.fullmatch(r"#[0-9a-fA-F]{6}", name):
         src = name
     else:
-        c = matugen(["image", image, "--source-color-index", "0"], light, scheme)
-        src = c["source_color"]
+        # en relieve la arcilla ya pone los tonos de fondo: del dibujo interesa su color vivo
+        src = accent(image) if s.get("material") == "relief" else ""
+        c = matugen(["color", "hex", src] if src else ["image", image, "--source-color-index", "0"], light, scheme)
+        src = src or c["source_color"]
         # tinta sobre papel, o casi negro: si lo que más ocupa apenas tiene color y hay un acento vivo, manda el acento
         if vivid(src) < .12:
             v = matugen(["image", image, "--prefer", "saturation"], light, scheme)
@@ -108,6 +110,88 @@ def roles(image, s):
                 c[k] = t[k.replace("tertiary", "primary")]
     c["source_color"] = src
     return c
+
+
+# relieve: la arcilla es siempre crema o grafito; del fondo sale el acento
+CLAY = {
+    True: {"surface": "#f4e8dc", "background": "#f4e8dc", "surface_dim": "#e6d8c8", "surface_bright": "#fffaf3", "surface_container_lowest": "#fffaf3", "surface_container_low": "#efe2d5",
+           "surface_container": "#f7ebde", "surface_container_high": "#e8dacb", "surface_container_highest": "#e2d2c0", "surface_variant": "#e2d2c0", "on_surface": "#2f2d2c", "on_background": "#2f2d2c",
+           "on_surface_variant": "#5a4f45", "outline": "#64564a", "outline_variant": "#c9b6a1", "inverse_surface": "#3b3a3a", "inverse_on_surface": "#f3e8dc",
+           "secondary": "#8a7763", "on_secondary": "#fffaf3", "secondary_container": "#fbf2e7", "on_secondary_container": "#2f2d2c",
+           "edge": "#cdb8a2", "error": "#a83a2b", "on_error": "#fff4ef", "error_container": "#f2b8aa", "on_error_container": "#471209"},
+    False: {"surface": "#2b2b2c", "background": "#2b2b2c", "surface_dim": "#232324", "surface_bright": "#58585a", "surface_container_lowest": "#1d1d1e", "surface_container_low": "#333334",
+            "surface_container": "#3d3d3e", "surface_container_high": "#2d2d2e", "surface_container_highest": "#272728", "surface_variant": "#4b4b4c", "on_surface": "#f3e8dc", "on_background": "#f3e8dc",
+            "on_surface_variant": "#cbc0b4", "outline": "#a89e93", "outline_variant": "#5e5a56", "inverse_surface": "#f3e8dc", "inverse_on_surface": "#2f2d2c",
+            "secondary": "#b5a797", "on_secondary": "#2a2520", "secondary_container": "#4a4a4b", "on_secondary_container": "#f3e8dc",
+            "edge": "#1b1b1c", "error": "#ff9c8b", "on_error": "#43100a", "error_container": "#7c2d20", "on_error_container": "#fbe6df"},
+}
+
+
+def tint(hue, l, sat):
+    return "#%02x%02x%02x" % tuple(round(x * 255) for x in colorsys.hls_to_rgb(hue % 1, max(0, min(1, l)), sat))
+
+
+def reach(hue, sat, l, step, base, want):
+    """el tono de ese matiz, desde l y de a poco, que ya se lee sobre base"""
+    while 0 < l < 1 and contrast(tint(hue, l, sat), base) < want:
+        l += step
+    return tint(hue, l, sat)
+
+
+def clay(c, light):
+    """los mismos roles, en arcilla: tonos medios con tinta oscura encima. Lo que se escribe con el acento va en «_ink»"""
+    base = CLAY[light]
+    out = {**c, **base}
+    r, g, b = (int(c["primary"][i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, _, raw = colorsys.rgb_to_hls(r, g, b)
+    # los verdes cansan antes que los azules o los ocres
+    sat = 0.04 if raw < .08 else .68 - .24 * max(0, 1 - abs((h - .39 + .5) % 1 - .5) * 6)
+    # coral, salvo que el acento ya lo sea
+    near = raw >= .08 and abs((h - .02 + .5) % 1 - .5) < .09
+    for name, hue, s in (("primary", h, sat), ("tertiary", .5 if near else .02, .42 if near else .70)):
+        ink = tint(hue, .125, min(.5, s))
+        main = reach(hue, s, .45, .01, ink, 6.5 if name == "primary" else 5)
+        out |= {name: main, "on_" + name: ink, name + "_fixed": tint(hue, .86, s), name + "_fixed_dim": main, "on_" + name + "_fixed": ink,
+                name + "_container": tint(hue, .77, s) if light else reach(hue, s, .30, -.01, tint(hue, .94, s), 5), "on_" + name + "_container": ink if light else tint(hue, .94, s),
+                name + "_ink": reach(hue, min(.75, s + .1), .34 if light else .62, -.01 if light else .01, base["surface_container_highest" if light else "surface_container"], 5)}
+    return {**out, "surface_tint": out["primary"], "inverse_primary": tint(h, .30, sat), "material": "relief"}
+
+
+def plain(c):
+    """los colores para las apps: allí el acento también se usa de letra, así que va el que se lee sobre la arcilla"""
+    if "primary_ink" not in c:
+        return c
+    light = contrast(c["surface"], "#000000") > contrast(c["surface"], "#ffffff")
+    return {**c, **{n: c[n + "_ink"] for n in ("primary", "tertiary")}, **{"on_" + n: "#fffaf3" if light else c["on_" + n] for n in ("primary", "tertiary")}}
+
+
+def accent(image):
+    """el color vivo que más ocupa en una imagen, o "" si casi no hay: en un fondo crema con un camino verde, el verde"""
+    try:
+        r = subprocess.run(["magick", image + "[0]", "-resize", "96x96!", "-depth", "8", "rgb:-"], capture_output=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+    bins, n = {}, len(r.stdout) // 3
+    for i in range(n):
+        px = [v / 255 for v in r.stdout[i * 3:i * 3 + 3]]
+        if max(px) - min(px) > .22:
+            h = colorsys.rgb_to_hls(*px)[0]
+            b = bins.setdefault(int(h * 18) % 18, [0, 0, 0, 0])
+            for k in range(3):
+                b[k] += px[k]
+            b[3] += 1
+    if not bins:
+        return ""
+    # cada matiz con sus vecinos: un degradado reparte su color entre varios
+    best = max(bins, key=lambda k: sum(bins[x][3] for x in ((k - 1) % 18, k, (k + 1) % 18) if x in bins) + bins[k][3])
+    b = bins[best]
+    return "#%02x%02x%02x" % tuple(round(255 * b[k] / b[3]) for k in range(3)) if b[3] > n * .01 else ""
+
+
+def night(src, light):
+    """un fondo puede traer su versión de noche al lado, con «-noche»: se usa en oscuro. La que se eligió no cambia"""
+    stem, ext = os.path.splitext(src)
+    return f"{stem}-noche{ext}" if not light and os.path.isfile(f"{stem}-noche{ext}") else src
 
 
 def probe(path):
@@ -222,14 +306,19 @@ def apply(paths, wall=None, apps=True, **changes):
     src = s["wall"] if os.path.isfile(s["wall"]) else default_wall(paths)
     if not src:
         raise ThemeError("no hay ningún fondo")
-    pic = still(paths, src)
+    if os.path.basename(src).startswith("relieve-"):        # ya vienen con sus colores, los que piden su luz y su sombra
+        s["tone"] = "original"
+    pic = still(paths, night(src, s["light"]))
     c = roles(pic, s)
-    st = os.stat(src)
-    key = hashlib.md5(f"{src}{st.st_size}{st.st_mtime_ns}{s['tone']}{c['primary'] + 'b' if s['tone'] == 'duo' else ''}".encode()).hexdigest()[:12]
+    raw = c
+    if s["material"] == "relief":
+        c = clay(c, s["light"])
+    st = os.stat(night(src, s["light"]))
+    key = hashlib.md5(f"{night(src, s['light'])}{st.st_size}{st.st_mtime_ns}{s['tone']}{raw['primary'] + 'b' if s['tone'] == 'duo' else ''}".encode()).hexdigest()[:12]
     out = f"{paths.cache}/wall/{key}.jpg"
     os.makedirs(os.path.dirname(out), exist_ok=True)
     if not os.path.exists(out):
-        paint(pic, c, s["tone"], out)
+        paint(pic, raw, s["tone"], out)
         prune(os.path.dirname(out), 12)
     if changes:
         settings.update(paths, **changes)
@@ -360,6 +449,7 @@ def app_table(paths):
 def theme_apps(paths, c, s):
     """devuelve [(app, motivo)] de las que no se dejaron: una carpeta sin permiso no para a las demás"""
     j = Journal(paths, "runtime")
+    c = plain(c)
     done, bad = [], []
     for name, (where, fn) in app_table(paths).items():
         if name in s["apps_off"] or not os.path.isdir(where):

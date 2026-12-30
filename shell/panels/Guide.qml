@@ -77,6 +77,7 @@ Layer {
                                         width: 104; height: 104
                                         radius: lt.index % 3 === 1 ? 52 : 26
                                         color: [Col.pc, Col.p, Col.t][lt.look]
+                                        Relief { h: 10 }
                                         Tx { anchors.centerIn: parent; anchors.verticalCenterOffset: -4; text: lt.modelData; size: 64; w: 800; color: [Col.inkPc, Col.inkP, Col.inkT][lt.look] }
                                     }
                                     // cae y bota, como una pelota
@@ -154,6 +155,7 @@ Layer {
                             Row {
                                 spacing: 8
                                 function set(o) { g.at = Qt.point(g.width / 2, g.height * 0.7); Walls.apply(car.pick || Wall.source, o); }
+                                Seg { value: Cfg.d.material; onPick: v => parent.set({ material: v }); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }] }
                                 Seg { value: Cfg.d.scheme; onPick: v => parent.set({ scheme: v }); options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }] }
                                 Seg { value: Cfg.d.light; onPick: v => parent.set({ light: v }); options: [{ v: false, t: Tr.t("Oscuro"), i: "dark_mode" }, { v: true, t: Tr.t("Claro"), i: "light_mode" }] }
                                 Tx { height: 40; leftPadding: 8; text: Walls.failed; color: Col.e }
@@ -190,7 +192,7 @@ Layer {
                             path: Wall.image
                             radius: 28
                             enabled: false
-                            component Bit: Rectangle { color: Col.mid; border.width: 2; border.color: Col.thin }
+                            component Bit: Rectangle { color: Col.mid; border.width: Mat.on ? 0 : 2; border.color: Col.thin; Relief { h: 4 } }
                             Bit { x: 12; width: mini.width - 24; height: 26; radius: 13; y: pl.up ? 12 : mini.height - 38; Behavior on y { AMed {} } }
                             Bit { x: mini.width * 0.3; width: mini.width * 0.4; height: 44; radius: 22; y: !Cfg.d.dock.on ? mini.height + 20 : mini.height - 44 - (pl.up ? 12 : 46); Behavior on y { AMed {} } Row { anchors.centerIn: parent; spacing: 6; Repeater { model: [Col.pc, Col.sc, Col.tc, Col.sc]; Rectangle { required property color modelData; width: 26; height: 26; radius: 13; color: modelData } } } }
                         }
@@ -268,7 +270,7 @@ Layer {
                                         title: modelData[Tr.lang]
                                         Repeater {
                                             model: ki.modelData.keys.split("+").map(k => k.trim()).map(k => ({ SUPER: "Super", SHIFT: Tr.t("Mayús"), CTRL: "Ctrl", ALT: "Alt", comma: ",", space: Tr.t("Espacio") })[k] ?? k)
-                                            KeyCap { required property string modelData; text: modelData; color: ki.hit ? Col.pc : Col.top; transform: Translate { y: ki.hit ? 2 : 0; Behavior on y { AFast {} } } Behavior on color { ATint {} } }
+                                            KeyCap { required property string modelData; text: modelData; color: ki.hit ? (Mat.on ? Col.p : Col.pc) : Mat.on ? Col.sc : Col.top; transform: Translate { y: ki.hit ? 2 : 0; Behavior on y { AFast {} } } Behavior on color { ATint {} } }
                                         }
                                     }
                                 }
@@ -288,7 +290,7 @@ Layer {
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 44
                     spacing: 6
-                    Repeater { model: g.pages.length; Rectangle { required property int index; width: 80; height: 8; radius: 4; color: index <= g.page ? Col.p : Col.sc; Behavior on color { ATint {} } } }
+                    Repeater { model: g.pages.length; Rectangle { required property int index; width: 80; height: 8; radius: 4; color: index <= g.page ? Col.p : Mat.on ? Col.high : Col.sc; Relief { h: 2; on: index <= g.page } Dent { on: index > g.page } Behavior on color { ATint {} } } }
                 }
                 Loader {
                     anchors { top: steps.bottom; topMargin: 22; bottom: foot.top; bottomMargin: 22; horizontalCenter: parent.horizontalCenter }

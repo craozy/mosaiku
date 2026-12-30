@@ -16,7 +16,9 @@ Rectangle {
     readonly property bool open: Act.menu?.from === p
     implicitHeight: 40
     implicitWidth: Math.min(max, t.implicitWidth + 58 + (icon ? 28 : 0))
-    radius: open ? 14 : 20
+    radius: Mat.on ? 13 : open ? 14 : 20
+    transform: Translate { y: Mat.on && ar.pressed ? Mat.key : 0 }
+    Relief { down: ar.pressed; on: p.enabled }
     color: enabled ? Col.sc : Col.a(Col.on, 0.08)
     Behavior on radius { AFast {} }
     activeFocusOnTab: enabled

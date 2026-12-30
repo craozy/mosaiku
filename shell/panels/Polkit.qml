@@ -73,6 +73,7 @@ Scope {
                             anchors.fill: parent
                             shape: pk.ok ? "c12" : "sun"
                             color: pk.ok ? Col.p : c.bad ? Col.ec : Col.pc
+                            thick: 5
                             Behavior on color { ATint {} }
                             NumberAnimation on turn { running: !c.asks && !pk.ok && !Mo.off; from: 0; to: 360; duration: 4600; loops: Animation.Infinite }
                         }

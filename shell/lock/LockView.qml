@@ -26,7 +26,7 @@ Item {
     Column {
         id: col
         anchors.centerIn: parent
-        spacing: 18
+        spacing: Mat.on ? 26 : 18
         scale: v.k
         opacity: v.in_ ? 1 : 0
         transform: Translate { y: v.in_ ? 0 : 28; Behavior on y { ASlow {} } }
@@ -35,7 +35,8 @@ Item {
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: v.face; height: v.face
-            MShape { anchors.fill: parent; shape: "c12"; color: Col.pc; turn: clock.minutes * 30; Behavior on turn { enabled: clock.minutes > 0; ASlow {} } }
+            Rectangle { visible: Mat.on; anchors.fill: parent; radius: 40; color: Col.mid; Relief { h: 12 } }
+            MShape { visible: !Mat.on; anchors.fill: parent; shape: "c12"; color: Col.pc; turn: clock.minutes * 30; Behavior on turn { enabled: clock.minutes > 0; ASlow {} } }
             Column {
                 anchors.centerIn: parent
                 Repeater {
@@ -45,7 +46,7 @@ Item {
                         text: Tr.date(clock.date, modelData)
                         size: v.face * 0.315; w: 800
                         height: size * 0.86
-                        color: Col.inkPc
+                        color: Mat.on ? Col.pi : Col.inkPc
                         font.letterSpacing: -size * 0.05
                         font.features: ({ "tnum": 1 })
                     }
@@ -84,13 +85,14 @@ Item {
             visible: Cfg.d.lock.media && Media.there
             anchors.horizontalCenter: parent.horizontalCenter
             width: Math.min(440, info.implicitWidth + 32); height: 64
-            radius: 28
+            radius: Mat.on ? 20 : 28
             color: Col.mid
+            Relief { h: Mat.pod }
             Row {
                 id: info
                 anchors.centerIn: parent
                 spacing: 12
-                ShapeImage { width: 44; height: 44; source: Media.art; shape: "c9"; anchors.verticalCenter: parent.verticalCenter }
+                ShapeImage { width: 44; height: 44; source: Media.art; shape: Mat.on ? "square" : "c9"; anchors.verticalCenter: parent.verticalCenter }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(300, Math.max(120, t1.implicitWidth, t2.implicitWidth))
