@@ -100,7 +100,7 @@ Column {
         property string k
         property bool used: true
         width: Math.min(tx.implicitWidth + 24, ed.width - 40); height: 34
-        radius: Mat.on ? 11 : used ? 17 : 9
+        radius: Mat.raw ? height / 2 : Mat.on ? 11 : used ? 17 : 9
         Relief { on: pc.used; h: 2 }
         color: used ? Col.sc : "transparent"
         border.width: used ? 0 : 1; border.color: Col.line

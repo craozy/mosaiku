@@ -28,7 +28,7 @@ Rectangle {
     y: dock.tall ? Math.max(12, Math.min(dock.height - height - 12, mid - height / 2)) : dock.height - clear - height
     width: body.width + 20; height: body.height + 20
     radius: Mat.on ? (wins.length ? 22 : 13) : wins.length ? 26 : 18
-    color: Col.mid
+    color: Mat.paint("tip", Col.mid)
     Relief { h: Mat.pod }
     opacity: shown ? 1 : 0
     visible: opacity > 0
@@ -36,7 +36,7 @@ Rectangle {
     transformOrigin: dock.pos === "left" ? Item.Left : dock.pos === "right" ? Item.Right : Item.Bottom
     Behavior on opacity { AFade {} }
     Behavior on scale { AMed {} }
-    RectangularShadow { z: -1; anchors.fill: parent; radius: parent.radius; blur: 22; offset.y: 4; color: Qt.rgba(0, 0, 0, 0.35) }
+    RectangularShadow { visible: !Mat.raw; z: -1; anchors.fill: parent; radius: parent.radius; blur: 22; offset.y: 4; color: Qt.rgba(0, 0, 0, 0.35) }
 
     Grid {
         id: body

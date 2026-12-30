@@ -49,16 +49,16 @@ Item {
         Rectangle {
             visible: Mat.on
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width; height: 16; radius: 8
+            width: parent.width; height: Mat.raw ? 20 : 16; radius: height / 2
             color: Col.top
             Dent {}
-            Rectangle { height: parent.height; width: Math.max(height, track.hx); radius: 8; color: s.dim ? Col.line : Col.p; Relief { h: 0 } }
+            Rectangle { height: parent.height; width: Math.max(height, track.hx); radius: parent.radius; color: s.dim ? Col.line : Col.p; Relief { h: 0 } }
         }
         Rectangle {
             visible: Mat.on
             width: 28; height: 28; radius: 14
-            x: Math.max(0, Math.min(parent.width - width, track.hx - width / 2)); y: (parent.height - height) / 2 - 1
-            color: Mat.ink
+            x: Math.max(0, Math.min(parent.width - width, track.hx - width / 2)); y: (parent.height - height) / 2 - (Mat.raw ? 0 : 1)
+            color: Mat.knob
             Relief { h: area.pressed ? 1 : Mat.key }
         }
         Rectangle { visible: !Mat.on; x: track.hx - width / 2; anchors.verticalCenter: parent.verticalCenter; width: area.pressed ? 2 : 4; height: 44; radius: 2; color: s.dim ? Col.line : Col.p; Behavior on width { AFast {} } }

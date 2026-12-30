@@ -21,7 +21,8 @@ PanelWindow {
     readonly property real er: curvy ? (Cfg.d.round + gap) / k : 0
     readonly property real ir: curvy ? Math.max(12, Math.min(24, Cfg.d.round)) : 0
     readonly property real fr: curvy ? 22 : 0
-    readonly property real pr: Mat.on ? 17 : 24
+    readonly property real pr: Mat.on && !Mat.raw ? 17 : 24
+    readonly property color tint: Mat.paint("bar", Col.mid)
     screen: modelData
     color: "transparent"
     anchors { left: true; right: true; top: top_; bottom: !top_ }
@@ -65,10 +66,10 @@ PanelWindow {
     component Rec: Rectangle {
         visible: Extra.recSince > 0
         width: Extra.recSince > 0 ? rr.implicitWidth + 28 : 0
-        height: 40; radius: 13; color: Mat.on ? Col.t : Col.ec
+        height: 40; radius: Mat.raw ? 20 : 13; color: Mat.on ? Mat.red : Col.ec
         Relief { h: 2 }
         anchors.verticalCenter: parent?.verticalCenter
-        Row { id: rr; anchors.centerIn: parent; spacing: 7; Ic { id: ri; name: "stop_circle"; size: 20; color: Mat.on ? Col.inkT : Col.inkEc; SequentialAnimation on opacity { running: Extra.recSince > 0 && !Mo.off; loops: Animation.Infinite; NumberAnimation { to: 0.4; duration: 700 } NumberAnimation { to: 1; duration: 700 } } } Tx { text: Extra.recText; size: 14; w: 700; color: Col.inkEc; font.features: ({ "tnum": 1 }); anchors.verticalCenter: parent.verticalCenter } }
+        Row { id: rr; anchors.centerIn: parent; spacing: 7; Ic { id: ri; name: "stop_circle"; size: 20; color: Mat.on ? Col.inkT : Col.inkEc; SequentialAnimation on opacity { running: Extra.recSince > 0 && !Mo.off; loops: Animation.Infinite; NumberAnimation { to: 0.4; duration: 700 } NumberAnimation { to: 1; duration: 700 } } } Tx { text: Extra.recText; size: 14; w: 700; color: ri.color; font.features: ({ "tnum": 1 }); anchors.verticalCenter: parent.verticalCenter } }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Env.run("rec") }
     }
 
@@ -86,7 +87,7 @@ PanelWindow {
             height: w.notch ? 50 : 48
             y: w.notch ? (w.top_ ? 0 : root.height - height) : w.top_ ? 10 : 0
             TapHandler { acceptedButtons: Qt.RightButton; onTapped: e => { Ui.at = Qt.point(w.modelData.x + (line.x + e.position.x) * w.k, 0); Ui.toggle("barmenu", w.name); } }
-            Rectangle { anchors.fill: parent; radius: w.pr; color: Col.mid; visible: w.shape === "whole"; Relief { h: Mat.pod } }
+            Rectangle { anchors.fill: parent; radius: w.pr; color: w.tint; visible: w.shape === "whole"; Relief { h: Mat.pod } }
 
             // izquierda
             Rectangle {
@@ -94,14 +95,14 @@ PanelWindow {
                 visible: zl.width > 1
                 height: parent.height
                 width: zl.width + (w.notch ? 12 : 0)
-                color: w.notch || w.shape === "zones" ? Col.mid : "transparent"
+                color: w.notch || w.shape === "zones" ? w.tint : "transparent"
                 radius: w.notch ? 0 : w.pr
                 Relief { h: Mat.pod; on: !w.notch || w.top_; lit: !w.notch }
                 bottomRightRadius: w.notch && w.top_ ? w.ir : radius
                 topRightRadius: w.notch && !w.top_ ? w.ir : radius
                 Zone { id: zl; x: w.notch ? 4 : 0; y: w.notch ? 1 : 0; groups: w.lay.l; screen: w.name; bare: w.shape !== "groups"; tight: w.tight }
-                Fillet { visible: w.notch; r: w.fr; x: parent.width; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 0 : 3 }
-                Fillet { visible: w.notch; r: w.er; x: 0; y: w.top_ ? parent.height : -r; corner: w.top_ ? 0 : 3 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.fr; x: parent.width; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 0 : 3 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.er; x: 0; y: w.top_ ? parent.height : -r; corner: w.top_ ? 0 : 3 }
             }
             // derecha
             Rectangle {
@@ -116,8 +117,8 @@ PanelWindow {
                 bottomLeftRadius: w.notch && w.top_ ? w.ir : radius
                 topLeftRadius: w.notch && !w.top_ ? w.ir : radius
                 Zone { id: zr; anchors.right: parent.right; anchors.rightMargin: w.notch ? 4 : 0; y: w.notch ? 1 : 0; groups: w.lay.r; screen: w.name; bare: w.shape !== "groups"; tight: w.tight }
-                Fillet { visible: w.notch; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
-                Fillet { visible: w.notch; r: w.er; x: parent.width - r; y: w.top_ ? parent.height : -r; corner: w.top_ ? 1 : 2 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.er; x: parent.width - r; y: w.top_ ? parent.height : -r; corner: w.top_ ? 1 : 2 }
             }
             // centro
             Rectangle {
@@ -146,8 +147,8 @@ PanelWindow {
                     Zone { id: zc; groups: w.lay.c; screen: w.name; bare: w.shape !== "groups"; tight: w.tight }
                     Rec { id: rec }
                 }
-                Fillet { visible: w.notch; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
-                Fillet { visible: w.notch; r: w.fr; x: parent.width; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 0 : 3 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.fr; x: -r; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 1 : 2 }
+                Fillet { visible: w.notch && !Mat.raw; r: w.fr; x: parent.width; y: w.top_ ? 0 : parent.height - r; corner: w.top_ ? 0 : 3 }
             }
         }
     }

@@ -5,7 +5,7 @@
   mosaiku start | stop | restart | session
 
   mosaiku launcher | panel [pestaña] | notifs | settings [página] | wall | clip | overview | dock | media | widgets | welcome | news
-  mosaiku theme [imagen] [--light|--dark] [--palette nombre] [--scheme expressive|tonal] [--tone duo|original] [--material flat|relief]
+  mosaiku theme [imagen] [--light|--dark] [--palette nombre] [--scheme expressive|tonal] [--tone duo|original] [--material flat|relief|brutal]
   mosaiku shot area|window|full|edit    mosaiku rec [area|full] [mute]    mosaiku capture | pick | ocr | qr
   mosaiku vol +5|-5|mute|micmute    mosaiku bright +5|-5|N    mosaiku night | noise | camera | awake | game [on|off|toggle]
   mosaiku lock    mosaiku power [off|reboot|sleep|logout]    mosaiku open terminal|files|browser|editor|tmux
@@ -221,8 +221,7 @@ def preview(p, args):
         s[k] = {"true": True, "false": False}.get(v, v)
     try:
         c = theme.roles(theme.still(p, theme.night(args[0], s["light"])), s)
-        if s["material"] == "relief":
-            c = theme.clay(c, s["light"])
+        c = theme.dress(c, s)
         print(json.dumps({k: c[k] for k in ("primary", "primary_container", "secondary", "secondary_container", "tertiary", "tertiary_container", "surface_container")}))
     except theme.ThemeError as e:
         print(json.dumps({"error": str(e)}))

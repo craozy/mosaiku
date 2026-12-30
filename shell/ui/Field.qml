@@ -13,7 +13,7 @@ Rectangle {
     signal accepted()
     implicitHeight: 52
     implicitWidth: 260
-    radius: Mat.on ? Math.min(16, height * 0.32) : height / 2
+    radius: Mat.on && !Mat.raw ? Math.min(16, height * 0.32) : height / 2
     color: Col.top
     border.width: input.activeFocus ? 2 : 0
     border.color: Col.p

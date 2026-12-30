@@ -5,9 +5,12 @@ import qs.core
 Text {
     property real size: 15
     property int w: 400
-    font.family: Mat.font
-    font.pixelSize: size
-    font.weight: w
+    // en brutal, lo grande y grueso va en letra ancha: ocupa más, así que se dibuja algo menor
+    readonly property bool loud: Mat.wide && w >= 700 && size >= 18
+    font.family: loud ? "Krona One" : Mat.font
+    font.pixelSize: loud ? Math.round(size * 0.78) : size
+    font.weight: loud ? 400 : Mat.wide && w > 600 ? 600 : w
+    font.variableAxes: Mat.wide && !loud && w > 600 ? ({ "wght": w }) : ({})         // su negrita, la de verdad: pedida por el peso saldría repintada
     color: Col.on
     textFormat: Text.PlainText
     elide: Text.ElideRight

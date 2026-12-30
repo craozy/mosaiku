@@ -23,7 +23,7 @@ Layer {
                 x: Math.max(12, b.west ? b.px - width : b.px)
                 y: Math.max(12, b.north ? b.py - height : b.py)
                 radius: Mat.on ? 22 : 28
-                color: Col.mid
+                color: Mat.paint("deskmenu", Col.mid)
                 Relief { h: Mat.slab }
                 scale: b.in_ ? 1 : 0.9
                 transformOrigin: b.north ? (b.west ? Item.BottomRight : Item.BottomLeft) : b.west ? Item.TopRight : Item.TopLeft

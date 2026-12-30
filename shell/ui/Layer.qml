@@ -16,7 +16,7 @@ Scope {
     property bool keys: true
     property real pad: 16
     property real gap: 12
-    property real corner: Mat.on ? 24 : 32
+    property real corner: Mat.pick(32, 24, 28)
     property color color: Col.low
     property Component content          // su raíz define implicitWidth e implicitHeight (o anchors.fill con cover)
     readonly property bool shown: Ui.open === name
@@ -64,7 +64,7 @@ Scope {
                 Behavior on opacity { AFade {} }
                 Behavior on scale { AMed {} }
                 RectangularShadow { visible: !l.plain && !l.cover; anchors.fill: parent; radius: l.corner; blur: Mat.on ? 40 : 28; offset.y: Mat.on ? 22 : 6; offset.x: Mat.on ? 10 : 0; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
-                Rectangle { visible: !l.plain && !l.cover; anchors.fill: parent; radius: l.corner; color: l.color; Relief { h: Mat.slab } }
+                Rectangle { visible: !l.plain && !l.cover; anchors.fill: parent; radius: l.corner; color: Mat.paint(l.name, l.color); Relief { h: Mat.slab } }
                 MouseArea { anchors.fill: parent; visible: !l.cover; acceptedButtons: Qt.AllButtons }
                 Loader {
                     id: ld

@@ -31,7 +31,7 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             height: 36
             width: row.implicitWidth + (here ? 24 : apps.length ? 16 : 14)
-            radius: here && !Mat.on ? 18 : 12
+            radius: Mat.raw ? 20 : here && !Mat.on ? 18 : 12
             Relief { h: 2; on: c.here }
             Dent { on: !c.here && c.apps.length > 0 }
             color: here ? (Mat.on ? Col.p : Col.pc) : hot ? Col.ec : apps.length ? Col.high : "transparent"

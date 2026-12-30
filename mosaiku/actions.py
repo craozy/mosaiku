@@ -13,7 +13,7 @@ from . import apps, greeter, hypr, journal, settings, shellctl, system, theme, t
 from . import i18n
 from .i18n import T
 from .journal import Journal
-from .paths import REPO
+from .paths import FONTS, REPO
 
 SHIP = ("mosaiku", "shell", "config", "assets", "greeter", "LICENSE", "LICENSES", "VERSION", "README.md", "install.sh")
 
@@ -148,7 +148,7 @@ class Install:
         os.rename(new, p.app)
         shutil.rmtree(old, ignore_errors=True)
         self.j.write(f"{p.bin}/mosaiku", f"#!/bin/sh\n# Mosaiku\nPYTHONPATH=\"{p.app}\" exec python3 -P -m mosaiku \"$@\"\n", 0o755)
-        fonts = [n for n in ("GoogleSansFlex.ttf", "Rubik.ttf") if os.path.exists(f"{REPO}/assets/fonts/{n}")]
+        fonts = [n for n in FONTS if os.path.exists(f"{REPO}/assets/fonts/{n}")]
         for n in fonts:
             self.j.copy(f"{REPO}/assets/fonts/{n}", f"{p.home}/.local/share/fonts/mosaiku/{n}", 0o644)
         if fonts:

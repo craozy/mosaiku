@@ -186,11 +186,11 @@ def main():
     def one(way):
         with tempfile.TemporaryDirectory() as d:
             return run(d, shots, *way)
-    n, ways = 0, [w for w in (("es", False, "flat"), ("en", True, "flat"), ("es", True, "relief"), ("en", False, "relief")) if os.environ.get("MOSAIKU_TEST_ONLY", "") in w[2] + ("-claro" if w[1] else "-oscuro")]
+    n, ways = 0, [w for w in (("es", False, "flat"), ("en", True, "flat"), ("es", True, "relief"), ("en", False, "relief"), ("es", True, "brutal"), ("en", False, "brutal")) if os.environ.get("MOSAIKU_TEST_ONLY", "") in w[2] + ("-claro" if w[1] else "-oscuro")]
     with ThreadPoolExecutor() as many:
         for (lang, light, stuff), bad in zip(ways, many.map(one, ways)):
             n += len(bad)
-            print(f"{lang}, {'claro' if light else 'oscuro'}, {'en relieve' if stuff == 'relief' else 'plano'}: {'bien' if not bad else ''}")
+            print(f"{lang}, {'claro' if light else 'oscuro'}, { {'relief': 'en relieve', 'brutal': 'brutal'}.get(stuff, 'plano')}: {'bien' if not bad else ''}")
             for b in bad:
                 print("  " + b)
     return 1 if n else 0

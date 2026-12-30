@@ -32,7 +32,7 @@ Layer {
                 x: Math.max(12, Math.min(b.width - width - 12, m.dock.pos === "left" ? b.at.x : m.dock.pos === "right" ? b.at.x - width : b.at.x - width / 2))
                 y: Math.max(12, Math.min(b.height - height - 12, m.dock.tall ? b.at.y - height / 2 : b.at.y - height))
                 radius: Mat.on ? 22 : 28
-                color: Col.mid
+                color: Mat.paint("dock", Col.mid)
                 Relief { h: Mat.slab }
                 scale: b.in_ ? 1 : 0.9
                 transformOrigin: m.dock.pos === "left" ? Item.Left : m.dock.pos === "right" ? Item.Right : Item.Bottom

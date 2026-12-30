@@ -24,6 +24,14 @@ Tx, Ic, MShape, ShapeImage, Btn, IcBtn, Seg, Sw, Slid, Field, LGroup + LItem, Ch
 
 En plano no crean nada. Colores: `theme.clay` pone la arcilla y el acento; `theme.plain` da los de las apps.
 
+### Brutal
+Usa las mismas piezas: `Mat.on` también es cierto, y `Mat.raw` lo distingue. `Relief` y `Slot` dibujan contorno y sombra dura en vez de luces, y `Dent`, una hoja con contorno. Además:
+- `Mat.paint(nombre, color)`: el color de ese panel o widget; en los demás materiales devuelve `color`. Los conocidos están en `Mat.seats`.
+- `Mat.pick(plano, relieve, brutal)`, `Mat.rim` (el contorno), `Mat.red` (apagar, borrar, urgente), `Rim {}` (contorno para lo que no es tecla ni surco) y `MShape { rim: true }`.
+- `Tx` pone solo en letra ancha lo que mide 18 o más y pesa 700 o más.
+
+`theme.brutal` pone los colores: `paint_0` a `paint_4` son los de los paneles, sin el que más se parece al acento.
+
 ## services
 Audio, Net, Bt, Media, Notifs, Hypr, Game, Sys, Batt, Apps, Agenda, Extra, Tray, Osd: leer el archivo antes de usarlos.
 - Hyprland SOLO por `Hypr` (mons, spaces, windows, active, screen, go, focusWin, closeWin, sendWin, wayland(w), lua(código), señal event). Prohibido `import Quickshell.Hyprland`: corrompe la memoria en 0.3.2.

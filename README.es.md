@@ -57,13 +57,16 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
 
-## Plano o en relieve
+## Plano, relieve o brutal
 
 Ajustes → Estilo y fuentes → Material. En relieve todo son piezas con grosor: los paneles son losas, los botones son teclas que se hunden al pulsarlas y las listas, surcos. Las ventanas llevan el mismo canto, y kitty, Zen, tmux y las demás apps toman los mismos tonos. Vienen seis fondos hechos para él, cada uno con su versión de noche.
+
+Brutal va por el otro lado: contorno negro, sombras duras, letra ancha y un color plano para cada panel. El reloj tiene cara, el dock dice el nombre de la app en uso y seis fondos traen personajes: una tesela, un mate, un disco, un sol, un planeta y una pared de ojos.
 
 | De día | De noche |
 |---|---|
 | ![Mosaiku en relieve, claro](docs/img/relief.jpg) | ![Mosaiku en relieve, oscuro](docs/img/relief-dark.jpg) |
+| ![Mosaiku brutal, claro](docs/img/brutal.jpg) | ![Mosaiku brutal, oscuro](docs/img/brutal-dark.jpg) |
 
 ## Apps web
 
@@ -127,7 +130,7 @@ Las mismas pruebas corren en GitHub con cada cambio. `docs/diseno.md` explica qu
 ## Créditos
 
 - [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen), [Hyprland](https://hypr.land).
-- Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google. Rubik (OFL), de sus autores.
+- Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google. Rubik, Plus Jakarta Sans y Krona One (OFL), de sus autores.
 - Los punteros se descargan al elegirlos y son de sus autores: Bibata, macOS y Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine y Graphite.
 - Las letras grandes del instalador salen de [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
 - Los cuadros y fotos clásicos son de dominio público, de Wikimedia Commons.

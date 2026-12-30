@@ -145,6 +145,35 @@ class Theme(unittest.TestCase):
         flat = {"primary": "#112233", "surface": "#000000"}
         self.assertIs(theme.plain(flat), flat)
 
+    def test_en_brutal_todo_se_lee(self):
+        import colorsys
+        for name, src in {**theme.PALETTES, "ash": "#777777", "rojo": "#e03020", "lima": "#a0c020"}.items():
+            for light in (True, False):
+                with self.subTest(name, light=light):
+                    c = theme.brutal({"primary": src, "source_color": src}, light)
+                    paints = [c[f"paint_{i}"] for i in range(5)]
+                    self.assertEqual(len(set(paints)), 5)
+                    for a, b in (("on_primary", "primary"), ("on_tertiary", "tertiary"), ("on_primary_container", "primary_container"), ("on_tertiary_container", "tertiary_container"), ("on_secondary_container", "secondary_container"),
+                                 ("on_error_container", "error_container"), *((a, b) for a in ("on_surface", "on_surface_variant", "primary_ink", "tertiary_ink") for b in ("surface", "surface_container_low", "surface_container", "surface_container_high"))):
+                        self.assertGreater(contrast(c[a], c[b]), 4.5, (a, b, c[a], c[b]))
+                    for a in ("on_surface", "on_surface_variant"):
+                        for p in paints:
+                            self.assertGreater(contrast(c[a], p), 4.5, (a, p))
+                    # el contorno se distingue de todo lo que rodea
+                    for p in (*paints, c["primary"], c["surface_container"]):
+                        self.assertGreater(contrast(c["edge"], p), 4.5 if light or p != c["primary"] else 1, p)
+                    apps = theme.plain(c)
+                    self.assertGreater(contrast(apps["primary"], apps["surface_container_low"]), 4.5)
+                    self.assertGreater(contrast(apps["on_primary"], apps["primary"]), 4.5)
+                    # ningún panel lleva el color de lo encendido
+                    if name not in ("ash",) and light:
+                        self.assertNotIn(min(theme.PAINTS, key=lambda p: abs((theme.hue(p[0]) - theme.hue(src) + .5) % 1 - .5))[0], paints)
+
+    def test_en_plano_no_se_toca_nada(self):
+        c = {"primary": "#112233"}
+        self.assertIs(theme.dress(c, {"material": "flat", "light": True}), c)
+        self.assertIs(theme.dress(c, {"light": True}), c)
+
     def test_la_version_de_noche_sale_sola(self):
         put(f"{self.tmp}/a.webp", "día")
         self.assertEqual(theme.night(f"{self.tmp}/a.webp", False), f"{self.tmp}/a.webp")
@@ -166,7 +195,7 @@ class Theme(unittest.TestCase):
     @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
     def test_de_verdad(self):
         before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))
-        for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}, {"material": "relief"}, {"material": "relief", "light": True, "palette": "sky"}):
+        for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}, {"material": "relief"}, {"material": "relief", "light": True, "palette": "sky"}, {"material": "brutal"}, {"material": "brutal", "light": True}):
             with self.subTest(**kw):
                 r = theme.apply(self.p, WALL, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
                 c = r["colors"]

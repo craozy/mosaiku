@@ -30,7 +30,7 @@ Item {
         visible: f.list !== null && !f.path
         radius: Mat.on ? 24 : 32
         Relief { h: Mat.slab }
-        color: Col.mid
+        color: Mat.paint("photo", Col.mid)
         Column {
             anchors.centerIn: parent
             spacing: 8

@@ -19,13 +19,13 @@ Variants {
         WlrLayershell.namespace: "mosaiku-monitors"
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: Hypr.screen === modelData.name || Quickshell.screens.length === 1 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-        RectangularShadow { anchors.fill: box; radius: 36; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.4) }
+        RectangularShadow { visible: !Mat.raw; anchors.fill: box; radius: 36; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.4) }
         Rectangle {
             id: box
             anchors.centerIn: parent
             width: 420; height: col.height + 48
             radius: Mat.on ? 24 : 36
-            color: Col.mid
+            color: Mat.paint("confirm", Col.mid)
             Relief { h: Mat.slab }
             property bool in_: false
             Component.onCompleted: in_ = true

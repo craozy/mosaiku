@@ -56,14 +56,14 @@ Layer {
                                 width: 120; height: 120
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 shape: it.on ? it.modelData.s : Mat.on ? "pill" : "circle"
-                                color: it.on ? (it.hot ? (Mat.on ? Col.t : Col.e) : Col.p) : Col.mid
+                                color: it.on ? (it.hot ? (Mat.on ? Mat.red : Col.e) : Col.p) : Col.mid
                                 thick: 8
                                 scale: ma.pressed ? 0.93 : it.on ? 1.06 : 1
                                 Behavior on scale { AFast {} }
                                 Behavior on color { ATint {} }
                                 NumberAnimation on turn { running: it.on && l.shown && !Mo.off && !Mat.on; from: 0; to: 360; duration: 16000; loops: Animation.Infinite }
                             }
-                            Ic { anchors.centerIn: face; name: it.modelData.i; size: 44; color: it.on ? (it.hot ? (Mat.on ? Col.inkT : Col.inkE) : Col.inkP) : it.hot ? Col.e : Col.on }
+                            Ic { anchors.centerIn: face; name: it.modelData.i; size: 44; color: it.on ? (it.hot ? (Mat.on ? Mat.inkRed : Col.inkE) : Col.inkP) : it.hot ? Col.e : Col.on }
                             Tx { y: 134; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: it.modelData.t; w: it.on ? 700 : 500; color: "white" }
                             Tx { y: 156; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: it.modelData.k; size: 13; color: "white"; opacity: 0.65 }
                             MouseArea { id: ma; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onPositionChanged: b.at = it.index; onClicked: b.run(it.index) }

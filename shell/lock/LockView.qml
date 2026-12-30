@@ -26,6 +26,8 @@ Item {
     Column {
         id: col
         anchors.centerIn: parent
+        // en brutal, a un lado: en el centro va el personaje del fondo
+        anchors.horizontalCenterOffset: Mat.raw && v.width > v.height * 1.5 ? -v.width * 0.25 : 0
         spacing: Mat.on ? 26 : 18
         scale: v.k
         opacity: v.in_ ? 1 : 0
@@ -43,6 +45,7 @@ Item {
                     model: ["HH", "mm"]
                     Tx {
                         required property string modelData
+                        anchors.horizontalCenter: parent.horizontalCenter
                         text: Tr.date(clock.date, modelData)
                         size: v.face * 0.315; w: 800
                         height: size * 0.86
@@ -53,7 +56,8 @@ Item {
                 }
             }
         }
-        Tx { anchors.horizontalCenter: parent.horizontalCenter; text: Tr.cap(Tr.date(clock.date, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 22; w: 600; color: v.ink }
+        Tx { id: day; Rectangle { visible: Mat.raw; z: -1; anchors.fill: parent; anchors.margins: -10; anchors.leftMargin: -22; anchors.rightMargin: -22; radius: height / 2; color: Col.mid; Relief { h: Mat.pod } }
+            anchors.horizontalCenter: parent.horizontalCenter; text: Tr.cap(Tr.date(clock.date, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 22; w: 600; color: Mat.raw ? Col.on : v.ink }
         Pass {
             id: pass
             anchors.horizontalCenter: parent.horizontalCenter

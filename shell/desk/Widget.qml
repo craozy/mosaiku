@@ -18,15 +18,15 @@ Rectangle {
     readonly property bool writes: k === "note" || k === "weather" && (Extra.city === "" || Extra.weather.error === "unknown")
     readonly property var kind: Kinds.by[k] ?? null
     // en relieve, la hora y la fecha van en su losa: la letra suelta no tiene canto
-    readonly property bool bare: (kind?.bare ?? false) && !(Mat.on && (k === "clock" || k === "date"))
+    readonly property bool bare: (kind?.bare ?? false) && !(Mat.on && (k === "clock" || k === "date") || Mat.raw && k === "text")
     readonly property bool run: visible && !still && !Game.rest
     readonly property real inner: kind?.w ? width - (bare ? 0 : 40) : 0
     implicitWidth: kind?.w || ld.implicitWidth + (bare ? 0 : 40)
     implicitHeight: ld.implicitHeight + (bare ? 0 : 36)
-    radius: Mat.on ? 24 : 32
+    radius: Mat.pick(32, 24, 28)
     RectangularShadow { visible: Mat.on && !g.bare; z: -2; anchors.fill: parent; radius: parent.radius; blur: 28; offset.x: 8; offset.y: 18; color: Mat.cast }
     Relief { h: Mat.slab }
-    color: bare ? "transparent" : Col.mid
+    color: bare ? "transparent" : Mat.paint(k, Col.mid)
     Behavior on color { ATint {} }
 
     function open(name, extra) { const p = g.mapToGlobal(g.width / 2, 0); Ui.at = Qt.point(p.x, p.y); Ui.toggle(name, g.screen, extra); }
@@ -194,10 +194,10 @@ Rectangle {
                 IcBtn { icon: "skip_previous"; tonal: true; tip: Tr.t("Anterior"); enabled: Media.p?.canGoPrevious ?? false; anchors.verticalCenter: parent.verticalCenter; onClicked: Media.prev() }
                 Rectangle {
                     width: 92; height: 48
-                    radius: Mat.on ? 15 : Media.playing ? 16 : 24
+                    radius: Mat.raw ? 24 : Mat.on ? 15 : Media.playing ? 16 : 24
                     color: Media.there ? Col.p : Mat.on ? Col.high : Col.top
                     scale: pa.pressed && !Mat.on ? 0.96 : 1
-                    transform: Translate { y: Mat.on && pa.pressed ? Mat.key : 0 }
+                    transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && pa.pressed ? Mat.key : 0 }
                     Relief { down: pa.pressed; on: Media.there }
                     Dent { on: !Media.there }
                     Behavior on radius { AFast {} }

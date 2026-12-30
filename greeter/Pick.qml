@@ -28,14 +28,14 @@ Item {
         x: Math.max(12, Math.min(m.width - width - 12, cx - width / 2))
         y: up ? Math.max(12, top_ - height - 10) : end + 10
         radius: Mat.on ? 20 : 28
-        color: Col.low
+        color: Mat.paint("pick", Col.low)
         Relief { h: Mat.pod }
         opacity: m.open ? 1 : 0
         scale: m.open ? 1 : 0.94
         transformOrigin: up ? Item.Bottom : Item.Top
         Behavior on opacity { AFade {} }
         Behavior on scale { AFast {} }
-        RectangularShadow { anchors.fill: parent; z: -1; radius: 28; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+        RectangularShadow { visible: !Mat.raw; anchors.fill: parent; z: -1; radius: 28; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
         Flickable {
             anchors.fill: parent
             anchors.margins: 10

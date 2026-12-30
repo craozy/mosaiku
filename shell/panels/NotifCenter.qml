@@ -108,7 +108,7 @@ Layer {
                 width: parent.width
                 topPadding: 14; bottomPadding: 26
                 spacing: 12
-                MShape { anchors.horizontalCenter: parent.horizontalCenter; width: 110; height: 110; shape: "sun"; color: Mat.on ? Col.p : Col.pc; thick: 6; Ic { anchors.centerIn: parent; name: Notifs.dnd ? "notifications_off" : "notifications"; size: 44; color: Col.inkPc } }
+                MShape { anchors.horizontalCenter: parent.horizontalCenter; width: 110; height: 110; shape: "sun"; color: Mat.on ? Col.p : Col.pc; thick: 6; Ic { anchors.centerIn: parent; name: Notifs.dnd ? "notifications_off" : "notifications"; size: 44; color: Mat.raw ? Col.inkP : Col.inkPc } }
                 Tx { width: parent.width; horizontalAlignment: Text.AlignHCenter; size: 19; w: 700; text: Tr.t("Todo al día") }
             }
         }

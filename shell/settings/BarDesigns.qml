@@ -66,7 +66,7 @@ Column {
                             width: parent.width; height: 64; y: 6
                             Rectangle {
                                 anchors.centerIn: parent
-                                width: ld.width + 8; height: 48; radius: Mat.on ? 17 : 24
+                                width: ld.width + 8; height: 48; radius: Mat.on && !Mat.raw ? 17 : 24
                                 color: Col.mid
                                 Relief { h: 4 }
                                 scale: Math.min(1, (b.width - 14) / width)

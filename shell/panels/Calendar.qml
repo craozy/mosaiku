@@ -75,7 +75,7 @@ Layer {
                         readonly property string iso: b.year + "-" + String(b.month + 1).padStart(2, "0") + "-" + String(index + 1).padStart(2, "0")
                         readonly property bool on: iso === b.sel
                         readonly property bool today: iso === Agenda.today
-                        width: grid.cell; height: 32; radius: Mat.on ? 10 : 16
+                        width: grid.cell; height: 32; radius: Mat.on && !Mat.raw ? 10 : 16
                         Relief { on: c.on }
                         color: on ? Col.p : da.containsMouse ? Col.top : "transparent"
                         border.width: grid.keyed && on ? 3 : b.busy[iso] ? 2 : 0

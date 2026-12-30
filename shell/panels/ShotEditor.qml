@@ -76,7 +76,7 @@ Scope {
                     y: Math.max(16, Math.min(76, ed.height * 0.045))
                     width: tr.implicitWidth + 16; height: 56
                     radius: Mat.on ? 20 : 28
-                    color: Col.mid
+                    color: Mat.paint("edit", Col.mid)
                     Relief { h: Mat.pod }
                     component Cut: Rectangle { width: 1; height: 40; color: Col.thin }
                     component T: IcBtn { ink: on ? (Mat.on ? Col.inkP : Col.inkPc) : Col.on; fill: on ? (Mat.on ? Col.p : Col.pc) : "transparent"; glyph: 21; onHoveredChanged: tips.over(this, hovered); onActiveFocusChanged: tips.over(this, activeFocus) }

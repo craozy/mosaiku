@@ -66,7 +66,10 @@ PanelWindow {
     property var run: []                        // abiertas, por orden de llegada
     onGroupsChanged: { const ids = Object.keys(groups), keep = run.filter(i => ids.includes(i)), next = [...keep, ...ids.filter(i => !keep.includes(i))]; if (next.join() !== run.join()) run = next; }
     readonly property var order: { const more = run.filter(i => !pins.includes(i) && i !== drag && i !== "set"); return [...pins, ...(pins.length && more.length ? ["|1"] : []), ...more, "|2", "set"]; }
-    function wide(id) { return id[0] === "|" ? 10 : size; }
+    // en brutal, la app en uso se abre en una píldora con su nombre
+    readonly property string front: Mat.raw && !tall && drag === "" ? order.find(i => (groups[i] ?? []).some(v => v.address === Hypr.activeAddr)) ?? "" : ""
+    TextMetrics { id: tag; font.family: Mat.font; font.pixelSize: 15; font.weight: 700; text: w.front ? w.title(w.front) : "" }
+    function wide(id) { return id[0] === "|" ? 10 : id === front ? size + Math.min(150, Math.ceil(tag.advanceWidth)) + 14 : size; }
     readonly property var spots: { const o = {}; let at = 8; for (const id of order) { o[id] = at + wide(id) / 2; at += wide(id) + air; } o.end = at + 8 - air; return o; }
     readonly property real total: spots.end
 
@@ -119,10 +122,10 @@ PanelWindow {
             y: w.tall ? a : w.height - height - 12
             width: w.tall ? w.thick : b - a
             height: w.tall ? b - a : w.thick
-            radius: Mat.on ? 24 : w.thick / 2
+            radius: Mat.on && !Mat.raw ? 24 : w.thick / 2
             color: Mat.on ? Mat.ink : Col.mid
             RectangularShadow { visible: Mat.on; z: -2; anchors.fill: parent; radius: parent.radius; blur: 20; offset.y: 8; color: Mat.cast }
-            Relief { h: Mat.slab }
+            Relief { h: Mat.raw ? 1 : Mat.slab }
             Behavior on color { ATint {} }
         }
         MouseArea {
@@ -181,16 +184,16 @@ PanelWindow {
                 x: w.pos === "left" ? 20 + rise : w.pos === "right" ? w.width - 20 - width - rise : w.base + a
                 y: w.tall ? w.base + a : w.height - 20 - height - rise
                 width: sep && w.tall ? w.size : side
-                height: sep && !w.tall ? w.size : side
+                height: sep && !w.tall ? w.size : side * w.size / (app === w.front ? w.wide(app) : w.tall && sep ? w.size : sep ? w.wide(app) : w.size)
                 opacity: w.drag === app ? 0.25 : 1
-                Rectangle { visible: it.sep; anchors.centerIn: parent; width: w.tall ? 32 : 2; height: w.tall ? 2 : 32; radius: 1; color: Mat.on ? Mat.edge(Mat.ink) : Col.thin }
-                Loader { active: !it.sep; anchors.fill: parent; sourceComponent: Component { DockIcon { app: it.app; entry: w.entry(it.app); running: it.wins.length > 0; lit: it.lit; here: it.on; focused: w.keys && w.pickAt === it.app; urgent: it.wins.some(v => Hypr.hot.includes(v.address)); badge: w.badge(it.app); name: w.title(it.app) } } }
+                Rectangle { visible: it.sep; anchors.centerIn: parent; width: w.tall ? 32 : 2; height: w.tall ? 2 : 32; radius: 1; color: Mat.raw ? "#5a5464" : Mat.on ? Mat.edge(Mat.ink) : Col.thin }
+                Loader { active: !it.sep; anchors.fill: parent; sourceComponent: Component { DockIcon { app: it.app; label: it.app === w.front ? tag.text : ""; entry: w.entry(it.app); running: it.wins.length > 0; lit: it.lit; here: it.on; focused: w.keys && w.pickAt === it.app; urgent: it.wins.some(v => Hypr.hot.includes(v.address)); badge: w.badge(it.app); name: w.title(it.app) } } }
                 Rectangle {
                     readonly property real long: it.on ? 24 : it.wins.length > 1 ? 16 : 8
                     visible: it.wins.length > 0
                     width: w.tall ? 4 : long; height: w.tall ? long : 4
                     radius: 2
-                    color: it.on ? Col.p : Mat.on ? "#8d857c" : Col.line
+                    color: it.on ? Mat.raw ? Mat.paper : Col.p : Mat.on ? "#8d857c" : Col.line
                     Behavior on width { AFast {} }
                     Behavior on height { AFast {} }
                     x: w.pos === "left" ? -6 - it.rise : w.pos === "right" ? it.width + 2 + it.rise : (it.width - width) / 2
