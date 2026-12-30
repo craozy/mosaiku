@@ -9,18 +9,20 @@ Rectangle {
     required property var card
     property var lines: Store.d[card.key] ?? []
     property var pen: []
+    readonly property color pencil: Mat.on ? Col.pi : Col.inkTc
     width: card.inner
     implicitHeight: 150
-    radius: 20
-    color: Col.tc
+    radius: Mat.on ? 16 : 20
+    color: Mat.on ? Col.high : Col.tc
+    Dent {}
     clip: true
     function flat(s) { const o = []; for (let i = 0; i < s.length; i += 2) o.push(Qt.point(s[i] * width, s[i + 1] * height)); return o; }
-    Tx { anchors.centerIn: parent; visible: !b.lines.length && !b.pen.length; text: Tr.t("Dibuja o firma aquí"); color: Col.inkTc; opacity: 0.7 }
+    Tx { anchors.centerIn: parent; visible: !b.lines.length && !b.pen.length; text: Tr.t("Dibuja o firma aquí"); color: b.pencil; opacity: 0.7 }
     Shape {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            strokeColor: Col.inkTc; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+            strokeColor: b.pencil; strokeWidth: 4; fillColor: "transparent"; capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
             PathMultiline { paths: [...b.lines, b.pen].filter(s => s.length > 3).map(s => b.flat(s)) }
         }
     }
@@ -46,7 +48,7 @@ Rectangle {
     Row {
         anchors { right: parent.right; top: parent.top; margins: 6 }
         visible: b.lines.length > 0 && (ma.containsMouse || un.hovered || cl.hovered)
-        IcBtn { id: un; size: 34; icon: "undo"; ink: Col.inkTc; tip: Tr.t("Deshacer"); onClicked: Store.put(b.card.key, b.lines.slice(0, -1)) }
-        IcBtn { id: cl; size: 34; icon: "delete"; ink: Col.inkTc; tip: Tr.t("Borrar todo"); onClicked: Store.put(b.card.key, []) }
+        IcBtn { id: un; size: 34; icon: "undo"; ink: b.pencil; tip: Tr.t("Deshacer"); onClicked: Store.put(b.card.key, b.lines.slice(0, -1)) }
+        IcBtn { id: cl; size: 34; icon: "delete"; ink: b.pencil; tip: Tr.t("Borrar todo"); onClicked: Store.put(b.card.key, []) }
     }
 }

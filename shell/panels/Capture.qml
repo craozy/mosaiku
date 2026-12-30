@@ -42,7 +42,7 @@ Scope {
         name: "capture"
         place: "bc"
         pad: 10
-        corner: 40
+        corner: Mat.on ? 22 : 40
         color: Col.mid
         content: Component {
             Item {
@@ -71,9 +71,11 @@ Scope {
                     signal clicked()
                     height: 48
                     width: text ? gr.implicitWidth + 30 : 48
-                    color: main ? Col.p : Col.top
-                    topLeftRadius: a ? 24 : r; bottomLeftRadius: topLeftRadius
-                    topRightRadius: z_ ? 24 : r; bottomRightRadius: topRightRadius
+                    color: main ? Col.p : Mat.on ? Col.sc : Col.top
+                    transform: Translate { y: Mat.on && area.pressed ? Mat.key : 0 }
+                    Relief { down: area.pressed }
+                    topLeftRadius: Mat.on ? 14 : a ? 24 : r; bottomLeftRadius: topLeftRadius
+                    topRightRadius: Mat.on ? 14 : z_ ? 24 : r; bottomRightRadius: topRightRadius
                     Behavior on topLeftRadius { AFast {} }
                     Behavior on topRightRadius { AFast {} }
                     activeFocusOnTab: true
@@ -99,13 +101,13 @@ Scope {
                     visible: !bar.rec
                     spacing: 10
                     Row {
-                        spacing: 3
+                        spacing: Mat.on ? 8 : 3
                         G { id: first; a: true; main: true; icon: "screenshot_region"; text: Tr.t("Zona"); onClicked: c.run("shot", "area") }
                         G { icon: "select_window"; text: Tr.t("Ventana"); onClicked: c.run("shot", "window") }
                         G { z_: true; icon: "screenshot_monitor"; text: Tr.t("Pantalla"); onClicked: c.run("shot", "full") }
                     }
                     Row {
-                        spacing: 3
+                        spacing: Mat.on ? 8 : 3
                         G { a: true; icon: "text_fields"; tip: Tr.t("Copiar el texto de una zona"); onClicked: c.run("ocr") }
                         G { icon: "qr_code_scanner"; tip: Tr.t("Leer un código QR"); onClicked: c.run("qr") }
                         G { z_: true; icon: "colorize"; tip: Tr.t("Copiar un color"); onClicked: c.run("pick") }

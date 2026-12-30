@@ -91,8 +91,9 @@ Page {
     Rectangle {
         id: map
         width: parent.width; height: pg.tight ? 190 : 240
-        radius: 28
+        radius: Mat.on ? 20 : 28
         color: Col.high
+        Dent {}
         readonly property var all: pg.lit.map(o => { const t = pg.draft[o.name], s = pg.size(t); return [t.x, t.y, t.x + s[0], t.y + s[1]]; })
         readonly property real mw: Math.max(1, ...all.map(a => a[2]))
         readonly property real mh: Math.max(1, ...all.map(a => a[3]))
@@ -112,7 +113,8 @@ Page {
                 x: ox + t.x * map.k; y: oy + t.y * map.k
                 width: s[0] * map.k - 4; height: s[1] * map.k - 4
                 z: ba.pressed ? 2 : 1
-                radius: Math.min(on ? 32 : 18, height / 3)
+                radius: Math.min(on && !Mat.on ? 32 : 18, height / 3)
+                Relief { h: 0 }
                 color: on ? Col.p : Col.sc
                 clip: true
                 Behavior on x { enabled: !ba.pressed; AMed {} }

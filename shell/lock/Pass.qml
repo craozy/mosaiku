@@ -15,8 +15,11 @@ Rectangle {
     readonly property var kinds: ["c6", "clover", "tri", "sun", "c4", "c9", "c7", "c12"]
     implicitWidth: Math.max(300, Math.min(520, (echo ? plain.implicitWidth : row.implicitWidth) + 52))
     implicitHeight: 64
-    radius: 32
-    color: Col.mid
+    radius: Mat.on ? 20 : 32
+    color: Mat.on ? Col.high : Col.mid
+    // en relieve, el campo es un surco dentro de su losa
+    Rectangle { visible: Mat.on; z: -2; anchors.fill: parent; anchors.margins: -8; radius: 26; color: Col.mid; Relief { h: Mat.slab } }
+    Dent { line: input.activeFocus ? 2 : 0 }
     border.width: input.activeFocus ? 2 : 0
     border.color: Col.p
     Behavior on implicitWidth { AMed {} }
@@ -75,6 +78,7 @@ Rectangle {
                 MShape {
                     required property int index
                     width: 22; height: 22
+                    thick: 2
                     shape: p.kinds[Math.max(0, index) % 8]
                     color: index % 3 === 2 ? Col.t : Col.p
                     AFast on scale { from: 0; to: 1 }

@@ -148,9 +148,10 @@ class Install:
         os.rename(new, p.app)
         shutil.rmtree(old, ignore_errors=True)
         self.j.write(f"{p.bin}/mosaiku", f"#!/bin/sh\n# Mosaiku\nPYTHONPATH=\"{p.app}\" exec python3 -P -m mosaiku \"$@\"\n", 0o755)
-        f = f"{REPO}/assets/fonts/GoogleSansFlex.ttf"
-        if os.path.exists(f):
-            self.j.copy(f, f"{p.home}/.local/share/fonts/mosaiku/GoogleSansFlex.ttf", 0o644)
+        fonts = [n for n in ("GoogleSansFlex.ttf", "Rubik.ttf") if os.path.exists(f"{REPO}/assets/fonts/{n}")]
+        for n in fonts:
+            self.j.copy(f"{REPO}/assets/fonts/{n}", f"{p.home}/.local/share/fonts/mosaiku/{n}", 0o644)
+        if fonts:
             font_cache(f"{p.home}/.local/share/fonts/mosaiku")
         journal.tidy(p)         # lo que guardaron de más las versiones anteriores
         fresh = not os.path.exists(p.settings)

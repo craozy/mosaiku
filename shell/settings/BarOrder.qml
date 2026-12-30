@@ -100,7 +100,8 @@ Column {
         property string k
         property bool used: true
         width: Math.min(tx.implicitWidth + 24, ed.width - 40); height: 34
-        radius: used ? 17 : 9
+        radius: Mat.on ? 11 : used ? 17 : 9
+        Relief { on: pc.used; h: 2 }
         color: used ? Col.sc : "transparent"
         border.width: used ? 0 : 1; border.color: Col.line
         opacity: ed.items.includes(k) ? 0.3 : 1
@@ -136,11 +137,12 @@ Column {
             function chips() { const o = []; for (let i = 0; i < loose.count; i++) o.push(loose.itemAt(i)); return o; }
             width: ed.width
             height: ed.tight ? fl.height + 52 : Math.max(64, fl.height + 20)
-            radius: hot ? 30 : 20
+            radius: Mat.on ? 18 : hot ? 30 : 20
+            Dent {}
             color: hot ? Col.top : Col.high
             Behavior on radius { AFast {} }
             Behavior on color { ATint {} }
-            Tx { x: 16; y: ed.tight ? 10 : 0; height: ed.tight ? implicitHeight : parent.height; width: 88; text: ed.labels[zn.modelData]; w: 700; color: Col.p }
+            Tx { x: 16; y: ed.tight ? 10 : 0; height: ed.tight ? implicitHeight : parent.height; width: 88; text: ed.labels[zn.modelData]; w: 700; color: Col.pi }
             Flow {
                 id: fl
                 x: ed.tight ? 12 : 112; y: ed.tight ? 40 : (parent.height - height) / 2
@@ -160,9 +162,9 @@ Column {
                         function measure() { let w = 0; for (const c of chips()) w += (c?.width ?? 0) + 3; natural = w - 3 + (many ? 66 : next ? 33 : 0); }
                         width: Math.min(fl.width, natural + 8)
                         height: gf.height + 8
-                        radius: 21
-                        color: ed.to?.hot === zn.modelData + index ? Col.pc : Col.low
-                        border.width: many ? 2 : 0; border.color: Col.p
+                        radius: Mat.on ? 15 : 21
+                        color: ed.to?.hot === zn.modelData + index ? Col.pc : Mat.on ? Col.mid : Col.low
+                        border.width: many ? 2 : 0; border.color: Mat.on ? Col.thin : Col.p
                         Behavior on color { ATint {} }
                         Flow {
                             id: gf
@@ -203,7 +205,8 @@ Column {
         Rectangle { visible: ed.busy && ed.to !== null; readonly property rect r: ed.to?.mark ?? Qt.rect(0, 0, 0, 0); x: r.x; y: r.y - parent.y; width: 4; height: r.height; radius: 2; color: ed.to?.fresh ? Col.p : Col.t }
         Rectangle {
             visible: ed.busy
-            width: gt.width + 28; height: 38; radius: 19
+            width: gt.width + 28; height: 38; radius: Mat.on ? 12 : 19
+            Relief {}
             // algo por debajo del puntero, para no tapar la marca
             x: Math.max(0, Math.min(ed.width - width, ed.at.x - width / 2)); y: ed.at.y + 14 - parent.y
             color: Col.p

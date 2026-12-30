@@ -20,7 +20,7 @@ Item {
     Column {
         id: col
         anchors.centerIn: parent
-        spacing: 18
+        spacing: Mat.on ? 24 : 18
         scale: v.k
         opacity: v.in_ ? 1 : 0
         transform: Translate { y: v.in_ ? 0 : 28; Behavior on y { ASlow {} } }
@@ -29,10 +29,11 @@ Item {
         Item {
             anchors.horizontalCenter: parent.horizontalCenter
             width: 150; height: 150
-            MShape { anchors.fill: parent; shape: v.g.naming ? "c12" : "c9"; color: Col.tc; visible: !face.visible }
-            Tx { anchors.centerIn: parent; visible: !face.visible && !v.g.naming; text: (v.g.who.name[0] ?? "").toUpperCase(); size: 64; w: 700; color: Col.inkTc }
-            Ic { anchors.centerIn: parent; visible: v.g.naming; name: "person_add"; size: 64; color: Col.inkTc }
-            ShapeImage { id: face; anchors.fill: parent; visible: v.g.who.face !== "" && !v.g.naming; source: v.g.who.face; icon: "person" }
+            Dial { visible: Mat.on; anchors.fill: parent; Rectangle { anchors.fill: parent; radius: width / 2; color: Col.p } }
+            MShape { anchors.fill: parent; shape: v.g.naming ? "c12" : "c9"; color: Col.tc; visible: !face.visible && !Mat.on }
+            Tx { anchors.centerIn: parent; visible: !face.visible && !v.g.naming; text: (v.g.who.name[0] ?? "").toUpperCase(); size: 64; w: 700; color: Mat.on ? Col.inkP : Col.inkTc }
+            Ic { anchors.centerIn: parent; visible: v.g.naming; name: "person_add"; size: 64; color: Mat.on ? Col.inkP : Col.inkTc }
+            ShapeImage { id: face; anchors.fill: parent; anchors.margins: Mat.on ? 16 : 0; shape: Mat.on ? "circle" : "c9"; visible: v.g.who.face !== "" && !v.g.naming; source: v.g.who.face; icon: "person" }
         }
         Item {
             id: name

@@ -15,7 +15,7 @@ Column {
     Column {
         visible: !n.free
         width: parent.width
-        spacing: 3
+        spacing: Mat.on ? 0 : 3
         Repeater {
             model: n.list
             Rectangle {
@@ -23,14 +23,15 @@ Column {
                 required property var modelData
                 required property int index
                 width: n.width; height: 44
-                topLeftRadius: index ? 6 : 20; topRightRadius: topLeftRadius
-                bottomLeftRadius: 6; bottomRightRadius: 6
+                Slot { first: r.index === 0; last: false }
+                topLeftRadius: index ? (Mat.on ? 0 : 6) : Mat.on ? 18 : 20; topRightRadius: topLeftRadius
+                bottomLeftRadius: Mat.on ? 0 : 6; bottomRightRadius: bottomLeftRadius
                 color: ra.containsMouse ? Col.top : Col.high
                 Behavior on color { ATint {} }
                 Accessible.role: Accessible.CheckBox
                 Accessible.name: modelData.text
                 Accessible.checked: modelData.done
-                Ic { x: 12; anchors.verticalCenter: parent.verticalCenter; name: r.modelData.done ? "check_circle" : "radio_button_unchecked"; color: r.modelData.done ? Col.p : Col.on }
+                Ic { x: 12; anchors.verticalCenter: parent.verticalCenter; name: r.modelData.done ? "check_circle" : "radio_button_unchecked"; color: r.modelData.done ? Col.pi : Col.on }
                 Glide { x: 48; width: parent.width - 48 - (hr.visible ? hr.width + 20 : 12); height: parent.height; run: ra.containsMouse; text: r.modelData.text; opacity: r.modelData.done ? 0.6 : 1; label.font.strikeout: r.modelData.done }
                 Tx { id: hr; visible: r.modelData.due > 0; anchors.right: parent.right; anchors.rightMargin: 12; anchors.verticalCenter: parent.verticalCenter; text: visible ? Tr.date(new Date(r.modelData.due), "HH:mm") : ""; size: 13; color: Col.soft }
                 MouseArea { id: ra; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Agenda.flip(r.modelData.id) }
@@ -38,7 +39,9 @@ Column {
         }
         Rectangle {
             width: n.width; height: 44
-            topLeftRadius: n.list.length ? 6 : 20; topRightRadius: topLeftRadius
+            Slot { first: !n.list.length }
+            Rectangle { visible: Mat.on && add.activeFocus; anchors.fill: parent; anchors.margins: 4; radius: 14; color: "transparent"; border.width: 2; border.color: Col.p }
+            topLeftRadius: n.list.length ? (Mat.on ? 0 : 6) : Mat.on ? 18 : 20; topRightRadius: topLeftRadius
             bottomLeftRadius: 20; bottomRightRadius: 20
             color: Col.high
             border.width: add.activeFocus ? 2 : 0
@@ -48,7 +51,7 @@ Column {
                 id: add
                 anchors { fill: parent; leftMargin: 48; rightMargin: 14 }
                 verticalAlignment: TextInput.AlignVCenter
-                font.family: Cfg.d.font; font.pixelSize: 15
+                font.family: Mat.font; font.pixelSize: 15
                 color: Col.on
                 selectionColor: Col.pc; selectedTextColor: Col.inkPc
                 clip: true
@@ -71,7 +74,8 @@ Column {
         visible: n.free
         width: parent.width
         height: Math.max(130, Math.min(340, pad.contentHeight + 24))
-        radius: 20
+        radius: Mat.on ? 16 : 20
+        Dent { line: pad.activeFocus ? 2 : 0 }
         color: Col.high
         border.width: pad.activeFocus ? 2 : 0
         border.color: Col.p
@@ -86,7 +90,7 @@ Column {
                 width: fl.width; height: Math.max(fl.height, contentHeight)
                 wrapMode: TextEdit.Wrap
                 textFormat: TextEdit.PlainText
-                font.family: Cfg.d.font; font.pixelSize: 15
+                font.family: Mat.font; font.pixelSize: 15
                 color: Col.on
                 selectionColor: Col.pc; selectedTextColor: Col.inkPc
                 selectByMouse: true

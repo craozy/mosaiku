@@ -22,9 +22,10 @@ Item {
     readonly property string term: (mode ? text.slice(1) : text).trim()
     property int sel: 0
     readonly property int most: 6
-    readonly property int line: 59
+    readonly property int gap: Mat.on ? 0 : 3
+    readonly property int line: 56 + gap
     implicitWidth: 660
-    implicitHeight: 142 + 20 + most * line - 3
+    implicitHeight: 142 + 20 + most * line - gap
     focus: true
 
     property bool born: false           // al nacer empieza una sola vez: la primera se lleva Ui.query
@@ -273,15 +274,17 @@ Item {
 
     // la caja mide lo que pide la lista; el hueco que sobra también cierra
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
-    RectangularShadow { anchors.fill: card; radius: 32; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+    RectangularShadow { anchors.fill: card; radius: card.radius; blur: Mat.on ? 40 : 28; offset.y: Mat.on ? 22 : 6; offset.x: Mat.on ? 10 : 0; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
+    Rectangle { visible: Mat.on; x: card.x; y: card.y + Mat.slab; width: card.width; height: card.height; radius: card.radius; color: Mat.edge(card.color) }
     Rectangle {
         id: card
         width: parent.width
         height: b.deep ? b.height : list.y + list.height + 20
         y: b.up ? parent.height - height : 0
-        radius: 32
+        radius: Mat.on ? 24 : 32
         color: Col.low
         clip: true
+        Relief { h: 0 }
         Behavior on height { AMed {} }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
 
@@ -298,8 +301,8 @@ Item {
         Flickable {
             id: chips
             visible: !b.wiping && !b.deep
-            x: 20; y: 94
-            width: parent.width - 40 - (b.mode === "/" ? 42 : 0); height: 34
+            x: 20; y: Mat.on ? 92 : 94
+            width: parent.width - 40 - (b.mode === "/" ? 42 : 0); height: Mat.on ? 40 : 34
             contentWidth: chipRow.width
             clip: true
             boundsBehavior: Flickable.StopAtBounds
@@ -321,9 +324,9 @@ Item {
             visible: !b.deep
             x: 20; y: 142
             width: parent.width - 40
-            height: Math.min(b.height - y - 20, b.mode === "+" && b.term ? b.height : Math.max(1, Math.min(b.most, b.rows.length)) * b.line - 3)
+            height: Math.min(b.height - y - 20, b.mode === "+" && b.term ? b.height : Math.max(1, Math.min(b.most, b.rows.length)) * b.line - b.gap)
             clip: true
-            spacing: 3
+            spacing: b.gap
             model: b.rows
             currentIndex: b.sel
             highlightMoveDuration: Mo.off ? 0 : 160

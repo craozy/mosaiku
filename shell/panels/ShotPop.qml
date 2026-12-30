@@ -59,15 +59,16 @@ Scope {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 12
                 width: 360; height: col.height + 28
-                radius: 32
+                radius: Mat.on ? 24 : 32
                 color: Col.mid
+                Relief { h: Mat.pod }
                 opacity: win.vis ? 1 : 0
                 Behavior on x { AMed {} }
                 Behavior on opacity { AFade {} }
                 focus: true
                 Keys.onEscapePressed: s.hide()
                 HoverHandler { id: over; onHoveredChanged: if (hovered) gone.stop(); else if (s.shown) gone.restart() }
-                RectangularShadow { anchors.fill: parent; z: -1; radius: 32; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+                RectangularShadow { anchors.fill: parent; z: -1; radius: parent.radius; blur: 28; offset.y: Mat.on ? 14 : 6; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
                 Column {
                     id: col
                     x: 14; y: 14
@@ -98,7 +99,7 @@ Scope {
                         }
                         Rectangle { id: mask; anchors.fill: img; radius: img.small ? 8 : 24; visible: false; layer.enabled: true }
                         MultiEffect { anchors.fill: img; source: img; maskEnabled: true; maskSource: mask; maskThresholdMin: 0.5; maskSpreadAtMin: 1; visible: img.status === Image.Ready }
-                        Ic { anchors.centerIn: parent; visible: s.video; name: "play_circle"; size: 64; color: Col.p }
+                        Ic { anchors.centerIn: parent; visible: s.video; name: "play_circle"; size: 64; color: Col.pi }
                         Rectangle { anchors.fill: parent; radius: 24; color: Col.on; opacity: press.containsMouse ? 0.1 : 0; Behavior on opacity { AFade {} } }
                         Rectangle { anchors.fill: parent; radius: 24; color: "transparent"; border.width: 3; border.color: Col.t; visible: pic.activeFocus }
                         // arrastrarla la lleva a otra app

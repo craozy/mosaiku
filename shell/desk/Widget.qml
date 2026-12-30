@@ -17,12 +17,15 @@ Rectangle {
     signal typed(bool on)               // se empieza o se deja de escribir
     readonly property bool writes: k === "note" || k === "weather" && (Extra.city === "" || Extra.weather.error === "unknown")
     readonly property var kind: Kinds.by[k] ?? null
-    readonly property bool bare: kind?.bare ?? false
+    // en relieve, la hora y la fecha van en su losa: la letra suelta no tiene canto
+    readonly property bool bare: (kind?.bare ?? false) && !(Mat.on && (k === "clock" || k === "date"))
     readonly property bool run: visible && !still && !Game.rest
     readonly property real inner: kind?.w ? width - (bare ? 0 : 40) : 0
-    implicitWidth: kind?.w || ld.implicitWidth
+    implicitWidth: kind?.w || ld.implicitWidth + (bare ? 0 : 40)
     implicitHeight: ld.implicitHeight + (bare ? 0 : 36)
-    radius: 32
+    radius: Mat.on ? 24 : 32
+    RectangularShadow { visible: Mat.on && !g.bare; z: -2; anchors.fill: parent; radius: parent.radius; blur: 28; offset.x: 8; offset.y: 18; color: Mat.cast }
+    Relief { h: Mat.slab }
     color: bare ? "transparent" : Col.mid
     Behavior on color { ATint {} }
 
@@ -45,7 +48,7 @@ Rectangle {
     component Soft: Tx { color: Col.soft }
     // sombra para lo que va suelto sobre el fondo; se pinta a su tamaño real para que no salga borroso
     component Lift: Item {
-        layer.enabled: true
+        layer.enabled: g.bare
         layer.smooth: true
         layer.textureSize: Qt.size(Math.ceil((width + 80) * g.grain), Math.ceil((height + 80) * g.grain))
         layer.sourceRect: Qt.rect(-40, -40, width + 80, height + 80)
@@ -57,7 +60,7 @@ Rectangle {
         width: g.inner
         height: 52
         spacing: 14
-        Item { width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter; MShape { anchors.fill: parent; shape: "c9"; color: Col.sc } Ic { anchors.centerIn: parent; name: parent.parent.icon; size: 22; color: Col.inkSc } }
+        Item { width: 44; height: 44; anchors.verticalCenter: parent.verticalCenter; MShape { anchors.fill: parent; shape: "c9"; color: Mat.on ? Col.p : Col.sc; thick: 3 } Ic { anchors.centerIn: parent; name: parent.parent.icon; size: 22; color: Mat.on ? Col.inkP : Col.inkSc } }
         Soft { text: parent.text; width: parent.width - 58; anchors.verticalCenter: parent.verticalCenter; wrapMode: Text.WordWrap; maximumLineCount: 2 }
     }
     component Hand: Item { property real deg; property alias color: bar.color; property real len; property real thick; anchors.centerIn: parent; rotation: deg; Rectangle { id: bar; x: -width / 2; y: -parent.len; width: parent.thick; height: parent.len + width / 2; radius: width / 2 } }
@@ -69,8 +72,8 @@ Rectangle {
         id: clock
         Lift {
             implicitHeight: 74 + 6 + 27
-            Tx { id: hour; width: parent.width; height: 74; text: Tr.date(g.d, Cfg.d.bar.seconds ? "HH:mm:ss" : "HH:mm"); size: 78; w: 800; color: g.pale; font.letterSpacing: -3.1; font.features: ({ "tnum": Cfg.d.bar.seconds ? 1 : 0 }); fontSizeMode: Text.HorizontalFit; Tap { anchors.fill: parent; onClicked: g.open("timer") } }
-            Tx { y: 80; width: parent.width; height: 27; text: Tr.cap(Tr.date(g.d, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 19; w: 600; color: "white"; Tap { anchors.fill: parent; onClicked: g.open("calendar") } }
+            Tx { id: hour; width: parent.width; height: 74; text: Tr.date(g.d, Cfg.d.bar.seconds ? "HH:mm:ss" : "HH:mm"); size: 78; w: 800; color: g.bare ? g.pale : Col.pi; font.letterSpacing: -3.1; font.features: ({ "tnum": Cfg.d.bar.seconds ? 1 : 0 }); fontSizeMode: Text.HorizontalFit; Tap { anchors.fill: parent; onClicked: g.open("timer") } }
+            Tx { y: 80; width: parent.width; height: 27; text: Tr.cap(Tr.date(g.d, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 19; w: 600; color: g.bare ? "white" : Col.on; Tap { anchors.fill: parent; onClicked: g.open("calendar") } }
         }
     }
     Component {
@@ -78,17 +81,22 @@ Rectangle {
         Item {
             id: bl
             implicitHeight: 190
+            Loader { active: Mat.on; anchors.fill: parent; sourceComponent: Component { Dial { face: true; hour: g.d.getHours(); minute: g.d.getMinutes(); second: Cfg.d.bar.seconds ? g.d.getSeconds() : -1 } } }
+            Item {
+            anchors.fill: parent
+            visible: !Mat.on
             MShape { anchors.fill: parent; shape: "c12"; color: Col.pc }
             Hand { deg: g.d.getMinutes() * 6; len: 60; thick: 9.5; color: Col.inkPc }
             Hand { deg: (g.d.getHours() % 12 + g.d.getMinutes() / 60) * 30; len: 40; thick: 15; color: Col.p }
             Rectangle { anchors.centerIn: parent; width: 19; height: 19; radius: 9.5; color: Col.t }
             Item { anchors.centerIn: parent; rotation: Cfg.d.bar.seconds ? g.d.getSeconds() * 6 : 50; Rectangle { x: -6.5; y: -71; width: 13; height: 13; radius: 6.5; color: Col.t } }
+            }
             Accessible.role: Accessible.Button
             Accessible.name: Tr.date(g.d, "HH:mm")
             Tap { anchors.fill: parent; onClicked: g.open("timer") }
         }
     }
-    Component { id: date; Lift { implicitWidth: dt.implicitWidth; implicitHeight: 34; Tx { id: dt; height: 34; text: Tr.cap(Tr.date(g.d, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 24; w: 700; color: "white" } Tap { anchors.fill: parent; onClicked: g.open("calendar") } } }
+    Component { id: date; Lift { implicitWidth: dt.implicitWidth; implicitHeight: 34; Tx { id: dt; height: 34; text: Tr.cap(Tr.date(g.d, Tr.lang === "es" ? "dddd, d 'de' MMMM" : "dddd, MMMM d")); size: 24; w: 700; color: g.bare ? "white" : Col.on } Tap { anchors.fill: parent; onClicked: g.open("calendar") } } }
     Component { id: cal; Month { card: g } }
     Component {
         id: count
@@ -99,7 +107,7 @@ Rectangle {
             readonly property string what: g.o.t || (g.o.day ? Tr.date(to, "d MMM yyyy") : Tr.t("Año Nuevo"))
             spacing: 14
             height: 76
-            Tx { id: num; text: Math.abs(cd.days); size: 72; w: 800; color: Col.t; height: 76; font.features: ({ "tnum": 1 }) }
+            Tx { id: num; text: Math.abs(cd.days); size: 72; w: 800; color: Col.ti; height: 76; font.features: ({ "tnum": 1 }) }
             Column {
                 anchors.verticalCenter: parent.verticalCenter
                 width: g.inner - num.width - 14
@@ -123,7 +131,7 @@ Rectangle {
             Row {
                 visible: wc.ok
                 spacing: 16
-                Item { width: 78; height: 78; MShape { anchors.fill: parent; shape: "sun"; color: Col.t } Ic { anchors.centerIn: parent; name: wc.ok ? Extra.sky(wc.v.code, wc.v.day) : ""; size: 38; color: Col.inkT } }
+                Item { width: 78; height: 78; MShape { anchors.fill: parent; shape: Mat.on ? "pill" : "sun"; color: Mat.on ? Col.p : Col.t; thick: 5 } Ic { anchors.centerIn: parent; name: wc.ok ? Extra.sky(wc.v.code, wc.v.day) : ""; size: 38; color: Mat.on ? Col.inkP : Col.inkT } }
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
                     width: g.inner - 94
@@ -134,7 +142,8 @@ Rectangle {
             }
             Row {
                 visible: wc.ok
-                spacing: 3
+                spacing: gap
+                readonly property int gap: Mat.on ? 0 : 3
                 Repeater {
                     id: days
                     model: wc.ok ? wc.v.days : []
@@ -143,10 +152,11 @@ Rectangle {
                         required property var modelData
                         required property int index
                         readonly property bool last: index === days.count - 1
-                        width: (g.inner - 3 * (days.count - 1)) / days.count; height: 82
-                        color: Col.top
-                        topLeftRadius: index ? 8 : 20; bottomLeftRadius: topLeftRadius
-                        topRightRadius: last ? 20 : 8; bottomRightRadius: topRightRadius
+                        width: (g.inner - parent.gap * (days.count - 1)) / days.count; height: 82
+                        color: Mat.on ? Col.high : Col.top
+                        Dent {}
+                        topLeftRadius: index ? (Mat.on ? 0 : 8) : Mat.on ? 14 : 20; bottomLeftRadius: topLeftRadius
+                        topRightRadius: last ? (Mat.on ? 14 : 20) : Mat.on ? 0 : 8; bottomRightRadius: topRightRadius
                         Column {
                             anchors.centerIn: parent
                             spacing: 2
@@ -169,7 +179,7 @@ Rectangle {
         id: media
         Song {
             implicitHeight: 142
-            Item { width: 84; height: 84; ShapeImage { id: cov; anchors.fill: parent; source: Media.art; shape: "c9" } }
+            Item { width: 84; height: 84; MShape { visible: Mat.on; anchors.fill: parent; shape: "square"; color: Mat.ink; thick: 5 } ShapeImage { id: cov; anchors.fill: parent; source: Media.art; shape: Mat.on ? "square" : "c9" } }
             Column {
                 x: 98; width: g.inner - 98; height: 84
                 Tx { width: parent.width; height: 25; text: Media.title || Tr.t("No suena nada"); size: 17; w: 700; Tap { anchors.fill: parent; enabled: Media.there; onClicked: g.open("media") } }
@@ -184,9 +194,12 @@ Rectangle {
                 IcBtn { icon: "skip_previous"; tonal: true; tip: Tr.t("Anterior"); enabled: Media.p?.canGoPrevious ?? false; anchors.verticalCenter: parent.verticalCenter; onClicked: Media.prev() }
                 Rectangle {
                     width: 92; height: 48
-                    radius: Media.playing ? 16 : 24
-                    color: Media.there ? Col.p : Col.top
-                    scale: pa.pressed ? 0.96 : 1
+                    radius: Mat.on ? 15 : Media.playing ? 16 : 24
+                    color: Media.there ? Col.p : Mat.on ? Col.high : Col.top
+                    scale: pa.pressed && !Mat.on ? 0.96 : 1
+                    transform: Translate { y: Mat.on && pa.pressed ? Mat.key : 0 }
+                    Relief { down: pa.pressed; on: Media.there }
+                    Dent { on: !Media.there }
                     Behavior on radius { AFast {} }
                     Behavior on scale { AFast {} }
                     Accessible.role: Accessible.Button
@@ -202,7 +215,8 @@ Rectangle {
         id: disc
         Item {
             implicitHeight: 150
-            ShapeImage { width: 150; height: 150; anchors.horizontalCenter: parent.horizontalCenter; source: Media.art; shape: "c12"; icon: "album"; rotation: gb.v; Beat { id: gb; running: g.run && Media.playing; duration: 14000 } }
+            Dial { visible: Mat.on; width: 150; height: 150; anchors.horizontalCenter: parent.horizontalCenter }
+            ShapeImage { width: Mat.on ? 96 : 150; height: width; y: (150 - height) / 2; anchors.horizontalCenter: parent.horizontalCenter; source: Media.art; shape: Mat.on ? "circle" : "c12"; icon: "album"; rotation: gb.v; Beat { id: gb; running: g.run && Media.playing; duration: 14000 } }
             Tap { anchors.fill: parent; enabled: Media.there; onClicked: g.open("media") }
         }
     }
@@ -221,7 +235,7 @@ Rectangle {
                 width: g.inner
                 spacing: 2
                 Ln { text: ly.at(Media.line - 1) || " " }
-                Ln { text: ly.at(Media.line) || "♪"; size: 24; color: Col.p; opacity: 1 }
+                Ln { text: ly.at(Media.line) || "♪"; size: 24; color: Col.pi; opacity: 1 }
                 Ln { text: ly.at(Media.line + 1) || " " }
             }
             Empty { visible: !ly.some; icon: "lyrics"; text: Media.there ? Tr.t("Esta canción no tiene letra") : Tr.t("No suena nada") }
@@ -280,7 +294,7 @@ Rectangle {
                     id: bt
                     required property var modelData
                     width: g.inner; height: 44
-                    Rectangle { anchors.fill: parent; radius: 14; color: Col.sc }
+                    Rectangle { anchors.fill: parent; radius: 14; color: Mat.on ? Col.high : Col.sc; Dent {} }
                     Item { width: Math.max(8, parent.width * bt.modelData.value); height: 44; clip: true; Rectangle { width: bt.width; height: 44; radius: 14; color: bt.modelData.value <= 0.15 && !bt.modelData.charging ? Col.ec : Col.pc } }
                     Ic { x: 14; name: bt.modelData.icon; anchors.verticalCenter: parent.verticalCenter }
                     Tx { x: 44; width: parent.width - 44 - pc.width - 22; text: bt.modelData.name; w: 600; anchors.verticalCenter: parent.verticalCenter }
@@ -297,7 +311,7 @@ Rectangle {
     Component { id: guest; Guestbook { card: g } }
     Component {
         id: msgs
-        Column {
+        LGroup {
             id: mc
             // los avisos de apps de mensajes, juntos por quien escribe
             readonly property var who: {
@@ -309,7 +323,6 @@ Rectangle {
                 }
                 return Object.values(by).slice(0, 4);
             }
-            spacing: 3
             Repeater {
                 id: mr
                 model: mc.who
@@ -317,10 +330,7 @@ Rectangle {
                     id: mi
                     required property var modelData
                     required property int index
-                    readonly property bool isRow: true
                     width: g.inner
-                    topLeftRadius: index ? 6 : 20; topRightRadius: topLeftRadius
-                    bottomLeftRadius: index === mr.count - 1 ? 20 : 6; bottomRightRadius: bottomLeftRadius
                     press: true
                     title: modelData.name
                     sub: modelData.count > 1 ? Tr.t("%1 mensajes", modelData.count) : modelData.last || Tr.t("1 mensaje")
@@ -357,14 +367,15 @@ Rectangle {
         id: pass
         Rectangle {
             implicitWidth: 230; implicitHeight: 64
-            radius: 32
+            radius: Mat.on ? 20 : 32
+            Relief { h: Mat.pod }
             color: Col.mid
             Accessible.role: Accessible.Button
             Accessible.name: Tr.t("Bloquear")
             Row {
                 anchors.centerIn: parent
                 spacing: 7
-                Repeater { model: ["c6", "clover", "tri", "sun", "c4"]; MShape { required property string modelData; required property int index; width: 22; height: 22; shape: modelData; color: index === 2 ? Col.t : Col.p; scale: pt.containsMouse && !Mo.off ? 1.18 : 1; Behavior on scale { AFast {} } } }
+                Repeater { model: ["c6", "clover", "tri", "sun", "c4"]; MShape { required property string modelData; required property int index; thick: 2; width: 22; height: 22; shape: modelData; color: index === 2 ? Col.t : Col.p; scale: pt.containsMouse && !Mo.off ? 1.18 : 1; Behavior on scale { AFast {} } } }
             }
             Tap { id: pt; anchors.fill: parent; hoverEnabled: true; onClicked: Env.run("lock") }
         }
@@ -374,8 +385,9 @@ Rectangle {
         id: hint
         Rectangle {
             implicitWidth: hr.implicitWidth + 28; implicitHeight: 36
-            radius: 18
+            radius: Mat.on ? 13 : 18
             color: Col.sc
+            Relief {}
             Row { id: hr; anchors.centerIn: parent; spacing: 8; Ic { name: g.o.t ? "info" : "lock"; size: 18; color: Col.inkSc; anchors.verticalCenter: parent.verticalCenter } Tx { text: g.o.t || Tr.t("Pulsa para bloquear"); size: 14; w: 500; width: Math.min(implicitWidth, 560); color: Col.inkSc; anchors.verticalCenter: parent.verticalCenter } }
             Tap { anchors.fill: parent; enabled: !g.o.t; onClicked: Env.run("lock") }
         }

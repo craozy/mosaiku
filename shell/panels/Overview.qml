@@ -160,6 +160,7 @@ Scope {
                             Behavior on y { enabled: ins.done; AMed {} }
                             Behavior on width { enabled: ins.done; AMed {} }
                             Behavior on height { enabled: ins.done; AMed {} }
+                            Rectangle { visible: Mat.on; anchors.fill: parent; radius: card.round; color: card.now ? Col.p : Col.mid; Relief { h: Mat.slab } }
                             ClippingRectangle {
                                 anchors.fill: parent
                                 radius: card.round
@@ -236,7 +237,7 @@ Scope {
                                 visible: win.on && !win.drag
                                 anchors { horizontalCenter: parent.horizontalCenter; bottom: parent.bottom; bottomMargin: Math.min(12, win.height * 0.08) }
                                 width: Math.min(Math.max(120, win.width - 20), nm.implicitWidth + 24); height: 32
-                                radius: 16
+                                radius: Mat.on ? 11 : 16
                                 color: Col.pc
                                 Row {
                                     id: nm
@@ -262,8 +263,9 @@ Scope {
                             Behavior on x { enabled: ins.done; AMed {} }
                             Behavior on y { enabled: ins.done; AMed {} }
                             width: Math.max(d * 1.1, nt.implicitWidth + 22); height: d
-                            radius: d / 2
+                            radius: Mat.on ? d * 0.33 : d / 2
                             color: modelData === v.cur ? Col.p : Col.sc
+                            Relief {}
                             Tx { id: nt; anchors.centerIn: parent; text: v.label(num.modelData); size: Math.max(1, Math.round(num.d * 0.4)); w: 700; color: num.modelData === v.cur ? Col.inkP : Col.inkSc }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: v.goSpace(num.modelData) }
                         }

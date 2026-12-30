@@ -130,10 +130,43 @@ class Theme(unittest.TestCase):
             with unittest.mock.patch.object(theme, "matugen", fake):
                 self.assertEqual(theme.roles("x.jpg", auto)["source_color"], want)
 
+    def test_en_relieve_todo_se_lee(self):
+        for name, src in {**theme.PALETTES, "ash": "#777777", "lima": "#a0c020"}.items():
+            for light in (True, False):
+                with self.subTest(name, light=light):
+                    c = theme.clay({"primary": src, "source_color": src}, light)
+                    for a, b in (("on_primary", "primary"), ("on_tertiary", "tertiary"), ("on_primary_container", "primary_container"), ("on_tertiary_container", "tertiary_container"), ("on_secondary_container", "secondary_container"),
+                                 ("on_error_container", "error_container"), *((a, b) for a in ("on_surface", "on_surface_variant", "primary_ink", "tertiary_ink") for b in ("surface", "surface_container_low", "surface_container", "surface_container_high"))):
+                        self.assertGreater(contrast(c[a], c[b]), 4.5, (a, b, c[a], c[b]))
+                    # en las apps el acento también se usa de letra
+                    apps = theme.plain(c)
+                    self.assertGreater(contrast(apps["primary"], apps["surface_container_low"]), 4.5)
+                    self.assertGreater(contrast(apps["on_primary"], apps["primary"]), 4.5)
+        flat = {"primary": "#112233", "surface": "#000000"}
+        self.assertIs(theme.plain(flat), flat)
+
+    def test_la_version_de_noche_sale_sola(self):
+        put(f"{self.tmp}/a.webp", "día")
+        self.assertEqual(theme.night(f"{self.tmp}/a.webp", False), f"{self.tmp}/a.webp")
+        put(f"{self.tmp}/a-noche.webp", "noche")
+        self.assertEqual(theme.night(f"{self.tmp}/a.webp", False), f"{self.tmp}/a-noche.webp")
+        self.assertEqual(theme.night(f"{self.tmp}/a.webp", True), f"{self.tmp}/a.webp")
+
+    @unittest.skipUnless(shutil.which("magick"), "necesita magick")
+    def test_el_acento_es_el_color_vivo_que_mas_ocupa(self):
+        import colorsys
+        for name, hue in (("brujula", 137), ("colinas", 137), ("mosaico", 137), ("orbitas", 43), ("ventanas", 215), ("topografia", 182)):
+            for part in ("", "-noche"):
+                with self.subTest(name + part):
+                    c = theme.accent(f"{theme.REPO}/assets/wallpapers/relieve-{name}{part}.webp")
+                    h = colorsys.rgb_to_hls(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0] * 360
+                    self.assertLess(abs(h - hue), 14, c)
+        self.assertEqual(theme.accent(f"{self.tmp}/no.jpg"), "")
+
     @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
     def test_de_verdad(self):
         before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))
-        for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}):
+        for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}, {"material": "relief"}, {"material": "relief", "light": True, "palette": "sky"}):
             with self.subTest(**kw):
                 r = theme.apply(self.p, WALL, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
                 c = r["colors"]

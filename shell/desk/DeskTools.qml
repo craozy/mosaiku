@@ -17,8 +17,9 @@ Item {
     Keys.onEscapePressed: { if (desk.adding) desk.adding = false; else Ui.edit = false; }
 
     component Card: Rectangle {
-        radius: 32
+        radius: Mat.on ? 24 : 32
         color: Col.mid
+        Relief { h: Mat.slab }
         RectangularShadow { anchors.fill: parent; radius: parent.radius; blur: 26; offset.y: 5; color: Qt.rgba(0, 0, 0, 0.35); z: -1 }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     }
@@ -28,7 +29,7 @@ Item {
         width: 190; height: 40
         leftPadding: 14; rightPadding: 14
         verticalAlignment: TextInput.AlignVCenter
-        font.family: Cfg.d.font; font.pixelSize: 15
+        font.family: Mat.font; font.pixelSize: 15
         color: Col.on
         selectionColor: Col.pc; selectedTextColor: Col.inkPc
         clip: true
@@ -39,7 +40,7 @@ Item {
         onEditingFinished: { wait.stop(); save(text.trim()); }
         onAccepted: focus = false
         Timer { id: wait; interval: 600; onTriggered: parent.save(parent.text.trim()) }
-        Rectangle { anchors.fill: parent; radius: 20; color: Col.top; border.width: parent.activeFocus ? 2 : 0; border.color: Col.p; z: -1 }
+        Rectangle { anchors.fill: parent; radius: Mat.on ? 13 : 20; color: Col.top; border.width: parent.activeFocus ? 2 : 0; border.color: Col.p; z: -1; Dent { line: parent.parent.activeFocus ? 2 : 0 } }
         Tx { visible: !parent.text; text: parent.hint; x: 14; width: parent.width - 28; height: parent.height; color: Col.line }
     }
 
@@ -55,7 +56,7 @@ Item {
             id: row
             anchors.centerIn: parent
             spacing: 8
-            Ic { visible: !!t.kind; name: t.kind?.i ?? ""; width: 40; height: 40; color: Col.p; size: 24 }
+            Ic { visible: !!t.kind; name: t.kind?.i ?? ""; width: 40; height: 40; color: Col.pi; size: 24 }
             Tx { height: 40; leftPadding: t.kind ? 0 : 12; rightPadding: 8; text: t.kind?.n ?? Tr.t("Arrastra las piezas"); w: 600 }
             Repeater {
                 model: t.kind?.opts ?? []
@@ -96,6 +97,7 @@ Item {
                 id: grid
                 columns: 3
                 spacing: 6
+                rowSpacing: Mat.on ? 10 : 6
                 Repeater {
                     model: Kinds.all
                     Rectangle {
@@ -103,8 +105,10 @@ Item {
                         required property var modelData
                         required property int index
                         width: 176; height: 48
-                        radius: ba.pressed ? 14 : 24
-                        color: ba.containsMouse ? Col.sc : Col.high
+                        radius: Mat.on ? 14 : ba.pressed ? 14 : 24
+                        transform: Translate { y: Mat.on && ba.pressed ? Mat.key : 0 }
+                        Relief { down: ba.pressed }
+                        color: ba.containsMouse || Mat.on ? Col.sc : Col.high
                         Behavior on radius { AFast {} }
                         Behavior on color { ATint {} }
                         activeFocusOnTab: menu.visible
@@ -113,7 +117,7 @@ Item {
                         Keys.onReturnPressed: t.desk.add(modelData.k)
                         Keys.onSpacePressed: t.desk.add(modelData.k)
                         Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 3; border.color: Col.t; visible: b.activeFocus }
-                        Ic { x: 14; anchors.verticalCenter: parent.verticalCenter; name: b.modelData.i; color: Col.p }
+                        Ic { x: 14; anchors.verticalCenter: parent.verticalCenter; name: b.modelData.i; color: Col.pi }
                         Tx { x: 46; width: parent.width - 58; anchors.verticalCenter: parent.verticalCenter; text: b.modelData.n; w: 600; size: 14 }
                         MouseArea { id: ba; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: t.desk.add(b.modelData.k) }
                     }
@@ -127,8 +131,9 @@ Item {
         y: t.in_ ? t.height - height - 14 : t.height + 20
         Behavior on y { ASlow {} }
         width: 64; height: 64
-        radius: t.desk.adding ? 32 : fa.pressed ? 12 : 20
-        color: t.desk.adding ? Col.p : Col.pc
+        radius: Mat.on ? 20 : t.desk.adding ? 32 : fa.pressed ? 12 : 20
+        Relief { h: Mat.pod; down: fa.pressed }
+        color: t.desk.adding || Mat.on ? Col.p : Col.pc
         Behavior on radius { AFast {} }
         Behavior on color { ATint {} }
         activeFocusOnTab: true
@@ -137,7 +142,7 @@ Item {
         Keys.onReturnPressed: t.desk.adding = !t.desk.adding
         Keys.onSpacePressed: t.desk.adding = !t.desk.adding
         Rectangle { anchors { fill: parent; margins: -4 } radius: parent.radius + 4; color: "transparent"; border.width: 3; border.color: Col.t; visible: fab.activeFocus }
-        Ic { anchors.centerIn: parent; name: "add"; size: 28; color: t.desk.adding ? Col.inkP : Col.inkPc; rotation: t.desk.adding ? 45 : 0; Behavior on rotation { AFast {} } }
+        Ic { anchors.centerIn: parent; name: "add"; size: 28; color: t.desk.adding || Mat.on ? Col.inkP : Col.inkPc; rotation: t.desk.adding ? 45 : 0; Behavior on rotation { AFast {} } }
         MouseArea { id: fa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: t.desk.adding = !t.desk.adding }
     }
 }

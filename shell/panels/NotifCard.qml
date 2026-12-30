@@ -70,12 +70,14 @@ Item {
         property bool head: false
         property bool tail: false
         signal clicked()
-        readonly property color ink: strong ? Col.inkP : c.pop ? Col.on : Col.inkSc
+        readonly property color ink: strong ? Col.inkP : c.pop || Mat.on ? Col.on : Col.inkSc
         height: c.pop ? 40 : 36
         implicitWidth: at.implicitWidth + 32
-        topLeftRadius: strong || head ? height / 2 : 8; bottomLeftRadius: topLeftRadius
-        topRightRadius: strong || tail ? height / 2 : 8; bottomRightRadius: topRightRadius
-        color: strong ? Col.p : c.pop ? Col.high : Col.sc
+        topLeftRadius: Mat.on ? 12 : strong || head ? height / 2 : 8; bottomLeftRadius: topLeftRadius
+        topRightRadius: Mat.on ? 12 : strong || tail ? height / 2 : 8; bottomRightRadius: topRightRadius
+        color: strong ? Col.p : Mat.on ? Col.sc : c.pop ? Col.high : Col.sc
+        transform: Translate { y: Mat.on && aa.pressed ? Mat.key : 0 }
+        Relief { down: aa.pressed }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: text
@@ -94,17 +96,19 @@ Item {
         implicitHeight: col.implicitHeight + 28 + (c.life >= 0 ? 4 : 0)
         opacity: Math.max(0.35, 1 - Math.abs(x) / width)
         readonly property bool loose: Math.abs(x) > 1
-        readonly property real big: c.pop || loose ? 28 : 20
+        readonly property real big: Mat.on ? (c.pop ? 22 : 18) : c.pop || loose ? 28 : 20
 
-        RectangularShadow { visible: c.pop; anchors.fill: card; radius: card.radius; blur: 26; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.36) }
+        RectangularShadow { visible: c.pop; anchors.fill: card; radius: card.radius; blur: 26; offset.y: Mat.on ? 14 : 6; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.36) }
         Rectangle {
             id: card
             anchors.fill: parent
             radius: 28
-            color: c.pop ? Col.top : Col.high
-            topLeftRadius: c.pop || c.first || main.loose ? main.big : 6; topRightRadius: topLeftRadius
-            bottomLeftRadius: c.pop || c.last || main.loose ? main.big : 6; bottomRightRadius: bottomLeftRadius
-            border.width: c.pop ? 2 : 0
+            color: Mat.on ? (c.pop ? Col.mid : Col.sc) : c.pop ? Col.top : Col.high
+            Relief { h: c.pop ? Mat.pod : Mat.key }
+            Rectangle { visible: Mat.on && c.pop && c.e.urgent; anchors.fill: parent; radius: main.big; color: "transparent"; border.width: 3; border.color: Col.t }
+            topLeftRadius: c.pop || c.first || main.loose || Mat.on ? main.big : 6; topRightRadius: topLeftRadius
+            bottomLeftRadius: c.pop || c.last || main.loose || Mat.on ? main.big : 6; bottomRightRadius: bottomLeftRadius
+            border.width: c.pop && !Mat.on ? 2 : 0
             border.color: c.e.urgent ? Col.e : Col.thin
             Behavior on topLeftRadius { AFast {} }
             Behavior on bottomLeftRadius { AFast {} }
@@ -125,7 +129,7 @@ Item {
             readonly property string logo: mark.startsWith("/") ? "file://" + encodeURI(mark) : mark && !mark.endsWith("-symbolic") && Quickshell.iconPath(mark, true) || Apps.iconFor(c.e.entry || c.e.app)
             readonly property string sign: /alarm|clock/.test(mark) ? "alarm" : /batt/.test(mark) ? "battery_alert" : /mail/.test(mark) ? "mail" : /network|wifi/.test(mark) ? "wifi" : c.e.urgent ? "priority_high" : "notifications"
             ShapeImage { anchors.fill: parent; source: face.photo; shape: face.shape; visible: has }
-            MShape { anchors.fill: parent; shape: face.shape; color: c.e.urgent ? Col.ec : Col.tc; visible: photo.status !== Image.Ready }
+            MShape { anchors.fill: parent; shape: face.shape; color: c.e.urgent ? Col.ec : Col.tc; visible: photo.status !== Image.Ready; thick: 3 }
             Image { id: logo; anchors.centerIn: parent; width: 26; height: 26; source: face.logo; sourceSize: Qt.size(52, 52); asynchronous: true; visible: photo.status !== Image.Ready && status === Image.Ready }
             Ic { anchors.centerIn: parent; size: 24; name: face.sign; color: c.e.urgent ? Col.inkEc : Col.inkTc; visible: photo.status !== Image.Ready && logo.status !== Image.Ready }
         }
@@ -167,7 +171,7 @@ Item {
                     asynchronous: true
                 }
             }
-            Item { visible: acts.visible || answer.visible; width: 1; height: 6 }
+            Item { visible: acts.visible || c.writing; width: 1; height: 6 }
             // en fila si caben enteras; si no, una debajo de otra
             Grid {
                 id: acts
@@ -175,12 +179,13 @@ Item {
                 property real need: 0
                 readonly property bool stack: need > width
                 readonly property real extra: c.pop && !stack ? (width - need) / list.length : 0
-                function measure() { let n = 3 * (rep.count - 1); for (let i = 0; i < rep.count; i++) n += rep.itemAt(i)?.implicitWidth ?? 0; need = n; }
+                function measure() { let n = gap * (rep.count - 1); for (let i = 0; i < rep.count; i++) n += rep.itemAt(i)?.implicitWidth ?? 0; need = n; }
                 visible: list.length > 0 && !c.writing
                 x: c.pop ? 16 - col.x : 0
                 width: c.pop ? main.width - 32 : parent.width
                 columns: stack ? 1 : 4
-                spacing: 3
+                spacing: gap
+                readonly property int gap: Mat.on ? 8 : 3
                 Repeater {
                     id: rep
                     model: acts.list
@@ -196,17 +201,21 @@ Item {
                     }
                 }
             }
-            Field {
-                id: answer
+            // el campo y el botón de enviar, uno al lado del otro y de la misma altura
+            Item {
                 visible: c.writing
                 x: acts.x
-                width: acts.width
+                width: acts.width; height: 44
+            Field {
+                id: answer
+                width: parent.width - send.width - 8
                 implicitHeight: 44
                 hint: c.e.hint || Tr.t("Escribe una respuesta")
-                color: c.pop ? Col.high : Col.top
+                color: c.pop || Mat.on ? Col.high : Col.top
                 onAccepted: Notifs.reply(c.e.id, answer.text.trim())
                 Keys.onEscapePressed: { c.writing = false; answer.text = ""; }
-                IcBtn { size: 34; on: true; icon: "send"; tip: Tr.t("Enviar"); onClicked: answer.accepted() }
+            }
+                IcBtn { id: send; anchors.right: parent.right; size: 44; width: 56; on: true; enabled: answer.text.trim() !== ""; icon: "send"; tip: Tr.t("Enviar"); onClicked: answer.accepted() }
             }
         }
         // lo que falta para que se vaya

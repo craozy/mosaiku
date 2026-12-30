@@ -41,8 +41,8 @@ FocusScope {
         transformOrigin: up ? Item.Bottom : Item.Top
         Behavior on scale { AFast {} }
         Behavior on opacity { AFade {} }
-        RectangularShadow { anchors.fill: parent; radius: 24; blur: 24; offset.y: 5; color: Qt.rgba(0, 0, 0, 0.4) }
-        Rectangle { anchors.fill: parent; radius: 24; color: Col.mid; border.width: 1; border.color: Col.thin }
+        RectangularShadow { anchors.fill: parent; radius: Mat.on ? 18 : 24; blur: 24; offset.y: Mat.on ? 14 : 5; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.4) }
+        Rectangle { anchors.fill: parent; radius: Mat.on ? 18 : 24; color: Col.mid; border.width: Mat.on ? 0 : 1; border.color: Col.thin; Relief { h: Mat.pod } }
         MouseArea { anchors.fill: parent; onWheel: {} }
         Field { id: q_; visible: m.find; x: 8; y: 8; width: parent.width - 16; implicitHeight: 44; hint: Tr.t("Buscar"); icon: "search"; onTextChanged: ls.currentIndex = 0; onAccepted: m.take(ls.currentIndex) }
         ListView {
@@ -60,8 +60,9 @@ FocusScope {
                 readonly property bool on: modelData.v === m.d.value
                 width: ls.width
                 height: tx.implicitHeight + 18
-                radius: on ? height / 2 : 12
-                color: on ? Col.sc : "transparent"
+                radius: on && !Mat.on ? height / 2 : 12
+                color: on ? (Mat.on ? Col.p : Col.sc) : "transparent"
+                Relief { on: o.on; h: 2 }
                 Rectangle { anchors.fill: parent; radius: parent.radius; color: Col.on; opacity: o.ListView.isCurrentItem ? 0.1 : oa.containsMouse ? 0.06 : 0 }
                 Column {
                     id: tx

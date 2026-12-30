@@ -15,8 +15,9 @@ Rectangle {
     parent: null
     z: 20
     width: t.implicitWidth + 24; height: 32
-    radius: 16
-    color: Col.top
+    radius: Mat.on ? 10 : 16
+    color: Mat.on ? Col.sc : Col.top
+    Relief { h: 2 }
     x: Math.max(0, Math.min((parent?.width ?? 0) - width, at.x - width / 2))
     y: below ? at.y + 10 : at.y - height - 10
     opacity: text ? 1 : 0

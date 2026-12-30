@@ -24,8 +24,9 @@ Variants {
             id: box
             anchors.centerIn: parent
             width: 420; height: col.height + 48
-            radius: 36
+            radius: Mat.on ? 24 : 36
             color: Col.mid
+            Relief { h: Mat.slab }
             property bool in_: false
             Component.onCompleted: in_ = true
             scale: in_ ? 1 : 0.9

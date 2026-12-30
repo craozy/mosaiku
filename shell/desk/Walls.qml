@@ -120,7 +120,7 @@ Singleton {
         failed = "";
         const args = [Env.bin, "theme", path];
         if (o.light !== undefined) args.push(o.light ? "--light" : "--dark");
-        for (const k of ["palette", "scheme", "tone"]) if (o[k]) args.push("--" + k, o[k]);
+        for (const k of ["palette", "scheme", "tone", "material"]) if (o[k]) args.push("--" + k, o[k]);
         put.exec(args);
     }
     Process {
@@ -144,6 +144,11 @@ Singleton {
             onStreamFinished: {
                 const by = {}, home = [], ours = [], old = [];
                 const rows = text.split("\n").filter(l => l.includes("\t")).map(l => [l.slice(0, l.indexOf("\t")), l.slice(l.indexOf("\t") + 1)]);
+                // la versión de noche de un fondo no se elige: sale sola en oscuro
+                const all = {};
+                for (const r of rows) all[r[1]] = true;
+                for (let i = rows.length - 1; i >= 0; i--) if (/-noche\.\w+$/.test(rows[i][1]) && all[rows[i][1].replace(/-noche(\.\w+)$/, "$1")]) rows.splice(i, 1);
+                const clay = { brujula: Tr.t("Brújula"), colinas: Tr.t("Colinas"), mosaico: Tr.t("Mosaico"), orbitas: Tr.t("Órbitas"), ventanas: Tr.t("Ventanas"), topografia: Tr.t("Archipiélago") };
                 const shipped = rows.filter(r => r[0] === "mosaiku").map(r => w.base(r[1]));
                 // los nuestros, primero: así uno que ya es de Mosaiku no sale también como de la persona
                 // (sin sort: el de QML desordena los iguales)
@@ -161,6 +166,7 @@ Singleton {
                     by[p] = by["=" + n] = true;
                     if (k === "mine") home.push({ path: p, kind: "mine", name: Tr.cap(n.replace(/[_-]+/g, " ").trim()), sub: p.replace(/\/[^/]*$/, "").replace(Env.home, "~") });
                     else if (c && !shipped.includes(n)) old.push({ path: p, kind: "classic", name: c[Tr.lang], sub: c.autor + ", " + c.fecha });
+                    else if (clay[n.replace("relieve-", "")] && n.startsWith("relieve-")) ours.push({ path: p, kind: "mosaiku", name: clay[n.slice(8)], sub: Tr.t("En relieve, de día y de noche") });
                     else ours.push({ path: p, kind: "mosaiku", name: Tr.cap(n.replace(/[_-]+/g, " ")), sub: "Mosaiku" });
                 }
                 const abc = (a, b) => a.name.localeCompare(b.name);

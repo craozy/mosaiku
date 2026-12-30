@@ -22,6 +22,7 @@ Page {
                 required property int index
                 readonly property real d: Math.min(66, (pg.inner - 24) / 7)
                 width: d; height: d
+                Relief { h: 5 }
                 radius: index % 3 === 1 ? d / 2 : 16
                 color: index % 4 === 2 ? Col.p : index % 3 === 1 ? Col.t : Col.pc
                 Tx { anchors.centerIn: parent; text: l.modelData; size: l.d * 0.6; w: 800; color: l.index % 4 === 2 ? Col.inkP : l.index % 3 === 1 ? Col.inkT : Col.inkPc }

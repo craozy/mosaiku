@@ -123,7 +123,7 @@ Page {
                         title: k.name
                         min: 130
                         sub: !ed ? (k.changed ? Tr.t("Cambiado. De fábrica: %1", pg.parts(k.own).join(" + ")) : "") : pg.why ? pg.why : pg.clash ? Tr.t("%1 ya es «%2», que se quedaría sin atajo", pg.parts(pg.heard).join(" + "), pg.clash.name) : Tr.t("Pulsa la combinación. Retroceso la quita, Escape cancela")
-                        color: ed ? Col.sc : Col.high
+                        color: ed && !Mat.on ? Col.sc : Col.high
                         Row {
                             visible: !r.ed
                             spacing: 4
@@ -136,7 +136,8 @@ Page {
                         Rectangle {
                             visible: r.ed
                             width: Math.max(120, ht.implicitWidth + 32); height: 40; radius: 14
-                            color: Col.low
+                            color: Mat.on ? Col.top : Col.low
+                            Dent { line: 2; ring: pg.why ? Col.e : Col.p }
                             border.width: 2; border.color: pg.why ? Col.e : Col.p
                             focus: r.ed
                             onVisibleChanged: if (visible) forceActiveFocus()

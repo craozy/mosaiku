@@ -8,9 +8,10 @@ Rectangle {
     id: c
     property bool flat: false
     implicitHeight: 124
-    radius: 24
-    color: flat ? Col.high : Col.pc
-    readonly property color ink: flat ? Col.on : Col.inkPc
+    radius: Mat.on ? 18 : 24
+    color: flat || Mat.on ? Col.high : Col.pc
+    Dent {}
+    readonly property color ink: flat || Mat.on ? Col.on : Col.inkPc
     Component.onCompleted: Media.watchers++
     Component.onDestruction: Media.watchers--
     ShapeImage { id: art; x: 14; anchors.verticalCenter: parent.verticalCenter; width: 92; height: 92; source: Media.art; shape: Media.playing ? "c12" : "square" }

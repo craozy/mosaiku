@@ -11,6 +11,7 @@ Item {
     property var from: Sh.of(shape)
     property var to: Sh.of(shape)
     property real k: 1
+    property real thick: 0              // en relieve, lo que mide su canto
     onShapeChanged: {
         const a = from, b = to, q = k;
         from = a.map((p, i) => [p[0] + (b[i][0] - p[0]) * q, p[1] + (b[i][1] - p[1]) * q]);
@@ -18,12 +19,14 @@ Item {
         morph.restart();
     }
     AMed { id: morph; target: m; property: "k"; from: 0; to: 1 }
-    Shape {
-        anchors.fill: parent
+    component Body: Shape {
+        id: b_
+        property color ink
+        width: m.width; height: m.height
         rotation: m.turn
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: m.color
+            fillColor: b_.ink
             strokeWidth: -1
             PathPolyline {
                 path: {
@@ -35,4 +38,6 @@ Item {
             }
         }
     }
+    Loader { active: Mat.on && m.thick > 0; y: m.thick; sourceComponent: Component { Body { ink: Mat.edge(m.color) } } }
+    Body { ink: m.color }
 }

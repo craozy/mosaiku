@@ -122,10 +122,11 @@ def install(paths, j, me, direct=False):
     for f in ("defaults.json", "en.json"):
         with open(f"{REPO}/shell/{f}", "rb") as h:
             j.root_write(f"{SHARE}/greeter/{f}", h.read(), 0o644)
-    font = f"{REPO}/assets/fonts/GoogleSansFlex.ttf"
-    if os.path.exists(font):
-        with open(font, "rb") as h:
-            j.root_write("/usr/local/share/fonts/mosaiku/GoogleSansFlex.ttf", h.read(), 0o644)
+    for n in ("GoogleSansFlex.ttf", "Rubik.ttf"):
+        font = f"{REPO}/assets/fonts/{n}"
+        if os.path.exists(font):
+            with open(font, "rb") as h:
+                j.root_write(f"/usr/local/share/fonts/mosaiku/{n}", h.read(), 0o644)
     # la carpeta del tema es de la persona (para teñir sin contraseña); la de estado, del usuario de greetd
     base = paths.sys(GREETER)
     j.root_run(["install", "-dm755", base])

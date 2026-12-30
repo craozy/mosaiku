@@ -26,8 +26,9 @@ Column {
                 readonly property bool low: Cfg.d.bar.pos === "bottom"
                 width: (sh.width - 6 * (sh.cols - 1)) / sh.cols
                 height: 156
-                radius: on ? 36 : 24
-                color: on ? Col.sc : Col.high
+                radius: Mat.on ? 20 : on ? 36 : 24
+                color: on || Mat.on ? Col.sc : Col.high
+                Relief { line: b.on ? 3 : 0 }
                 border.width: on ? 3 : 0; border.color: Col.p
                 Behavior on radius { AFast {} }
                 Behavior on color { ATint {} }
@@ -42,7 +43,7 @@ Column {
                 ClippingRectangle {
                     id: pic
                     x: 12; y: 12; width: parent.width - 24; height: 78
-                    radius: b.on ? 24 : 14
+                    radius: Mat.on ? 12 : b.on ? 24 : 14
                     color: Col.pc
                     Repeater {
                         model: b.modelData.r

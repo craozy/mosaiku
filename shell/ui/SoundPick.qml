@@ -15,8 +15,9 @@ Grid {
             readonly property bool on: Cfg.d.sounds.on && Snd.pack === modelData.v
             width: (g.width - g.spacing * (g.columns - 1)) / g.columns
             height: 168
-            radius: on ? 32 : 18
-            color: on ? Col.p : Col.high
+            radius: Mat.on ? 20 : on ? 32 : 18
+            color: on ? Col.p : Mat.on ? Col.sc : Col.high
+            Relief {}
             Behavior on radius { AFast {} }
             Behavior on color { ATint {} }
             activeFocusOnTab: true

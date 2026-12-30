@@ -19,11 +19,12 @@ Rectangle {
     readonly property bool last: parent?.rows ? parent.rows[parent.rows.length - 1] === r : true
     width: parent?.width ?? 300
     implicitHeight: side ? Math.max(54, col.implicitHeight + 20, box.height + 16) : col.implicitHeight + box.height + 32
-    topLeftRadius: first ? 20 : 6; topRightRadius: topLeftRadius
-    bottomLeftRadius: last ? 20 : 6; bottomRightRadius: bottomLeftRadius
+    topLeftRadius: first ? (Mat.on ? 18 : 20) : Mat.on ? 0 : 6; topRightRadius: topLeftRadius
+    bottomLeftRadius: last ? (Mat.on ? 18 : 20) : Mat.on ? 0 : 6; bottomRightRadius: bottomLeftRadius
     color: Col.high
     Behavior on color { ATint {} }
     function blink() { fl.restart(); }
+    Slot { first: r.first; last: r.last }
     Rectangle { id: glow; anchors.fill: parent; topLeftRadius: r.topLeftRadius; topRightRadius: r.topRightRadius; bottomLeftRadius: r.bottomLeftRadius; bottomRightRadius: r.bottomRightRadius; color: Col.p; opacity: 0 }
     SequentialAnimation { id: fl; loops: 2; NumberAnimation { target: glow; property: "opacity"; to: 0.35; duration: 220 } NumberAnimation { target: glow; property: "opacity"; to: 0; duration: 420 } }
     Ic { visible: r.icon !== ""; name: r.icon; x: 16; y: col.y + (col.height - height) / 2 }

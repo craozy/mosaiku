@@ -43,8 +43,9 @@ FocusScope {
                     model: !v.p ? [] : v.aur ? [[Tr.t("Versión"), v.p.ver], [Tr.t("Votos"), String(v.p.votes)], [Tr.t("Lo mantiene"), v.p.who || Tr.t("Nadie")]] : [[Tr.t("Versión"), v.p.ver], [Tr.t("Repositorio"), v.p.src], [Tr.t("Descarga"), Pkgs.weight || "…"]]
                     Rectangle {
                         required property var modelData
-                        width: (parent.width - 6) / 3; height: 62; radius: 12
+                        width: (parent.width - 6) / 3; height: 62; radius: Mat.on ? 14 : 12
                         color: Col.high
+                        Dent {}
                         Column {
                             anchors { left: parent.left; right: parent.right; margins: 16; verticalCenter: parent.verticalCenter }
                             spacing: 1
@@ -56,13 +57,14 @@ FocusScope {
             }
             Rectangle {
                 visible: v.aur
-                width: parent.width; height: 72; radius: 20
-                color: Col.tc
-                Ic { id: g; x: 16; anchors.verticalCenter: parent.verticalCenter; name: v.p?.old ? "history" : "groups"; size: 26; color: Col.inkTc }
+                width: parent.width; height: 72; radius: Mat.on ? 16 : 20
+                color: Mat.on ? Col.high : Col.tc
+                Dent {}
+                Ic { id: g; x: 16; anchors.verticalCenter: parent.verticalCenter; name: v.p?.old ? "history" : "groups"; size: 26; color: Mat.on ? Col.on : Col.inkTc }
                 Tx {
                     anchors { left: g.right; leftMargin: 14; right: see.left; rightMargin: 14; verticalCenter: parent.verticalCenter }
                     text: v.p?.old ? Tr.t("Está marcado como desactualizado. Lo mantiene la comunidad: mira qué hace antes de instalarlo.") : Tr.t("Lo mantiene la comunidad, no Arch. Mira qué hace antes de instalarlo.")
-                    size: 14; color: Col.inkTc; wrapMode: Text.WordWrap; maximumLineCount: 3
+                    size: 14; color: Mat.on ? Col.on : Col.inkTc; wrapMode: Text.WordWrap; maximumLineCount: 3
                 }
                 Btn { id: see; anchors { right: parent.right; rightMargin: 14; verticalCenter: parent.verticalCenter } implicitHeight: 44; size: 14; text: Pkgs.showCode ? Tr.t("Ocultar") : Tr.t("Ver PKGBUILD"); onClicked: Pkgs.toggleCode() }
             }
@@ -91,7 +93,7 @@ FocusScope {
         Item {
             id: hd
             width: parent.width; height: 48
-            Rectangle { id: bl; width: 48; height: 48; radius: v.ph === "ask" || v.ph === "done" ? 24 : 16; color: r.st[3]; Behavior on radius { AFast {} } Behavior on color { ATint {} } Ic { anchors.centerIn: parent; name: r.st[0]; size: 26; color: r.st[4] } }
+            Rectangle { id: bl; width: 48; height: 48; radius: Mat.on ? 14 : v.ph === "ask" || v.ph === "done" ? 24 : 16; color: r.st[3]; Relief {} Behavior on radius { AFast {} } Behavior on color { ATint {} } Ic { anchors.centerIn: parent; name: r.st[0]; size: 26; color: r.st[4] } }
             Column {
                 anchors { left: bl.right; leftMargin: 14; right: parent.right; verticalCenter: parent.verticalCenter }
                 Tx { width: parent.width; text: r.st[1]; size: 20; w: 700 }
@@ -113,12 +115,13 @@ FocusScope {
                     width: (parent.width - 8) / 3
                     spacing: 6
                     Rectangle {
-                        width: parent.width; height: 8; radius: 4
+                        width: parent.width; height: Mat.on ? 14 : 8; radius: height / 2
                         color: Col.top
                         clip: true
-                        Rectangle { width: parent.width * bar.f; height: 8; radius: 4; color: v.ph === "fail" ? Col.e : Col.p; Behavior on width { AMed {} } }
+                        Dent { lip: false }
+                        Rectangle { width: parent.width * bar.f; height: parent.height; radius: height / 2; color: v.ph === "fail" ? Col.e : Col.p; Behavior on width { AMed {} } }
                         // no se sabe cuánto falta: un tramo que va y viene
-                        Rectangle { visible: bar.now && bar.f === 0; width: parent.width * 0.35; height: 8; radius: 4; color: Col.p; SequentialAnimation on x { running: bar.now && bar.f === 0 && v.visible && !Mo.off; loops: Animation.Infinite; NumberAnimation { from: 0; to: bar.width * 0.65; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { from: bar.width * 0.65; to: 0; duration: 900; easing.type: Easing.InOutSine } } }
+                        Rectangle { visible: bar.now && bar.f === 0; width: parent.width * 0.35; height: parent.height; radius: height / 2; color: Col.p; SequentialAnimation on x { running: bar.now && bar.f === 0 && v.visible && !Mo.off; loops: Animation.Infinite; NumberAnimation { from: 0; to: bar.width * 0.65; duration: 900; easing.type: Easing.InOutSine } NumberAnimation { from: bar.width * 0.65; to: 0; duration: 900; easing.type: Easing.InOutSine } } }
                     }
                     Tx { text: bar.modelData; size: 13; w: 600; color: bar.f > 0 || bar.now ? Col.on : Col.soft }
                 }
@@ -140,7 +143,7 @@ FocusScope {
                 footer: Item {
                     width: log.width; height: Pkgs.live !== "" ? 24 : 0
                     onHeightChanged: if (log.stick) Qt.callLater(log.positionViewAtEnd)
-                    Mono { width: parent.width; visible: Pkgs.live !== ""; text: Pkgs.live; color: Col.p; wrapMode: Text.NoWrap; elide: Text.ElideRight }
+                    Mono { width: parent.width; visible: Pkgs.live !== ""; text: Pkgs.live; color: Col.pi; wrapMode: Text.NoWrap; elide: Text.ElideRight }
                 }
                 WheelHandler { onWheel: e => { log.contentY = Math.max(log.originY, Math.min(log.originY + Math.max(0, log.contentHeight - log.height), log.contentY - e.angleDelta.y / 2)); log.stick = log.atYEnd; } }
                 delegate: Mono {
@@ -178,7 +181,7 @@ FocusScope {
                     : Pkgs.bad ? Tr.t("No es correcta.") + (Pkgs.left === 1 ? " " + Tr.t("Queda 1 intento antes de que se bloquee tu cuenta") : Pkgs.left ? " " + Tr.t("Quedan %1 intentos", Pkgs.left) : "")
                     : Tr.t("Se usa solo para esto y no se guarda")
             }
-            Tx { id: st2; visible: v.asks; anchors { right: parent.right; rightMargin: 20 } y: 66; size: 13; w: 600; color: Col.p; text: Tr.t("Cancelar"); Accessible.role: Accessible.Button; Accessible.name: text; MouseArea { anchors { fill: parent; margins: -8 } cursorShape: Qt.PointingHandCursor; onClicked: Pkgs.stop() } }
+            Tx { id: st2; visible: v.asks; anchors { right: parent.right; rightMargin: 20 } y: 66; size: 13; w: 600; color: Col.pi; text: Tr.t("Cancelar"); Accessible.role: Accessible.Button; Accessible.name: text; MouseArea { anchors { fill: parent; margins: -8 } cursorShape: Qt.PointingHandCursor; onClicked: Pkgs.stop() } }
             Tx { visible: !v.asks; anchors { left: parent.left; right: bs.left; rightMargin: 12; verticalCenter: parent.verticalCenter } size: 14; color: Col.soft; wrapMode: Text.WordWrap; maximumLineCount: 2; text: v.ph === "work" ? (Pkgs.canStop ? Tr.t("Puedes cerrar el lanzador: te avisará al acabar") : Tr.t("Ya se está instalando: es mejor no cortarlo")) : v.ph === "fail" && Pkgs.safe ? Tr.t("Tu equipo no ha cambiado") : "" }
             Row {
                 id: bs
@@ -193,6 +196,6 @@ FocusScope {
             }
         }
     }
-    component Out: Rectangle { radius: 20; color: Qt.darker(Col.bg, Col.light ? 1.04 : 1.3) }
+    component Out: Rectangle { radius: Mat.on ? 16 : 20; color: Mat.on ? Col.high : Qt.darker(Col.bg, Col.light ? 1.04 : 1.3); Dent {} }
     component Mono: Text { font.family: "monospace"; font.pixelSize: 13; lineHeight: 1.35; color: Col.soft; wrapMode: Text.WrapAnywhere; textFormat: Text.PlainText }
 }

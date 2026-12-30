@@ -1306,5 +1306,14 @@
  "pacman no pudo instalar los paquetes. Actualiza con «%1» y vuelve a probar": "pacman couldn’t install the packages. Update with “%1” and try again",
  "Zen aún no tiene perfil: ábrelo una vez y ejecuta «mosaiku update» para sus colores y las apps web.": "Zen has no profile yet: open it once and run “mosaiku update” to get its colors and web apps.",
  "La red la lleva %1 y se queda así. Para elegir el wifi desde Mosaiku hace falta NetworkManager.": "%1 runs your network and stays that way. To pick a Wi-Fi network from Mosaiku you need NetworkManager.",
- "Para entrar, escribe en la consola: %1": "To start it, type in the console: %1"
+ "Para entrar, escribe en la consola: %1": "To start it, type in the console: %1",
+ "Plano": "Flat",
+ "Relieve": "Relief",
+ "Plano, como siempre, o en relieve: piezas con grosor que se hunden al pulsarlas": "Flat, as always, or in relief: thick pieces that sink when you press them",
+ "La del material": "The material's own",
+ "Brújula": "Compass",
+ "Colinas": "Hills",
+ "Órbitas": "Orbits",
+ "Archipiélago": "Archipelago",
+ "En relieve, de día y de noche": "In relief, by day and by night"
 }

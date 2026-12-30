@@ -22,8 +22,8 @@ Layer {
                 width: parent.width; height: 190
                 MShape {
                     anchors.centerIn: parent
-                    width: 190; height: 190; shape: "c12"; color: Col.pc
-                    NumberAnimation on turn { running: !!b.lead?.timer && !Game.rest; from: 0; to: 360; duration: 30000; loops: Animation.Infinite }
+                    width: 190; height: 190; shape: "c12"; color: Col.pc; thick: 8
+                    NumberAnimation on turn { running: !Mat.on && !!b.lead?.timer && !Game.rest; from: 0; to: 360; duration: 30000; loops: Animation.Infinite }
                 }
                 Column {
                     anchors.centerIn: parent

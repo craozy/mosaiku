@@ -19,8 +19,9 @@ Column {
     Item {
         width: 96; height: 96
         anchors.horizontalCenter: parent.horizontalCenter
-        ShapeImage { anchors.fill: parent; source: a.face; shape: "c9"; icon: "" }
-        Tx { anchors.centerIn: parent; visible: !a.face; text: (a.full || Env.user).charAt(0).toUpperCase(); size: 40; w: 700; color: Col.inkTc }
+        Dial { visible: Mat.on; anchors.fill: parent; Rectangle { anchors.fill: parent; radius: width / 2; color: Col.p; visible: !a.face } }
+        ShapeImage { anchors.fill: parent; anchors.margins: Mat.on ? 10 : 0; visible: !Mat.on || !!a.face; source: a.face; shape: Mat.on ? "circle" : "c9"; icon: "" }
+        Tx { anchors.centerIn: parent; visible: !a.face; text: (a.full || Env.user).charAt(0).toUpperCase(); size: 40; w: 700; color: Mat.on ? Col.inkP : Col.inkTc }
         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: a.card.open("activity") }
     }
     Tx { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: a.full || Env.user; w: 700 }

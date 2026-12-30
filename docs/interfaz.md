@@ -5,7 +5,7 @@ QML para Quickshell 0.3.2 / Qt 6.12. Carpetas: `core` (singletons), `ui` (contro
 
 ## core
 - `Cfg.d.<ruta>` lee, `Cfg.set("bar.pos","top")` guarda, `Cfg.reset(ruta)`. Claves y valores: `shell/defaults.json`.
-- `Col`: p/inkP, pc/inkPc, s/inkSec, sc/inkSc, t/inkT, tc/inkTc, e/inkE, ec/inkEc, bg, low, mid, high, top, on, soft, line, thin; `Col.a(c, alfa)`.
+- `Col`: p/inkP, pi (el acento para escribir con él: texto e iconos sobre el fondo), pc/inkPc, s/inkSec, sc/inkSc, t/inkT, tc/inkTc, e/inkE, ec/inkEc, bg, low, mid, high, top, on, soft, line, thin; `Col.a(c, alfa)`.
 - `Mo`: muelles; animaciones listas `AFast`, `AMed`, `ASlow` (espacio), `AFade` (opacidad), `ATint` (color). `Mo.off` = sin movimiento.
 - `Sh.of(nombre)`, `Sh.order`. `Tr.t("texto en español %1", x)`, `Tr.date(fecha, formato)`, `Tr.cap`. TODO texto visible pasa por `Tr.t`.
 - `Ui`: `open` (la capa abierta: launcher, panel, notifs, calendar, timer, media, battery, activity, privacy, updates, tray, barmenu, deskmenu, wall, clip, capture, overview, guide, news…), `screen`, `at`, `arg`, `tab`, `page`, `barTab`, `query`, `edit`, `settings`; `show/toggle/close/goSettings`.
@@ -14,6 +14,15 @@ QML para Quickshell 0.3.2 / Qt 6.12. Carpetas: `core` (singletons), `ui` (contro
 
 ## ui
 Tx, Ic, MShape, ShapeImage, Btn, IcBtn, Seg, Sw, Slid, Field, LGroup + LItem, Chip, Wave, Load, Ring, KeyCap, Head, Fillet, SoundPick.
+
+### Relieve
+`Mat.on` dice si el material es relieve (lo escribe el tema, así cambia a la vez que los colores). Tres alturas, y cada una es una pieza que va la primera dentro de un `Rectangle`:
+- `Relief { h: Mat.slab | Mat.pod | Mat.key }`: losa o tecla, con canto y filo de luz. `down` la hunde; quien se pulsa baja además `h` con un `Translate`.
+- `Dent {}`: surco. `line` y `ring`, en las dos, son su borde: el del `Rectangle` queda tapado.
+- `Slot { first; last; on }`: el tramo de surco de una fila, con la tecla de la elegida. Lo usan `LItem`, `Opt`, `Seg` y las filas del lanzador.
+- `Dial { face: true }`: el aro de grafito, con o sin reloj dentro. `MShape { thick: 4 }`: una figura con canto.
+
+En plano no crean nada. Colores: `theme.clay` pone la arcilla y el acento; `theme.plain` da los de las apps.
 
 ## services
 Audio, Net, Bt, Media, Notifs, Hypr, Game, Sys, Batt, Apps, Agenda, Extra, Tray, Osd: leer el archivo antes de usarlos.

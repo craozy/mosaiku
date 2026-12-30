@@ -13,19 +13,20 @@ Rectangle {
     signal accepted()
     implicitHeight: 52
     implicitWidth: 260
-    radius: height / 2
+    radius: Mat.on ? Math.min(16, height * 0.32) : height / 2
     color: Col.top
     border.width: input.activeFocus ? 2 : 0
     border.color: Col.p
     Behavior on color { ATint {} }
     function grab() { input.forceActiveFocus(); }
+    Dent { line: input.activeFocus ? 2 : 0 }
     MouseArea { anchors.fill: parent; cursorShape: Qt.IBeamCursor; onClicked: f.grab() }
     Ic { id: ic; visible: f.icon !== ""; name: f.icon; color: Col.soft; anchors.verticalCenter: parent.verticalCenter; x: 18; width: visible ? size : 0 }
     TextInput {
         id: input
         anchors { left: ic.right; leftMargin: ic.visible ? 12 : 0; right: tail.left; rightMargin: 8; top: parent.top; bottom: parent.bottom }
         verticalAlignment: TextInput.AlignVCenter
-        font.family: Cfg.d.font || "Google Sans Flex"
+        font.family: Mat.font
         font.pixelSize: 16
         color: Col.on
         selectionColor: Col.pc; selectedTextColor: Col.inkPc

@@ -83,6 +83,7 @@ Page {
         spacing: 8
         readonly property int columns: width > 560 ? 2 : 1
         opacity: pg.zsh ? 1 : 0.5
+        layer.enabled: Mat.on && !pg.zsh
         enabled: pg.zsh
         Repeater {
             model: pg.kinds
@@ -94,8 +95,9 @@ Page {
                 // el último, si se queda solo, ocupa toda la fila
                 width: grid.columns === 2 && index === pg.kinds.length - 1 && index % 2 === 0 ? grid.width : Math.floor((grid.width - grid.spacing * (grid.columns - 1)) / grid.columns)
                 height: 132
-                radius: on ? 32 : 20
-                color: on ? Col.sc : Col.high
+                radius: Mat.on ? 18 : on ? 32 : 20
+                Relief { line: card.on ? 3 : 0 }
+                color: on || Mat.on ? Col.sc : Col.high
                 Behavior on radius { AFast {} }
                 Behavior on color { ATint {} }
                 activeFocusOnTab: true
@@ -108,7 +110,7 @@ Page {
                 Rectangle { anchors.fill: parent; radius: parent.radius; color: "transparent"; border.width: 3; border.color: Col.t; visible: card.activeFocus }
                 Rectangle {
                     x: 8; y: 8; width: parent.width - 16; height: 72
-                    radius: card.on ? 24 : 14
+                    radius: Mat.on ? 11 : card.on ? 24 : 14
                     color: pg.bg
                     clip: true
                     Behavior on radius { AFast {} }

@@ -48,7 +48,7 @@ def pages():
     return re.findall(r'\["(\w+)", "\w+", Tr\.t', t)
 
 
-def run(d, shots, lang, light):
+def run(d, shots, lang, light, stuff):
     home, rt, bins = f"{d}/casa", f"{d}/run", f"{d}/bin"
     for x in (f"{home}/.config/mosaiku", f"{home}/.local/bin", bins):
         os.makedirs(x)
@@ -68,7 +68,7 @@ else: print("ok")
 """)
     script(f"{home}/.local/bin/mosaiku", f'#!/bin/sh\nPYTHONPATH={REPO} exec {sys.executable} -P -m mosaiku "$@"\n')
     with open(f"{home}/.config/mosaiku/settings.json", "w") as f:
-        json.dump({"lang": lang, "light": light, "guide_done": True, "bar": {"mods": {"workspaces": 1 if light else 3}}, "news_seen": open(f"{REPO}/VERSION").read().strip(), "profiles": [*PROFILES[:2], {**PROFILES[2], "set": {"light": not light}}], "sounds": {"on": False}}, f)
+        json.dump({"lang": lang, "light": light, "material": stuff, "guide_done": True, "bar": {"mods": {"workspaces": 1 if light else 3}}, "news_seen": open(f"{REPO}/VERSION").read().strip(), "profiles": [*PROFILES[:2], {**PROFILES[2], "set": {"light": not light}}], "sounds": {"on": False}}, f)
     with open(f"{d}/sway.conf", "w") as f:
         f.write("output * resolution 1920x1080\nexec true\n")
     # un bus propio y sin servicios: con los de siempre se despertaban los del equipo (gvfs, portales)
@@ -79,8 +79,8 @@ else: print("ok")
            "DBUS_SYSTEM_BUS_ADDRESS": f"unix:path={rt}/no-hay", "WLR_BACKENDS": "headless", "WLR_RENDERER": "pixman", "WLR_LIBINPUT_NO_DEVICES": "1", "LIBGL_ALWAYS_SOFTWARE": "1", "QS_NO_RELOAD_POPUP": "1",
            **{k: os.environ[k] for k in ("LD_LIBRARY_PATH",) if k in os.environ}}
     # los colores salen del tema: sin hacerlo, el claro se veía oscuro
-    made = subprocess.run([sys.executable, "-P", "-c", "import sys; from mosaiku import theme; from mosaiku.paths import Paths; print(theme.apply(Paths(), sys.argv[1], apps=False, light=sys.argv[2] == '1')['colors']['surface'])",
-                           f"{REPO}/assets/wallpapers/mosaiku-{'amanecer' if light else 'noche'}.jpg", "01"[light]], env={**env, "PYTHONPATH": REPO}, capture_output=True, text=True)
+    made = subprocess.run([sys.executable, "-P", "-c", "import sys; from mosaiku import theme; from mosaiku.paths import Paths; print(theme.apply(Paths(), sys.argv[1], apps=False, light=sys.argv[2] == '1', material=sys.argv[3])['colors']['surface'])",
+                           f"{REPO}/assets/wallpapers/mosaiku-{'amanecer' if light else 'noche'}.jpg", "01"[light], stuff], env={**env, "PYTHONPATH": REPO}, capture_output=True, text=True)
     if made.returncode or (int(made.stdout.strip()[1:3], 16) > 128) != light:
         return [f"el tema no salió: {made.stdout} {made.stderr[-800:]}"]
     log, bad, procs = f"{d}/qs.log", [], []
@@ -121,11 +121,17 @@ else: print("ok")
                 if BAD.search(line) and not FINE.search(line):
                     bad.append(f"{what}: {line.strip()[:300]}")
             if shots:
-                subprocess.run(["grim", f"{shots}/{lang}-{'claro' if light else 'oscuro'}-{what.replace(' ', '-')}.png"], env=env, capture_output=True)
+                subprocess.run(["grim", f"{shots}/{stuff}-{'claro' if light else 'oscuro'}-{what.replace(' ', '-')}.png"], env=env, capture_output=True)
             if bus.poll() is not None:
                 raise RuntimeError(f"{what}: la interfaz se cayó ({bus.returncode})")
-        look("inicio")
+        # MOSAIKU_TEST_LOOK: solo lo que encaje, para repartir las pantallas o mirar una
+        want = re.compile(os.environ.get("MOSAIKU_TEST_LOOK", "."))
+        part = want.pattern != "."
+        if want.search("inicio"):
+            look("inicio")
         for name, arg in PANELS:
+            if not want.search(f"{name} {arg}".strip()):
+                continue
             ask(name, arg)
             look(f"{name} {arg}".strip())
             ask(name, arg) if name not in ("panel", "welcome", "news") else ask("clip", "") or ask("clip", "")
@@ -133,15 +139,20 @@ else: print("ok")
             time.sleep(1)
             with open(f"{home}/.config/mosaiku/settings.json") as f:
                 return json.load(f)
-        if saved()["sounds"].get("vol") != 11:
+        if not part and saved()["sounds"].get("vol") != 11:
             bad.append("perfiles: el de su hora no se puso")
-        ask("profile", "trabajo")
+        if not part:
+            ask("profile", "trabajo")
         s = saved()
-        if s["sounds"].get("vol") != 33 or s.get("notifs", {}).get("dnd") is not True:
+        if not part and (s["sounds"].get("vol") != 33 or s.get("notifs", {}).get("dnd") is not True):
             bad.append(f"perfiles: no se puso el pedido: {s['sounds']} {s.get('notifs')}")
         for p in pages():
+            if not want.search(f"ajustes {p}"):
+                continue
             ask("settings", p)
             look(f"ajustes {p}")
+        if part:
+            return bad
         ask("profile", "al reves")        # el que cambia el tema: lo último, que da la vuelta a los colores
         for _ in range(30):
             time.sleep(.5)
@@ -175,11 +186,11 @@ def main():
     def one(way):
         with tempfile.TemporaryDirectory() as d:
             return run(d, shots, *way)
-    n, ways = 0, (("es", False), ("en", True))
+    n, ways = 0, [w for w in (("es", False, "flat"), ("en", True, "flat"), ("es", True, "relief"), ("en", False, "relief")) if os.environ.get("MOSAIKU_TEST_ONLY", "") in w[2] + ("-claro" if w[1] else "-oscuro")]
     with ThreadPoolExecutor() as many:
-        for (lang, light), bad in zip(ways, many.map(one, ways)):
+        for (lang, light, stuff), bad in zip(ways, many.map(one, ways)):
             n += len(bad)
-            print(f"{lang}, {'claro' if light else 'oscuro'}: {'bien' if not bad else ''}")
+            print(f"{lang}, {'claro' if light else 'oscuro'}, {'en relieve' if stuff == 'relief' else 'plano'}: {'bien' if not bad else ''}")
             for b in bad:
                 print("  " + b)
     return 1 if n else 0

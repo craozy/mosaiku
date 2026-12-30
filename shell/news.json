@@ -1,4 +1,40 @@
 {
+ "1.3.0": {
+  "es": [
+   {
+    "i": "layers",
+    "t": "Relieve",
+    "d": "Un material nuevo: piezas con grosor que se hunden al pulsarlas. Ajustes → Estilo y fuentes"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Seis fondos en relieve",
+    "d": "Cada uno con su versión de noche, que sale sola en oscuro"
+   },
+   {
+    "i": "reply",
+    "t": "Responder avisos",
+    "d": "El campo y el botón de enviar van uno al lado del otro"
+   }
+  ],
+  "en": [
+   {
+    "i": "layers",
+    "t": "Relief",
+    "d": "A new material: thick pieces that sink when you press them. Settings → Style and fonts"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Six relief wallpapers",
+    "d": "Each with its night version, which shows by itself in dark mode"
+   },
+   {
+    "i": "reply",
+    "t": "Replying to notifications",
+    "d": "The field and the send button now sit side by side"
+   }
+  ]
+ },
  "1.2.1": {
   "es": [
    {

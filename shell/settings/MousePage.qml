@@ -82,8 +82,9 @@ Page {
                 readonly property var pic: pg.pics[theme] ?? null
                 width: (grid.width - grid.spacing * (grid.columns - 1)) / grid.columns
                 height: 116
-                radius: on ? 32 : 20
-                color: on ? Col.sc : Col.high
+                radius: Mat.on ? 18 : on ? 32 : 20
+                Relief { line: card.on ? 3 : 0 }
+                color: on || Mat.on ? Col.sc : Col.high
                 Behavior on radius { AFast {} }
                 Behavior on color { ATint {} }
                 activeFocusOnTab: true
@@ -97,7 +98,7 @@ Page {
                 // un gris medio: ahí se ven igual los claros y los oscuros
                 Rectangle {
                     x: 8; y: 8; width: parent.width - 16; height: 66
-                    radius: card.on ? 24 : 14
+                    radius: Mat.on ? 11 : card.on ? 24 : 14
                     color: Col.light ? "#a9a6a8" : "#7d797c"
                     Behavior on radius { AFast {} }
                     Row {
@@ -144,7 +145,7 @@ Page {
                         Keys.onSpacePressed: go()
                         function go() { pg.chosen = Object.assign({}, pg.chosen, { [pg.fam.id]: modelData.theme }); pg.take(modelData.theme); }
                         Rectangle { anchors.fill: parent; anchors.margins: -4; radius: parent.radius + 4; color: "transparent"; border.width: 3; border.color: dot.activeFocus ? Col.t : Col.p; visible: dot.on || dot.activeFocus }
-                        Ic { visible: dot.auto_; anchors.centerIn: parent; name: "palette"; size: 16; color: Col.p }
+                        Ic { visible: dot.auto_; anchors.centerIn: parent; name: "palette"; size: 16; color: Col.pi }
                         MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: dot.go() }
                     }
                 }

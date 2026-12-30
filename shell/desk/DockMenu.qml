@@ -31,12 +31,13 @@ Layer {
                 width: 260; height: list.height + 20
                 x: Math.max(12, Math.min(b.width - width - 12, m.dock.pos === "left" ? b.at.x : m.dock.pos === "right" ? b.at.x - width : b.at.x - width / 2))
                 y: Math.max(12, Math.min(b.height - height - 12, m.dock.tall ? b.at.y - height / 2 : b.at.y - height))
-                radius: 28
+                radius: Mat.on ? 22 : 28
                 color: Col.mid
+                Relief { h: Mat.slab }
                 scale: b.in_ ? 1 : 0.9
                 transformOrigin: m.dock.pos === "left" ? Item.Left : m.dock.pos === "right" ? Item.Right : Item.Bottom
                 Behavior on scale { AMed {} }
-                RectangularShadow { z: -1; anchors.fill: parent; radius: 28; blur: 28; offset.y: 6; color: Qt.rgba(0, 0, 0, 0.38) }
+                RectangularShadow { z: -1; anchors.fill: parent; radius: 28; blur: Mat.on ? 40 : 28; offset.y: Mat.on ? 20 : 6; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
                 LGroup {
                     id: list

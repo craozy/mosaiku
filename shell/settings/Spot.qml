@@ -7,27 +7,30 @@ Rectangle {
     id: s
     property var rows: ["t", "c", "b"]
     property string value
+    readonly property int gap: Mat.on ? 7 : 4
     signal pick(string v)
     function name(v) {
         if (v === "cc") return Tr.t("En el centro");
         return ({ tl: Tr.t("Arriba, a la izquierda"), tc: Tr.t("Arriba, en el centro"), tr: Tr.t("Arriba, a la derecha"), cl: Tr.t("En medio, a la izquierda"), cr: Tr.t("En medio, a la derecha"), bl: Tr.t("Abajo, a la izquierda"), bc: Tr.t("Abajo, en el centro"), br: Tr.t("Abajo, a la derecha") })[v] ?? "";
     }
     implicitWidth: 250; implicitHeight: 156
-    radius: 20
-    color: Col.low
-    border.width: 2; border.color: Col.thin
+    radius: Mat.on ? 16 : 20
+    color: Mat.on ? Col.top : Col.low
+    Dent {}
+    border.width: Mat.on ? 0 : 2; border.color: Col.thin
     Grid {
         anchors.fill: parent; anchors.margins: 8
-        columns: 3; spacing: 4
+        columns: 3; spacing: s.gap
         Repeater {
             model: [].concat(...s.rows.map(y => ["l", "c", "r"].map(x => y + x)))
             Rectangle {
                 id: c
                 required property string modelData
                 readonly property bool on: s.value === modelData
-                width: (s.width - 24) / 3; height: (s.height - 16 - 4 * (s.rows.length - 1)) / s.rows.length
-                radius: on ? 20 : 12
-                color: on ? Col.p : Col.high
+                width: (s.width - 16 - 2 * s.gap) / 3; height: (s.height - 16 - (Mat.on ? 3 : 0) - s.gap * (s.rows.length - 1)) / s.rows.length
+                radius: Mat.on ? 10 : on ? 20 : 12
+                Relief {}
+                color: on ? Col.p : Mat.on ? Col.sc : Col.high
                 Behavior on radius { AFast {} }
                 Behavior on color { ATint {} }
                 activeFocusOnTab: true

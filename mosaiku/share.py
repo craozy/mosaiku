@@ -19,14 +19,14 @@ from .journal import sha
 FORMAT = 1
 EXT = ".mosaiku"
 # clave -> a qué parte pertenece, para decir qué trae un archivo
-TAKE = {"light": "look", "scheme": "look", "palette": "look", "tone": "look", "motion": "look", "round": "look", "gap": "look", "font": "look", "icon_fill": "look", "wall_fx": "look", "wall_intro": "look",
+TAKE = {"light": "look", "scheme": "look", "palette": "look", "tone": "look", "material": "look", "motion": "look", "round": "look", "gap": "look", "font": "look", "icon_fill": "look", "wall_fx": "look", "wall_intro": "look",
         "apps_theme": "look", "bar": "bar", "dock": "bar", "launcher": "bar", "notifs": "bar", "sounds": "sounds", "desk": "desk", "term": "term", "keys": "keys", "night": "look", "lock": "lock", "profiles": "profiles"}
 # lo que es de este equipo aunque su grupo viaje
 STAY = ("lock.boot", "notifs.dnd", "night.on", "dock.apps")
 WIDGET = {"k", "x", "y", "ax", "ay", "id", "m", "w", "s"}          # de un widget, dónde va y cómo es; no lo que alguien escribió en él
 PICS = (".jpg", ".jpeg", ".png", ".webp", ".gif", ".mp4", ".webm", ".mkv", ".mov")
 MOST = 80 << 20         # lo más que ocupa un fondo dentro del archivo
-PROFILE = {"light": bool, "scheme": str, "palette": str, "tone": str, "sounds.on": bool, "sounds.pack": str, "sounds.vol": int, "notifs.dnd": bool, "night.on": bool, "night.temp": int}
+PROFILE = {"light": bool, "scheme": str, "palette": str, "tone": str, "material": str, "sounds.on": bool, "sounds.pack": str, "sounds.vol": int, "notifs.dnd": bool, "night.on": bool, "night.temp": int}
 
 
 class Bad(Exception):

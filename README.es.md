@@ -57,6 +57,14 @@ En el paso «Apps» se eligen las de cada día. Vienen marcadas y se puede quita
 
 Lo de AUR se instala siempre con paru; si falta, se trae `paru-bin`. Sin preguntas: `./install.sh --yes --apps strata,zsh`.
 
+## Plano o en relieve
+
+Ajustes → Estilo y fuentes → Material. En relieve todo son piezas con grosor: los paneles son losas, los botones son teclas que se hunden al pulsarlas y las listas, surcos. Las ventanas llevan el mismo canto, y kitty, Zen, tmux y las demás apps toman los mismos tonos. Vienen seis fondos hechos para él, cada uno con su versión de noche.
+
+| De día | De noche |
+|---|---|
+| ![Mosaiku en relieve, claro](docs/img/relief.jpg) | ![Mosaiku en relieve, oscuro](docs/img/relief-dark.jpg) |
+
 ## Apps web
 
 Convierte cualquier página en una app con su ventana, su icono en el lanzador y su sitio en el dock: desde Ajustes → Apps web, escribiendo su dirección en el lanzador o con `mosaiku webapp add ejemplo.com`. Se abren en el mismo perfil de Zen que ya usas, en su ventana simple, así que están tus sesiones y complementos y tus pestañas no se tocan.
@@ -119,7 +127,7 @@ Las mismas pruebas corren en GitHub con cada cambio. `docs/diseno.md` explica qu
 ## Créditos
 
 - [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen), [Hyprland](https://hypr.land).
-- Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google.
+- Google Sans Flex (OFL) y Material Symbols (Apache 2.0), de Google. Rubik (OFL), de sus autores.
 - Los punteros se descargan al elegirlos y son de sus autores: Bibata, macOS y Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine y Graphite.
 - Las letras grandes del instalador salen de [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
 - Los cuadros y fotos clásicos son de dominio público, de Wikimedia Commons.

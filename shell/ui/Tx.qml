@@ -5,7 +5,7 @@ import qs.core
 Text {
     property real size: 15
     property int w: 400
-    font.family: Cfg.d.font || "Google Sans Flex"
+    font.family: Mat.font
     font.pixelSize: size
     font.weight: w
     color: Col.on
