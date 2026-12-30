@@ -25,7 +25,7 @@ Layer {
             readonly property bool make: group === "make"
             property string madeCode: ""        // el último que se hizo y se puso
             readonly property bool wait: Walls.busy || Walls.bringing || Walls.keeping || mk.keeping
-            readonly property var list: web ? Walls.web : Walls.list.filter(v => group === "all" || group === "fav" && favs.includes(v.path) || v.kind === group)
+            readonly property var list: web ? Walls.web : Walls.here.filter(v => group === "all" || group === "fav" && favs.includes(v.path) || v.kind === group)
             property string path: Cfg.d.wall
             readonly property int at: list.findIndex(v => v.path === path)
             readonly property var now: list.find(v => v.path === path) ?? Walls.list.find(v => v.path === path) ?? null
@@ -38,6 +38,7 @@ Layer {
             property bool adding: false
             Connections { target: Walls; function onAdded(first) { dir.text = ""; b.adding = false; b.group = "mine"; b.wanted = first; } function onListChanged() { if (b.wanted && Walls.list.some(v => v.path === b.wanted)) { b.path = b.wanted; b.wanted = ""; } } }
             property string wanted: ""          // el primero de los recién traídos, en cuanto salga en la lista
+            Connections { target: Walls; function onAdapted(p) { b.group = "mine"; b.wanted = p; } }
             Connections { target: Walls; function onFailedChanged() { if (Walls.failed) b.sent = ""; } }
             Connections { target: Walls; function onMade(p) { b.path = p; b.sent = p; b.madeCode = mk.code + mk.live; } }
             onMakeChanged: if (make) adding = false
@@ -89,7 +90,7 @@ Layer {
                     Row {
                         anchors.right: parent.right
                         spacing: 6
-                        Seg { h: 34; anchors.verticalCenter: parent.verticalCenter; value: b.group; onPick: v => b.group = v; options: [{ v: "all", t: Tr.t("Todos") }, { v: "mine", t: Tr.t("Míos") }, { v: "mosaiku", t: "Mosaiku" }, { v: "classic", t: Tr.t("Clásicos") }, { v: "web", t: "Web", i: "public" }, { v: "make", t: Tr.t("Crear"), i: "auto_awesome" }, { v: "fav", i: "favorite", tip: Tr.t("Favoritos") }] }
+                        Seg { h: 34; anchors.verticalCenter: parent.verticalCenter; value: b.group; onPick: v => b.group = v; options: [{ v: "all", t: Tr.t("Todos") }, { v: "mine", t: Tr.t("Míos") }, { v: "mosaiku", t: "Mosaiku" }, ...(Cfg.d.material === "flat" ? [{ v: "classic", t: Tr.t("Clásicos") }] : []), { v: "web", t: "Web", i: "public" }, { v: "make", t: Tr.t("Crear"), i: "auto_awesome" }, { v: "fav", i: "favorite", tip: Tr.t("Favoritos") }] }
                         IcBtn { visible: !b.web && !b.make; icon: "create_new_folder"; tip: Tr.t("Añadir una carpeta"); on: b.adding; onClicked: { b.adding = !b.adding; if (b.adding) dir.grab(); } }
                         IcBtn { icon: "close"; tip: Tr.t("Cerrar"); onClicked: Ui.close() }
                     }
@@ -203,7 +204,7 @@ Layer {
                                         there: spot.modelData.kind !== "web" || !!Walls.webGot[spot.modelData.id]
                                         fav: b.favs.includes(path)
                                         intro: !!spot.modelData.intro
-                                        duo: on && b.tone === "duo" && b.pal ? b.pal.primary : null
+                                        duo: on && b.tone === "duo" && !Walls.own(spot.modelData) && b.pal ? b.pal.primary : null
                                         wait: on && b.wait
                                         onPicked: { car.forceActiveFocus(); b.path = path; }
                                         onChosen: b.apply(card)
@@ -227,8 +228,11 @@ Layer {
                     width: parent.width; height: 48
                     IcBtn { id: heart; visible: !b.make; enabled: !!b.now && !b.web; anchors.verticalCenter: parent.verticalCenter; icon: "favorite"; tip: Tr.t("Favorito"); on: b.favs.includes(b.path); onClicked: b.fav() }
                     IcBtn { id: bin; visible: !b.make && !!b.now?.made && b.path !== Cfg.d.wall && b.path !== b.sent; anchors { left: heart.right; verticalCenter: parent.verticalCenter } icon: "delete"; tip: Tr.t("Borrar este fondo"); onClicked: { if (b.favs.includes(b.path)) b.fav(); Walls.drop(b.path); } }
+                    // las fotos propias pueden pasar al estilo del material; en plano ya está «Dos tonos»
+                    readonly property bool can: !b.make && !b.web && Cfg.d.material !== "flat" && !!b.now && !b.now.mat
+                    Btn { id: turn; visible: parent.can; anchors { right: sws.left; rightMargin: 14; verticalCenter: parent.verticalCenter } height: 40; icon: "auto_fix_high"; text: Walls.adapting ? Tr.t("Adaptando…") : Tr.t("Adaptar al tema"); enabled: !Walls.adapting; onClicked: Walls.adapt(b.path) }
                     Column {
-                        anchors { left: b.make ? parent.left : bin.visible ? bin.right : heart.right; leftMargin: b.make ? 4 : 10; right: sws.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
+                        anchors { left: b.make ? parent.left : bin.visible ? bin.right : heart.right; leftMargin: b.make ? 4 : 10; right: turn.visible ? turn.left : sws.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
                         Tx { width: parent.width; text: b.make ? mk.name : b.now?.name ?? ""; size: 20; w: 700 }
                         Tx { width: parent.width; text: b.make ? Tr.t("Se monta al ponerlo y al entrar") : (b.now?.sub ?? "") + (b.now?.intro ? " · " + Tr.t("con entrada animada") : ""); color: Col.soft }
                     }
@@ -255,7 +259,7 @@ Layer {
                     spacing: 8
                     Seg { value: b.scheme; onPick: v => b.scheme = v; options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }] }
                     Seg { value: b.light; onPick: v => b.light = v; options: [{ v: false, t: Tr.t("Oscuro"), i: "dark_mode" }, { v: true, t: Tr.t("Claro"), i: "light_mode" }] }
-                    Seg { value: b.tone; onPick: v => b.tone = v; options: [{ v: "duo", t: Tr.t("Dos tonos") }, { v: "original", t: Tr.t("Original") }] }
+                    Seg { visible: b.make ? Cfg.d.material === "flat" : !Walls.own(b.now); value: b.tone; onPick: v => b.tone = v; options: [{ v: "duo", t: Tr.t("Dos tonos") }, { v: "original", t: Tr.t("Original") }] }
                 }
                 Head { visible: !b.low; text: Tr.t("Paleta") }
                 Flow {

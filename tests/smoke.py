@@ -80,7 +80,7 @@ else: print("ok")
            **{k: os.environ[k] for k in ("LD_LIBRARY_PATH",) if k in os.environ}}
     # los colores salen del tema: sin hacerlo, el claro se veía oscuro
     made = subprocess.run([sys.executable, "-P", "-c", "import sys; from mosaiku import theme; from mosaiku.paths import Paths; print(theme.apply(Paths(), sys.argv[1], apps=False, light=sys.argv[2] == '1', material=sys.argv[3])['colors']['surface'])",
-                           f"{REPO}/assets/wallpapers/mosaiku-{'amanecer' if light else 'noche'}.jpg", "01"[light], stuff], env={**env, "PYTHONPATH": REPO}, capture_output=True, text=True)
+                           f"{REPO}/assets/wallpapers/" + {"relief": "relieve-colinas.webp", "brutal": "personaje-tesela.webp"}.get(stuff, f"mosaiku-{'amanecer' if light else 'noche'}.jpg"), "01"[light], stuff], env={**env, "PYTHONPATH": REPO}, capture_output=True, text=True)
     if made.returncode or (int(made.stdout.strip()[1:3], 16) > 128) != light:
         return [f"el tema no salió: {made.stdout} {made.stderr[-800:]}"]
     log, bad, procs = f"{d}/qs.log", [], []

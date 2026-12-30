@@ -649,6 +649,12 @@ class Plan(Base):
         self.assertEqual((code, os.path.basename(j["path"])), (0, "dunas-violeta-9068-0-oscuro.jpg"))
         self.assertFalse(os.path.exists(shot))
         self.assertTrue(json.load(open(theme.intro(j["path"])))["live"])
+        # de qué material es: por su dibujo, digan lo que digan; una escena, por el que había
+        self.assertEqual(json.load(open(theme.intro(j["path"])))["material"], "flat")
+        self.assertEqual(json.load(open(theme.intro(go({**ok, "style": "losas", "material": "brutal"})[1]["path"])))["material"], "relief")
+        put(self.p.walls + "/creados/escenas/faro_ab12.qsb", "x")
+        self.assertEqual(json.load(open(theme.intro(go({**ok, "style": "faro_ab12", "material": "brutal"})[1]["path"])))["material"], "brutal")
+        self.assertEqual(go({**ok, "style": "faro_ab12", "material": "otro"})[0], 1)
         self.assertNotEqual(go({**ok, "pal": "tema"})[1], go({**ok, "pal": "tema", "colors": ["#000000"] * 6})[1])
         other = self.tmp + "/mia.jpg"
         put(other, "x")

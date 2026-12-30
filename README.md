@@ -63,6 +63,8 @@ Settings → Style and fonts → Material. In relief, everything is made of thic
 
 Brutal goes the other way: black outlines, hard shadows, wide lettering and a flat color for each panel. The clock has a face, the dock names the app in use, and six wallpapers bring characters: a tile, a mate gourd, a record, a sun, a planet and a wall of eyes.
 
+Each material has its own wallpapers, and the picker only shows those; your photos and the ones from the web go with all three. Switching materials brings back the last wallpaper you used with it. *Create* draws in the style of your material, and *Match the theme* turns a photo of yours into cut paper or flat inks.
+
 | By day | By night |
 |---|---|
 | ![Mosaiku in relief, light](docs/img/relief.jpg) | ![Mosaiku in relief, dark](docs/img/relief-dark.jpg) |

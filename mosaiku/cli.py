@@ -354,7 +354,7 @@ def main(argv=None):
               "terminal": lambda: terminal.show(p, settings.load(p)) if args == ["show"] else terminal.apply(p, settings.load(p)),
               "add-walls": lambda: tools.add_walls(p, *args[:1]),
               "webapp": lambda: webapps.main(p, args), "export": lambda: share.main(p, "export", args), "import": lambda: share.main(p, "import", args), "release": lambda: tools.release(p, "--now" in args), "upgrade": lambda: tools.upgrade(p),
-              "scene": lambda: scenes.main(p, args), "keep-wall": lambda: tools.keep_wall(p, *args[:2]), "drop-wall": lambda: tools.drop_wall(p, *args[:1]),
+              "scene": lambda: scenes.main(p, args), "keep-wall": lambda: tools.keep_wall(p, *args[:2]), "adapt-wall": lambda: tools.adapt_wall(p, *args[:2]), "drop-wall": lambda: tools.drop_wall(p, *args[:1]),
               "cursors": lambda: cursors.main(p, args),
               "tmux-keys": lambda: tools.tmux_keys(p), "pkg": lambda: pkg.main(args),
               "apps": lambda: tools.apps_list(p), "activity": lambda: tools.activity(p), "launch": lambda: tools.launch(" ".join(args)) or 0,

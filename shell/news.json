@@ -1,4 +1,50 @@
 {
+ "1.5.0": {
+  "es": [
+   {
+    "i": "wallpaper",
+    "t": "Cada material, con sus fondos",
+    "d": "El selector solo muestra los que van con el material puesto. Tus fotos y la web, siempre. Al cambiar de material vuelve el último fondo que usaste con él"
+   },
+   {
+    "i": "auto_awesome",
+    "t": "Crear, también en relieve y en brutal",
+    "d": "Losas, lomas y rieles; azulejos, rayos y ondas"
+   },
+   {
+    "i": "auto_fix_high",
+    "t": "Adaptar al tema",
+    "d": "Tus fotos, en papel recortado o en tintas planas, de día y de noche"
+   },
+   {
+    "i": "interests",
+    "t": "Seis fondos expresivos",
+    "d": "Para el material plano, con figuras grandes"
+   }
+  ],
+  "en": [
+   {
+    "i": "wallpaper",
+    "t": "Each material has its wallpapers",
+    "d": "The picker only shows the ones that go with your material. Your photos and the web, always. Switching materials brings back the last wallpaper you used with it"
+   },
+   {
+    "i": "auto_awesome",
+    "t": "Create, in relief and brutal too",
+    "d": "Slabs, slopes and rails; tiles, rays and ripples"
+   },
+   {
+    "i": "auto_fix_high",
+    "t": "Match the theme",
+    "d": "Your photos as cut paper or flat inks, by day and by night"
+   },
+   {
+    "i": "interests",
+    "t": "Six expressive wallpapers",
+    "d": "For the flat material, with big shapes"
+   }
+  ]
+ },
  "1.4.0": {
   "es": [
    {

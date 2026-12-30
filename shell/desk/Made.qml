@@ -13,7 +13,10 @@ ShaderEffect {
     readonly property real uL: drift
     readonly property real uS: ((recipe.seed ?? 0) % 997) / 9.97
     readonly property real uZ: (recipe.size ?? 0) / 100
-    readonly property int uK: Math.max(0, ["teselas", "dunas", "cintas"].indexOf(recipe.style))
+    // cada material tiene su archivo, con tres dibujos dentro; las escenas van sueltas
+    readonly property var books: ({ "made.frag": ["teselas", "dunas", "cintas"], "clay.frag": ["losas", "lomas", "rieles"], "ink.frag": ["azulejos", "rayos", "ondas"] })
+    readonly property string book: Object.keys(books).find(k => books[k].includes(recipe.style)) ?? "made.frag"
+    readonly property int uK: Math.max(0, books[book].indexOf(recipe.style))
     readonly property size uR: pixels
     readonly property real uM: recipe.light ? 0 : 1
     readonly property color c0: cs[0] ?? "black"
@@ -22,5 +25,5 @@ ShaderEffect {
     readonly property color c3: cs[3] ?? "black"
     readonly property color c4: cs[4] ?? "black"
     readonly property color c5: cs[5] ?? "black"
-    fragmentShader: recipe.shader ? "file://" + recipe.shader : Qt.resolvedUrl(["ciudad", "aurora", "mar", "bosque"].includes(recipe.style) ? "scenes/" + recipe.style + ".qsb" : "made.frag.qsb")
+    fragmentShader: recipe.shader ? "file://" + recipe.shader : Qt.resolvedUrl(["ciudad", "aurora", "mar", "bosque"].includes(recipe.style) ? "scenes/" + recipe.style + ".qsb" : book + ".qsb")
 }

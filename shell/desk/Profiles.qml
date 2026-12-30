@@ -48,8 +48,9 @@ Singleton {
         if (look.length) {
             const o = {};
             for (const k of ["light", "palette", "scheme", "tone", "material"]) if (k in v) o[k] = v[k];
-            // si su fondo ya no está, se quedan los colores con el de ahora
-            probe.go(v.wall || Cfg.d.wall, Cfg.d.wall, o);
+            // si su fondo ya no está, o es de otro material, se quedan los colores con el que toque
+            const m = o.material ?? Cfg.d.material, ok = p => { const x = Walls.matOf(p); return !x || x === m ? p : ""; };
+            probe.go(ok(v.wall || Cfg.d.wall), ok(Cfg.d.wall), o);
         }
     }
     Process {
@@ -58,7 +59,7 @@ Singleton {
         property string back
         property var o
         function go(p, b, x) { running = false; path = p; back = b; o = x; exec(["test", "-f", p]); }
-        onExited: code => { const p = code === 0 ? path : back; if (p) Walls.apply(p, o); }
+        onExited: code => { const p = code === 0 ? path : back; Walls.apply(p, o); }
     }
 
     // ---- a su hora. Cada hora cumplida se pone una vez: lo que se cambie a mano después se respeta hasta la siguiente
