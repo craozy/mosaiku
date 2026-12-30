@@ -501,7 +501,7 @@ def app_table(paths):
     """app -> (carpeta que dice si está instalada, función que devuelve {ruta: (texto, generado)})"""
     x = paths.xdg
     return {
-        "kitty": (f"{x}/kitty", kitty), "alacritty": (f"{x}/alacritty", alacritty), "foot": (f"{x}/foot", foot),
+        "kitty": (f"{x}/kitty", kitty), "alacritty": (f"{x}/alacritty", alacritty), "foot": (f"{x}/foot", foot), "tmux": (f"{x}/tmux", tmux),
         "btop": (f"{x}/btop", btop), "cava": (f"{x}/cava", cava), "spotify-player": (f"{x}/spotify-player", spotify),
         "strata": (f"{x}/strata", strata), "neovim": (f"{x}/nvim", neovim), "vesktop": (f"{x}/vesktop/themes", vesktop), "zen": (zen_profile(paths), zen), "gtk": (f"{x}", gtk), "qt": (f"{x}/qt6ct", qt),
     }
@@ -533,6 +533,9 @@ def reload_apps(done, s, j):
         subprocess.run(["pkill", "-USR1", "--older", "3", "-x", "kitty"], **quiet)
     if "cava" in done:
         subprocess.run(["pkill", "-USR2", "--older", "3", "-x", "cava"], **quiet)
+    if "tmux" in done and shutil.which("tmux") and j.p.home == os.path.expanduser("~"):
+        # el servidor en marcha relee solo los colores; sin servidor sale con error y no pasa nada
+        subprocess.run(["tmux", "source-file", f"{j.p.xdg}/tmux/mosaiku.conf"], **quiet)
     if "gtk" in done and shutil.which("gsettings") and os.environ.get("DBUS_SESSION_BUS_ADDRESS"):
         # el Adwaita de GTK 3 no usa los colores con nombre ni sigue el modo; adw-gtk3 sí. Un tema elegido por la persona se respeta
         now = subprocess.run(["gsettings", "get", "org.gnome.desktop.interface", "gtk-theme"], capture_output=True, text=True).stdout.strip().strip("'")
@@ -602,6 +605,19 @@ def foot(p, c, s):
     d = f"{p.xdg}/foot"
     return {f"{d}/mosaiku.ini": ("\n".join(rows) + "\n", True),
             f"{d}/foot.ini": (with_block(read(f"{d}/foot.ini"), "[main]\ninclude=~/.config/foot/mosaiku.ini", top=True), False)}
+
+
+def tmux(p, c, s):
+    """los estilos del panel de tmux: el acento marca lo activo y se reescribe con cada fondo, como en kitty"""
+    acc, dim = c["primary"], c["on_surface_variant"]
+    rows = [f"# {HEAD}", 'set-option -g status-style "fg=default,bg=default"',
+            f'set-option -g status-left "#[fg={acc},bold,reverse] #{{session_name}} #[default] "',
+            f'set-option -g status-right "#[fg={acc}]#{{?client_prefix,PREFIJO ,}}#{{?pane_in_mode,COPIAR ,}}#{{?window_zoomed_flag,ZOOM ,}}#[fg={c["outline"]}]#{{host_short}} "',
+            f'set-option -g window-status-style "fg={dim}"', f'set-option -g window-status-current-style "fg={acc},bold"',
+            f'set-option -g pane-border-style "fg={c["outline_variant"]}"', f'set-option -g pane-active-border-style "fg={acc}"',
+            f'set-option -g message-style "fg={acc},bg=default"', f'set-option -g message-command-style "fg={acc},bg=default"',
+            f'set-option -g mode-style "fg={acc},bg=default,reverse"', f'set-option -g clock-mode-colour "{acc}"']
+    return {f"{p.xdg}/tmux/mosaiku.conf": ("\n".join(rows) + "\n", True)}
 
 
 def btop(p, c, s):
