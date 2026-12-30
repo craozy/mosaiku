@@ -10,7 +10,8 @@ import re
 import shutil
 import subprocess
 
-from . import settings, terminal, webapps
+from . import settings, terminal, walls, webapps
+from .i18n import T
 from .journal import Journal
 from .paths import REPO
 
@@ -129,6 +130,12 @@ CLAY = {
 
 def tint(hue, l, sat):
     return "#%02x%02x%02x" % tuple(round(x * 255) for x in colorsys.hls_to_rgb(hue % 1, max(0, min(1, l)), sat))
+
+
+def shift(c, k):
+    """matiz, luz y saturación de un color con la luz multiplicada: el canto o el filo de una pieza"""
+    h, l, s = colorsys.rgb_to_hls(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))
+    return h, min(.99, l * k), s
 
 
 def reach(hue, sat, l, step, base, want):
@@ -335,12 +342,13 @@ def save_json(path, d):
     os.replace(path + ".tmp", path)
 
 
-def default_wall(paths):
-    for d in (paths.walls, f"{paths.app}/assets/wallpapers"):
-        for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
-            if n.lower().endswith((".jpg", ".png", ".webp", ".jpeg")):
-                return f"{d}/{n}"
-    return ""
+def pick_wall(paths, s):
+    """el fondo que toca: el puesto si va con el material; si no, el último que se usó con él, o el suyo de siempre"""
+    kind = s["material"] if s["material"] in walls.STYLES else "flat"
+    for f in (s["wall"], s["wall_by"].get(kind)):
+        if f and os.path.isfile(f) and walls.fits(paths, f, kind):
+            return f
+    return walls.first(paths, kind) or next((f"{d}/{n}" for d in walls.ours(paths) if os.path.isdir(d) for n in sorted(os.listdir(d)) if n.lower().endswith(walls.IMAGES)), "")
 
 
 def apply(paths, wall=None, apps=True, **changes):
@@ -351,10 +359,16 @@ def apply(paths, wall=None, apps=True, **changes):
             raise ThemeError(f"no existe {wall}")
         changes["wall"] = wall
     s = settings.merge(settings.load(paths), changes)
-    src = s["wall"] if os.path.isfile(s["wall"]) else default_wall(paths)
+    if wall and not walls.fits(paths, wall, s["material"]):
+        raise ThemeError(T("Ese fondo es del material «%1»", T({"flat": "Plano", "relief": "Relieve", "brutal": "Brutal"}[walls.material(paths, wall)])))
+    src = pick_wall(paths, s)
     if not src:
         raise ThemeError("no hay ningún fondo")
-    if os.path.basename(src).startswith(("relieve-", "personaje-")):        # ya vienen con sus colores
+    if src != s["wall"]:
+        changes["wall"] = src
+    if s["wall_by"].get(s["material"]) != src:
+        changes["wall_by__" + s["material"]] = src
+    if walls.own(paths, src):
         s["tone"] = "original"
     pic = still(paths, night(src, s["light"]))
     c = roles(pic, s)

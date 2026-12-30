@@ -120,12 +120,12 @@ Layer {
                                 property var few: []
                                 property string pick: ""
                                 function fill() {
-                                    const l = Walls.list, was = Cfg.d.wall || Wall.source, p = l.find(v => v.path === was) ?? l.find(v => Walls.base(v.path) === Walls.base(was));
+                                    const l = Walls.here, was = Cfg.d.wall || Wall.source, p = l.find(v => v.path === was) ?? l.find(v => Walls.base(v.path) === Walls.base(was));
                                     few = [...(p ? [p] : []), ...[...l.filter(v => v.kind !== "mine"), ...l.filter(v => v.kind === "mine")].filter(v => v !== p)].slice(0, 6);
                                     pick = p?.path ?? "";
                                 }
                                 Component.onCompleted: fill()
-                                Connections { target: Walls; function onListChanged() { car.fill(); } }
+                                Connections { target: Walls; function onHereChanged() { car.fill(); } }
                                 readonly property real small: (width - 8 * (few.length - 1)) / Math.max(1, few.length + (pick ? 2.2 : 0))
                                 Repeater {
                                     model: car.few
@@ -155,7 +155,7 @@ Layer {
                             Row {
                                 spacing: 8
                                 function set(o) { g.at = Qt.point(g.width / 2, g.height * 0.7); Walls.apply(car.pick || Wall.source, o); }
-                                Seg { value: Cfg.d.material; onPick: v => parent.set({ material: v }); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }, { v: "brutal", t: Tr.t("Brutal") }] }
+                                Seg { value: Cfg.d.material; onPick: v => { g.at = Qt.point(g.width / 2, g.height * 0.7); Walls.apply("", { material: v }); } options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }, { v: "brutal", t: Tr.t("Brutal") }] }
                                 Seg { value: Cfg.d.scheme; onPick: v => parent.set({ scheme: v }); options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }] }
                                 Seg { value: Cfg.d.light; onPick: v => parent.set({ light: v }); options: [{ v: false, t: Tr.t("Oscuro"), i: "dark_mode" }, { v: true, t: Tr.t("Claro"), i: "light_mode" }] }
                                 Tx { height: 40; leftPadding: 8; text: Walls.failed; color: Col.e }

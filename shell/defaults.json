@@ -12,6 +12,7 @@
   "font": "",
   "icon_fill": true,
   "wall": "",
+  "wall_by": {"flat": "", "relief": "", "brutal": ""},
   "wall_fx": "mosaic",
   "wall_intro": "all",
   "wall_fav": [],

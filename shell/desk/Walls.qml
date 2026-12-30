@@ -7,7 +7,13 @@ import qs.core
 // los fondos que hay: los de la persona, los de Mosaiku y los clásicos. scan() los busca; apply() tiñe todo con uno
 Singleton {
     id: w
-    property var list: []               // { path, kind: mine | mosaiku | classic, name, sub }
+    property var list: []               // { path, kind: mine | mosaiku | classic, name, sub, mat }
+    // los que van con el material puesto: los que no son de ninguno valen siempre
+    readonly property var here: list.filter(v => fits(v))
+    function fits(v) { return !v?.mat || v.mat === Cfg.d.material; }
+    // ya vienen con sus colores: no se tiñen a dos tonos
+    function own(v) { return v?.mat === "relief" || v?.mat === "brutal" || v?.mat === "flat" && base(v.path).startsWith("expresivo-"); }
+    function matOf(p) { return list.find(v => v.path === p)?.mat ?? ""; }
     property bool ready: false
     property bool busy: false
     property string failed: ""
@@ -80,6 +86,14 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: { let j = {}; try { j = JSON.parse(text); } catch (e) {} if (j.path) { w.apply(j.path, keep.o); w.made(j.path); w.scan(); } else w.failed = j.error ?? Tr.t("No se pudo guardar el fondo"); } }
     }
     Process { id: toss; onExited: w.scan() }
+    // ---- una foto de la persona, con el estilo del material
+    readonly property alias adapting: turn_.running
+    signal adapted(string path)
+    function adapt(path) { if (turn_.running) return; failed = ""; turn_.exec([Env.bin, "adapt-wall", path]); }
+    Process {
+        id: turn_
+        stdout: StdioCollector { onStreamFinished: { let j = {}; try { j = JSON.parse(text); } catch (e) {} if (j.path) { w.scan(); w.adapted(j.path); } else w.failed = j.error ?? Tr.t("No se pudo adaptar esa imagen"); } }
+    }
     // ---- las escenas que escribe una IA a partir de una frase. Sigue aunque se cierre el selector
     property var scenes: []             // { id, text, shader }, la última primero
     property string sceneStep: ""
@@ -118,7 +132,7 @@ Singleton {
         if (busy) { after = [path, Object.assign({}, after?.[1], o)]; return; }
         busy = true;
         failed = "";
-        const args = [Env.bin, "theme", path];
+        const args = [Env.bin, "theme", ...(path ? [path] : [])];
         if (o.light !== undefined) args.push(o.light ? "--light" : "--dark");
         for (const k of ["palette", "scheme", "tone", "material"]) if (o[k]) args.push("--" + k, o[k]);
         put.exec(args);
@@ -139,7 +153,8 @@ Singleton {
             intro() { find -L "$1" -maxdepth 4 -type f -ipath '*/intros/*' \\( -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \\) -printf 'intro\\t%p\\n' 2>/dev/null; }
             [ -n "$now" ] && intro "$(dirname "$now")"
             for d in "$(xdg-user-dir PICTURES 2>/dev/null)" ~/Pictures ~/Wallpapers ~/wallpapers; do [ -d "$d" ] && [ "$d" != "$HOME" ] && intro "$d"; done
-            pic "$2/creados" 1 made; pic "$2" 1 data; pic "$3" 1 mosaiku; shift 4; for d; do pic "$d" 2 mine; intro "$d"; done; true`, "sh", Env.bin, Env.data + "/wallpapers", Quickshell.shellPath("../assets/wallpapers"), Cfg.d.wall, ...(Cfg.d.wall_dirs ?? [])]
+            for m in relief brutal; do grep -lE "\"material\": \"$m\"" "$2"/creados/intros/*.json 2>/dev/null | sed "s/^/$m\t/"; done
+            pic "$2/creados" 1 made; pic "$2" 1 data; pic "$3" 1 mosaiku; shift 4; for d; do pic "$d" 2 mine; intro "$d"; done; true`, "sh", Env.bin, Env.data + "/wallpapers", Quickshell.shellPath("../assets/wallpapers").replace(/\/[^/]+\/\.\.\//, "/"), Cfg.d.wall, ...(Cfg.d.wall_dirs ?? [])]
         stdout: StdioCollector {
             onStreamFinished: {
                 const by = {}, home = [], ours = [], old = [];
@@ -150,6 +165,10 @@ Singleton {
                 for (let i = rows.length - 1; i >= 0; i--) if (/-noche\.\w+$/.test(rows[i][1]) && all[rows[i][1].replace(/-noche(\.\w+)$/, "$1")]) rows.splice(i, 1);
                 const clay = { brujula: Tr.t("Brújula"), colinas: Tr.t("Colinas"), mosaico: Tr.t("Mosaico"), orbitas: Tr.t("Órbitas"), ventanas: Tr.t("Ventanas"), topografia: Tr.t("Archipiélago") };
                 const folk = { tesela: Tr.t("Tesela"), mate: "Mate", disco: Tr.t("Disco"), ojos: Tr.t("Ojos"), cerros: Tr.t("Cerros"), planeta: Tr.t("Planeta") };
+                const pop = { figuras: Tr.t("Figuras"), petalos: Tr.t("Pétalos"), olas: Tr.t("Olas"), pildoras: Tr.t("Píldoras"), alba: Tr.t("Alba"), orbitas: Tr.t("Órbitas") };
+                // los hechos aquí dicen en su receta de qué material son
+                const mats = {};
+                for (const r of rows) if (r[0] === "relief" || r[0] === "brutal") mats[w.base(r[1])] = r[0];
                 const shipped = rows.filter(r => r[0] === "mosaiku").map(r => w.base(r[1]));
                 // los nuestros, primero: así uno que ya es de Mosaiku no sale también como de la persona
                 // (sin sort: el de QML desordena los iguales)
@@ -159,20 +178,22 @@ Singleton {
                 for (const [k, p] of turn("made")) {
                     by[p] = true;
                     const n = w.base(p).split("-");
-                    home.push({ path: p, kind: "mine", made: true, name: Tr.t(Tr.cap(n[0].replace(/_[0-9a-f]{4}$/, "").replace(/_/g, " "))) + " " + (n[2] ?? ""), sub: Tr.t("Hecho con Mosaiku") });
+                    if (n[0] === "adaptado") { home.push({ path: p, kind: "mine", made: true, still: true, mat: n[1] === "relieve" ? "relief" : "brutal", name: Tr.cap(n.slice(2, -1).join(" ")), sub: Tr.t("Tu foto, adaptada") }); continue; }
+                    home.push({ path: p, kind: "mine", made: true, mat: mats[w.base(p)] ?? "flat", name: Tr.t(Tr.cap(n[0].replace(/_[0-9a-f]{4}$/, "").replace(/_/g, " "))) + " " + (n[2] ?? ""), sub: Tr.t("Hecho con Mosaiku") });
                 }
                 for (const [k, p] of [...turn("data"), ...turn("mosaiku"), ...turn("mine")]) {
                     const n = w.base(p), c = w.classics[n];
                     if (by[p] || k === "mosaiku" && by["=" + n] || p.startsWith(Env.data + "/") && k === "mine") continue;
                     by[p] = by["=" + n] = true;
                     if (k === "mine") home.push({ path: p, kind: "mine", name: Tr.cap(n.replace(/[_-]+/g, " ").trim()), sub: p.replace(/\/[^/]*$/, "").replace(Env.home, "~") });
-                    else if (c && !shipped.includes(n)) old.push({ path: p, kind: "classic", name: c[Tr.lang], sub: c.autor + ", " + c.fecha });
-                    else if (clay[n.replace("relieve-", "")] && n.startsWith("relieve-")) ours.push({ path: p, kind: "mosaiku", name: clay[n.slice(8)], sub: Tr.t("En relieve, de día y de noche") });
-                    else if (folk[n.replace("personaje-", "")] && n.startsWith("personaje-")) ours.push({ path: p, kind: "mosaiku", name: folk[n.slice(10)], sub: Tr.t("Con personaje, de día y de noche") });
-                    else ours.push({ path: p, kind: "mosaiku", name: Tr.cap(n.replace(/[_-]+/g, " ")), sub: "Mosaiku" });
+                    else if (c && !shipped.includes(n)) old.push({ path: p, kind: "classic", mat: "flat", name: c[Tr.lang], sub: c.autor + ", " + c.fecha });
+                    else if (clay[n.replace("relieve-", "")] && n.startsWith("relieve-")) ours.push({ path: p, kind: "mosaiku", mat: "relief", name: clay[n.slice(8)], sub: Tr.t("En relieve, de día y de noche") });
+                    else if (folk[n.replace("personaje-", "")] && n.startsWith("personaje-")) ours.push({ path: p, kind: "mosaiku", mat: "brutal", name: folk[n.slice(10)], sub: Tr.t("Con personaje, de día y de noche") });
+                    else if (pop[n.replace("expresivo-", "")] && n.startsWith("expresivo-")) ours.push({ path: p, kind: "mosaiku", mat: "flat", name: pop[n.slice(10)], sub: Tr.t("Expresivo, de día y de noche") });
+                    else ours.push({ path: p, kind: "mosaiku", mat: "flat", name: Tr.cap(n.replace(/[_-]+/g, " ")), sub: "Mosaiku" });
                 }
                 const abc = (a, b) => a.name.localeCompare(b.name);
-                for (const v of [...home, ...ours, ...old]) v.intro = v.made || !!films[v.path.replace(/\.[^./]*$/, "")];
+                for (const v of [...home, ...ours, ...old]) v.intro = v.made && !v.still || !!films[v.path.replace(/\.[^./]*$/, "")];
                 w.list = [...home.sort(abc).slice(0, 600), ...ours.sort(abc), ...old.sort(abc)];
                 w.ready = true;
             }

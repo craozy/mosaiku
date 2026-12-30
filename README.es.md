@@ -63,6 +63,8 @@ Ajustes → Estilo y fuentes → Material. En relieve todo son piezas con grosor
 
 Brutal va por el otro lado: contorno negro, sombras duras, letra ancha y un color plano para cada panel. El reloj tiene cara, el dock dice el nombre de la app en uso y seis fondos traen personajes: una tesela, un mate, un disco, un sol, un planeta y una pared de ojos.
 
+Cada material tiene sus fondos y el selector solo enseña esos; tus fotos y los de la web van con los tres. Al cambiar de material vuelve el último fondo que usaste con él. *Crear* dibuja con el estilo de tu material, y *Adaptar al tema* convierte una foto tuya en papel recortado o en tintas planas.
+
 | De día | De noche |
 |---|---|
 | ![Mosaiku en relieve, claro](docs/img/relief.jpg) | ![Mosaiku en relieve, oscuro](docs/img/relief-dark.jpg) |

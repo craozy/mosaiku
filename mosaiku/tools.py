@@ -11,10 +11,11 @@ import tempfile
 import time
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 import urllib.parse
 import urllib.request
 
-from . import hypr, settings, theme
+from . import hypr, settings, theme, walls
 from .apps import EDIT
 from .i18n import T
 from .journal import Journal
@@ -99,9 +100,6 @@ def add_walls(p, url=""):
     return 0
 
 
-MADE = ("teselas", "dunas", "cintas", "ciudad", "aurora", "mar", "bosque")
-
-
 def recipe_of(src):
     """la receta limpia de un fondo hecho con lo que trae Mosaiku, de un archivo o de su contenido; None si no lo es"""
     try:
@@ -110,9 +108,10 @@ def recipe_of(src):
                 src = f.read(1 << 16)
         r = json.loads(src)
         out = {"style": r["style"], "seed": int(r["seed"]), "size": int(r["size"]), "colors": [str(c) for c in r["colors"]], "light": bool(r.get("light")), "w": int(r["w"]), "h": int(r["h"]), "live": bool(r.get("live"))}
+        out["material"] = next((k for k, l in walls.STYLES.items() if out["style"] in l), "flat")
     except (OSError, ValueError, KeyError, TypeError, OverflowError):
         return None
-    good = out["style"] in MADE and 0 <= out["seed"] <= 99999 and 0 <= out["size"] <= 100 and 0 < out["w"] < 20000 and 0 < out["h"] < 20000 and len(out["colors"]) == 6 and all(re.fullmatch("#[0-9a-f]{6}", c) for c in out["colors"])
+    good = out["style"] in walls.MADE and 0 <= out["seed"] <= 99999 and 0 <= out["size"] <= 100 and 0 < out["w"] < 20000 and 0 < out["h"] < 20000 and len(out["colors"]) == 6 and all(re.fullmatch("#[0-9a-f]{6}", c) for c in out["colors"])
     return out if good else None
 
 
@@ -122,8 +121,11 @@ def keep_wall(p, shot, recipe):
         r = json.loads(recipe)
         style, pal, seed, size = r["style"], r["pal"], int(r["seed"]), int(r["size"])
         cols, w, h = [str(c) for c in r["colors"]], int(r["w"]), int(r["h"])
-        own = "" if style in MADE else f"{p.walls}/creados/escenas/{style}.qsb"        # una escena de la persona
+        own = "" if style in walls.MADE else f"{p.walls}/creados/escenas/{style}.qsb"        # una escena de la persona
         if own and not (re.fullmatch("[a-z0-9_]{1,48}", style) and os.path.isfile(own)) or not re.fullmatch("[a-z]{1,20}", pal) or not (0 <= seed <= 99999 and 0 <= size <= 100 and 0 < w < 20000 and 0 < h < 20000) or len(cols) != 6 or not all(re.fullmatch("#[0-9a-f]{6}", c) for c in cols):
+            raise ValueError
+        kind = next((k for k, l in walls.STYLES.items() if style in l), "") or r.get("material", "flat")       # una escena de la persona es del material con que se hizo
+        if kind not in walls.STYLES:
             raise ValueError
     except (ValueError, KeyError, TypeError):
         emit({"error": T("No se pudo guardar el fondo")})
@@ -143,8 +145,81 @@ def keep_wall(p, shot, recipe):
     if own:         # con su copia: sigue montándose aunque se borre la escena
         shutil.copyfile(own, f"{to}/intros/{name}.qsb")
     # la receta, antes que la imagen: cuando se ve el fondo ya se sabe cómo entra
-    theme.save_json(f"{to}/intros/{name}.json", {"style": style, "seed": seed, "size": size, "colors": cols, "light": bool(r.get("light")), "w": w, "h": h, "live": bool(r.get("live"))})
+    theme.save_json(f"{to}/intros/{name}.json", {"style": style, "seed": seed, "size": size, "colors": cols, "light": bool(r.get("light")), "w": w, "h": h, "live": bool(r.get("live")), "material": kind})
     os.replace(tmp, f"{to}/{name}.jpg")
+    emit({"path": f"{to}/{name}.jpg"})
+    return 0
+
+
+# una foto en capas, de lo oscuro a lo claro: de día y de noche. «*» es el acento de la foto
+LAYERS = {"relief": {True: ("#4b4b4c", "*", "#b9a58e", "#e2d2c0", "#f7ebde"), False: ("#1d1d1e", "#2f2f30", "#4b4b4c", "*", "#d8cbbd")},
+          "brutal": {True: ("#151217", "#a78bf5", "*", "#ffd93d", "#fffdf6"), False: ("#151217", "#33246b", "#7d2a6c", "*", "#ffd93d")}}
+
+
+def adapted(src, kind, light, out):
+    """la foto con el estilo del material: papeles recortados con su sombra (relieve) o tintas planas con contorno y trama (brutal)"""
+    w, h = theme.probe(src)
+    if not w or not h:
+        raise theme.ThemeError(T("No se pudo leer esa imagen"))
+    high = max(1, min(1440, round(h * 1920 / w)))        # se trabaja a la mitad y se dibuja en 4K: los bordes salen lisos. De una foto alta, el centro
+    size, big = f"1920x{high}", f"3840x{high * 2}!"
+    ink = theme.accent(src) or ("#5cc07e" if kind == "relief" else "#ff6b57")
+    ink = theme.dress({"primary": ink}, {"material": kind, "light": light})["primary"]
+    cols = [ink if c == "*" else c for c in LAYERS[kind][light]]
+    if kind == "brutal" and abs((theme.hue(ink) - theme.hue("#ffd93d") + .5) % 1 - .5) < .06:       # dos amarillos seguidos no se distinguen
+        cols = [("#7fd0fa" if light else "#fff4dc") if c == "#ffd93d" else c for c in cols]
+    with tempfile.TemporaryDirectory() as d:
+        run = lambda *a: subprocess.run(["magick", *a], check=True, stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
+        # la luz de la foto, sin el detalle menudo y repartida para que cada capa tenga su parte
+        run(src + "[0]", "-auto-orient", "-resize", size + "^", "-gravity", "center", "-extent", size, "-colorspace", "Gray", "-statistic", "Median", "9x9", "-kuwahara", "7", "-equalize", "-blur", "0x4", d + "/luz.png")
+        cmd = ["-size", big[:-1], "xc:" + cols[0]]
+        for i, c in enumerate(cols[1:], 1):
+            cut = f"{i * 20}%"
+            mask = d + f"/m{i}.png"
+            run(d + "/luz.png", "-threshold", cut, "-morphology", "Open", "Disk:4", "-morphology", "Close", "Disk:4", "-define", "connected-components:area-threshold=1600", "-define", "connected-components:mean-color=true", "-connected-components", "4", "-threshold", "50%", "-blur", "0x3", "-resize", big, "-level", "42%,58%", mask)
+            one = ["(", "-size", big[:-1], "xc:" + c, mask, "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")"]
+            if kind == "relief":
+                # sombra larga, canto y filo: cada papel se apoya en el de abajo
+                edge, shine = theme.tint(*theme.shift(c, .72)), theme.tint(*theme.shift(c, 1.18))
+                cmd += ["(", mask, "-background", "black", "-alpha", "copy", "-channel", "RGB", "-evaluate", "set", "0", "+channel", "-channel", "A", "-blur", "0x16", "-evaluate", "multiply", ".42", "+channel", ")", "-geometry", "+10+20", "-compose", "Over", "-composite"]
+                for col, dy in ((edge, "+0+8"), (shine, "+0-3")):
+                    cmd += ["(", "-size", big[:-1], "xc:" + col, mask, "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")", "-geometry", dy, "-compose", "Over", "-composite"]
+                cmd += [*one, "-geometry", "+0+0", "-compose", "Over", "-composite"]
+            else:
+                line = d + f"/l{i}.png"
+                run(mask, "-morphology", "Dilate", "Disk:5.5", line)
+                cmd += ["(", "-size", big[:-1], "xc:#151217", line, "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")", "-geometry", "+0+0", "-compose", "Over", "-composite", *one, "-geometry", "+0+0", "-compose", "Over", "-composite"]
+                if i in (2, 3):         # trama de puntos, como en una historieta
+                    dots = d + "/puntos.png"
+                    run("-size", "36x36", "xc:black", "-fill", "white", "-draw", "circle 9,9 9,14.5", "-draw", "circle 27,27 27,32.5", dots)
+                    run("-size", big[:-1], "tile:" + dots, mask, "-compose", "Multiply", "-composite", "-evaluate", "multiply", ".20", d + f"/t{i}.png")
+                    cmd += ["(", "-size", big[:-1], "xc:#151217", d + f"/t{i}.png", "-alpha", "off", "-compose", "CopyOpacity", "-composite", ")", "-geometry", "+0+0", "-compose", "Over", "-composite"]
+        run(*cmd, "-alpha", "off", "-quality", "93", out)
+
+
+def adapt_wall(p, path, kind=""):
+    """una copia de una foto con el estilo del material, de día y de noche; la original no se toca"""
+    kind = kind or settings.load(p)["material"]
+    path = os.path.realpath(os.path.expanduser(path))
+    if kind not in LAYERS or not os.path.isfile(path) or walls.material(p, path):
+        emit({"error": T("Solo se adaptan tus fotos, en relieve o en brutal")})
+        return 1
+    stem = re.sub(r"[^\w-]+", "-", os.path.splitext(os.path.basename(path))[0]).strip("-")[:40] or "foto"
+    to = f"{p.walls}/creados"
+    name = f"adaptado-{'relieve' if kind == 'relief' else kind}-{stem}-{hashlib.md5(path.encode()).hexdigest()[:4]}"
+    os.makedirs(to, exist_ok=True)
+    try:
+        src = theme.still(p, path)
+        with ThreadPoolExecutor() as many:
+            list(many.map(lambda x: adapted(src, kind, x[0], f"{to}/.{name}{x[1]}.jpg"), ((False, "-noche"), (True, ""))))
+        for end_ in ("-noche", ""):       # la de día, la última: cuando se ve ya está su noche
+            os.replace(f"{to}/.{name}{end_}.jpg", f"{to}/{name}{end_}.jpg")
+    except (OSError, subprocess.SubprocessError, theme.ThemeError) as e:
+        for end_ in ("-noche", ""):
+            if os.path.exists(f"{to}/.{name}{end_}.jpg"):
+                os.remove(f"{to}/.{name}{end_}.jpg")
+        emit({"error": str(e) if isinstance(e, theme.ThemeError) else T("No se pudo adaptar esa imagen")})
+        return 1
     emit({"path": f"{to}/{name}.jpg"})
     return 0
 
@@ -154,7 +229,7 @@ def drop_wall(p, path):
     top, name = os.path.split(os.path.realpath(path))
     if top != os.path.realpath(f"{p.walls}/creados") or not name.endswith(".jpg"):
         return 1
-    for f in (f"{top}/{name}", f"{top}/intros/{name[:-4]}.json", f"{top}/intros/{name[:-4]}.qsb"):
+    for f in (f"{top}/{name}", f"{top}/{name[:-4]}-noche.jpg", f"{top}/intros/{name[:-4]}.json", f"{top}/intros/{name[:-4]}.qsb"):
         if os.path.exists(f):
             os.remove(f)
     return 0

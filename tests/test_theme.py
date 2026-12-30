@@ -1,4 +1,6 @@
 import collections
+import contextlib
+import io
 import json
 import os
 import shutil
@@ -169,6 +171,68 @@ class Theme(unittest.TestCase):
                     if name not in ("ash",) and light:
                         self.assertNotIn(min(theme.PAINTS, key=lambda p: abs((theme.hue(p[0]) - theme.hue(src) + .5) % 1 - .5))[0], paints)
 
+    def test_cada_fondo_con_su_material(self):
+        from mosaiku import walls
+        w = self.p.walls
+        for n in ("relieve-colinas.webp", "relieve-colinas-noche.webp", "personaje-tesela.webp", "expresivo-figuras.webp", "mosaiku-sierra.jpg", "starry-night.jpg", "traido.jpg", "creados/losas-menta-1-0-claro.jpg", "creados/dunas-violeta-1-0-claro.jpg", "creados/faro_ab12-tema-1-0-claro.jpg",
+                  "creados/adaptado-brutal-yo-1a2b.jpg", "creados/adaptado-relieve-yo-1a2b.jpg"):
+            put(f"{w}/{n}", "x")
+        for n, j in (("losas-menta-1-0-claro", {"style": "losas"}), ("dunas-violeta-1-0-claro", {"style": "dunas"}), ("faro_ab12-tema-1-0-claro", {"style": "faro_ab12", "material": "brutal"})):
+            put(f"{w}/creados/intros/{n}.json", json.dumps(j))
+        mine = f"{self.tmp}/Fotos/relieve-mio.jpg"
+        put(mine, "x")
+        for path, want in ((f"{w}/relieve-colinas.webp", "relief"), (f"{w}/personaje-tesela.webp", "brutal"), (f"{w}/expresivo-figuras.webp", "flat"), (f"{w}/mosaiku-sierra.jpg", "flat"), (f"{w}/starry-night.jpg", "flat"), (f"{w}/traido.jpg", ""),
+                           (f"{w}/creados/losas-menta-1-0-claro.jpg", "relief"), (f"{w}/creados/dunas-violeta-1-0-claro.jpg", "flat"), (f"{w}/creados/faro_ab12-tema-1-0-claro.jpg", "brutal"),
+                           (f"{w}/creados/adaptado-brutal-yo-1a2b.jpg", "brutal"), (f"{w}/creados/adaptado-relieve-yo-1a2b.jpg", "relief"), (mine, ""), ("", "")):
+            self.assertEqual(walls.material(self.p, path), want, path)
+        for path, want in ((f"{w}/relieve-colinas.webp", True), (f"{w}/expresivo-figuras.webp", True), (f"{w}/creados/losas-menta-1-0-claro.jpg", True), (f"{w}/mosaiku-sierra.jpg", False), (mine, False)):
+            self.assertEqual(walls.own(self.p, path), want, path)
+        s = {"material": "relief", "wall": f"{w}/personaje-tesela.webp", "wall_by": {"flat": "", "relief": "", "brutal": ""}}
+        self.assertEqual(theme.pick_wall(self.p, s), f"{w}/relieve-colinas.webp")                # la primera vez, uno de los suyos
+        s["wall_by"]["relief"] = f"{w}/creados/losas-menta-1-0-claro.jpg"
+        self.assertEqual(theme.pick_wall(self.p, s), s["wall_by"]["relief"])                      # luego, el último
+        self.assertEqual(theme.pick_wall(self.p, {**s, "wall": mine}), mine)                      # una foto de la persona se queda
+        os.remove(s["wall_by"]["relief"])
+        self.assertEqual(theme.pick_wall(self.p, s), f"{w}/relieve-colinas.webp")                # el recordado ya no está
+        with self.assertRaises(theme.ThemeError):
+            theme.apply(self.p, f"{w}/personaje-tesela.webp", apps=False, material="flat")
+
+    def test_los_fondos_de_fabrica_estan_y_son_de_su_material(self):
+        from mosaiku import walls
+        here = f"{theme.REPO}/assets/wallpapers"
+        for kind, n in walls.FIRST.items():
+            self.assertTrue(os.path.isfile(f"{here}/{n}"))
+        for n in os.listdir(here):
+            self.assertIn(walls.material(self.p, f"{here}/{n}"), walls.STYLES, n)
+            if "-noche" not in n and not n.startswith("mosaiku"):
+                self.assertTrue(os.path.isfile(f"{here}/{n[:-5]}-noche.webp"), n)
+
+    @unittest.skipUnless(REAL, "necesita matugen y magick")
+    def test_al_cambiar_de_material_cambia_el_fondo(self):
+        from mosaiku import settings, tools
+        go = lambda *a, **k: (theme.apply(self.p, *a, apps=False, **k), settings.load(self.p))[1]
+        here = f"{theme.REPO}/assets/wallpapers/"
+        a = go(here + "mosaiku-sierra.jpg", material="flat")["wall"]
+        b = go(material="brutal")
+        self.assertIn("personaje-", b["wall"])
+        self.assertEqual(b["wall_by"], {"flat": a, "relief": "", "brutal": b["wall"]})
+        go(here + "personaje-mate.webp")
+        self.assertEqual(go(material="flat")["wall"], a)
+        self.assertIn("personaje-mate", go(material="brutal")["wall"])
+        # una foto de la persona, adaptada: es del material y trae su noche
+        me = f"{self.tmp}/yo.png"
+        import subprocess
+        subprocess.run(["magick", "-size", "320x180", "gradient:navy-orange", me], check=True)
+        with contextlib.redirect_stdout(io.StringIO()) as o:
+            self.assertEqual(tools.adapt_wall(self.p, me), 0)
+        got = json.loads(o.getvalue())["path"]
+        self.assertTrue(os.path.isfile(got[:-4] + "-noche.jpg"))
+        self.assertEqual(go(got)["wall"], got)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(tools.adapt_wall(self.p, here + "personaje-mate.webp"), 1)
+            self.assertEqual(tools.drop_wall(self.p, got), 0)
+        self.assertFalse(os.path.exists(got[:-4] + "-noche.jpg"))
+
     def test_en_plano_no_se_toca_nada(self):
         c = {"primary": "#112233"}
         self.assertIs(theme.dress(c, {"material": "flat", "light": True}), c)
@@ -194,10 +258,14 @@ class Theme(unittest.TestCase):
 
     @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
     def test_de_verdad(self):
+        # como foto de la persona: una de Mosaiku solo iría con su material
+        wall = f"{self.tmp}/Fotos/mia.jpg"
+        os.makedirs(os.path.dirname(wall), exist_ok=True)
+        shutil.copyfile(WALL, wall)
         before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))
         for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}, {"material": "relief"}, {"material": "relief", "light": True, "palette": "sky"}, {"material": "brutal"}, {"material": "brutal", "light": True}):
             with self.subTest(**kw):
-                r = theme.apply(self.p, WALL, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
+                r = theme.apply(self.p, wall, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
                 c = r["colors"]
                 self.assertTrue(os.path.getsize(r["image"]) > 1000)
                 for a, b in (("on_primary", "primary"), ("on_surface", "surface"), ("on_surface", "surface_container_highest"), ("on_tertiary", "tertiary"),

@@ -178,6 +178,11 @@ def source(p, scene):
     return ""
 
 
+# lo que cambia del encargo según el material
+STYLE = {"relief": "Estilo obligatorio: maqueta de arcilla y papel grueso. Cada masa es una pieza con canto: debajo, una franja estrecha de su color más oscuro; arriba, un filo claro; y una sombra suave hacia abajo a la derecha sobre lo que tiene detrás. Colores mate, sin brillos ni resplandores, casi todo en C[0], C[1] y C[2], y C[3] y C[4] solo en unas pocas piezas.",
+         "brutal": "Estilo obligatorio: historieta neobrutalista. Colores totalmente planos, sin degradados, resplandores ni transparencias; cada forma lleva un contorno negro grueso, vec3(0.08,0.07,0.09), de unos 0.006, y si está delante, una sombra negra dura desplazada abajo a la derecha. Formas grandes, simples y simpáticas; si hay astros o personajes, con ojos y boca. Alguna masa puede llevar una trama de puntos."}
+
+
 def new(p, text="", base=""):
     """una escena nueva, o `base` con los cambios que se piden. Va contando por líneas de JSON"""
     text = " ".join(text.split())[:400]
@@ -192,6 +197,8 @@ def new(p, text="", base=""):
     with open(f"{REPO}/assets/escenas.txt") as f:
         rules = f.read().replace("//AYUDAS", tools)
     want = f"Esta es la escena que ya hay:\n{old}\nCámbiala así, sin tocar lo demás, y devuelve el código completo: {text}" if base else f"Fondo: {text}"
+    kind = settings.load(p).get("material")
+    rules += f"\n\n{STYLE[kind]}" if kind in STYLE else ""
     say = f"{rules}\n\n{want}"
     why = ""
     os.makedirs(where(p), exist_ok=True)
@@ -218,7 +225,7 @@ def new(p, text="", base=""):
         with open(f"{where(p)}/{name}.glsl", "w") as f:
             f.write(code)
         with open(f"{where(p)}/{name}.json", "w") as f:
-            json.dump({"id": name, "text": text, "from": base}, f, ensure_ascii=False)
+            json.dump({"id": name, "text": text, "from": base, "material": kind if kind in STYLE else "flat"}, f, ensure_ascii=False)
         emit({"done": name})
         return 0
     print(why, file=sys.stderr)
@@ -234,7 +241,7 @@ def mine(p):
             with open(f) as h:
                 j = json.load(h)
             if os.path.isfile(f[:-5] + ".qsb"):
-                out.append({"id": os.path.basename(f)[:-5], "text": str(j["text"]), "shader": f[:-5] + ".qsb"})
+                out.append({"id": os.path.basename(f)[:-5], "text": str(j["text"]), "shader": f[:-5] + ".qsb", "material": j.get("material", "flat")})
         except (OSError, ValueError, KeyError, TypeError):
             pass
     return out
