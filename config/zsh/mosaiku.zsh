@@ -19,6 +19,13 @@ if (( ! SAVEHIST )); then
   setopt share_history hist_ignore_dups hist_ignore_space
 fi
 
+# Zen en primer plano hace esperar a gh y a xdg-open hasta que se cierra: el lanzador de mosaiku abre y vuelve enseguida (solo si nadie puso otro navegador)
+if [[ -x $HOME/.local/bin/mosaiku-browser ]]; then
+  : ${BROWSER:=$HOME/.local/bin/mosaiku-browser}
+  : ${GH_BROWSER:=$BROWSER}
+  export BROWSER GH_BROWSER
+fi
+
 # ---- sugerencias, colores y búsqueda en el historial con las flechas (en este orden)
 : ${ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE:='fg=8'}
 for _m in zsh-autosuggestions:_zsh_autosuggest_start zsh-syntax-highlighting:_zsh_highlight zsh-history-substring-search:history-substring-search-up; do

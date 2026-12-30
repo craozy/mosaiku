@@ -299,6 +299,7 @@ class Plan(Base):
         put(self.p.sys("/etc/passwd"), f"{getpass.getuser()}:x:1000:1000::/x:/bin/bash\n")
         ROOT.clear()
         before = self.snap()
+        self.assertIn(("create", f"{self.p.bin}/{apps.BROWSER_OPEN}"), apps.files(self.p, {"zen"}))
         i, ok = self.install()
         self.assertTrue(ok, self.said)
         with open(f"{self.p.xdg}/mimeapps.list") as f:
@@ -310,6 +311,10 @@ class Plan(Base):
         self.assertTrue(z.startswith("alias x=y\n") and "mosaiku.zsh" in z)
         self.assertEqual(settings.load(self.p)["apps"], {"terminal": "kitty.desktop", "files": "io.github.lgse.Strata.desktop", "browser": "zen.desktop", "editor": "mosaiku-nvim.desktop"})
         self.assertTrue(os.path.exists(f"{self.p.xdg}/nvim/colors/mosaiku.lua") and os.path.exists(f"{self.p.xdg}/strata/themes/mosaiku.toml"))
+        w = f"{self.p.bin}/{apps.BROWSER_OPEN}"
+        self.assertTrue(os.access(w, os.X_OK))
+        with open(w) as f:
+            self.assertIn("setsid", f.read())   # Zen en primer plano no debe hacer esperar a gh/xdg-open
         r = self.restore()
         self.assertEqual(r.failed, [])
         self.assertEqual(self.snap(), before)

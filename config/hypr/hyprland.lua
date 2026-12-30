@@ -24,6 +24,8 @@ end
 try(home .. "/.config/hypr/config/user.lua")
 
 hl.on("hyprland.start", function()
-  hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE PATH")
+  local env = "dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE PATH"
+  if io.open(home .. "/.local/bin/mosaiku-browser") then env = env .. " BROWSER GH_BROWSER" end
+  hl.exec_cmd(env)
   hl.exec_cmd(home .. "/.local/bin/mosaiku session")
 end)
