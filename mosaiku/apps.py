@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 
 from . import settings
 from .paths import REPO
@@ -152,6 +153,16 @@ def zen_system(paths):
     """todo lo que falta de Zen fuera de la carpeta personal"""
     top = zen_dir(paths)
     return zen_loader(paths) + zen_policies(paths, top) if top else []
+
+
+def zen_birth(paths, run):
+    """el perfil donde van los colores y las apps web no existe hasta que Zen se abre: se abre una vez, sin ventana. False si no salió"""
+    from .theme import zen_profile
+    if zen_profile(paths):
+        return True
+    with tempfile.TemporaryDirectory() as d:
+        run(["timeout", "40", "zen-browser", "--headless", "--screenshot", f"{d}/zen.png", "about:blank"])
+    return bool(zen_profile(paths))
 
 
 def setup(paths, j, chosen):

@@ -52,6 +52,18 @@ def online():
     return False
 
 
+def network(paths):
+    """quién lleva la red si no es NetworkManager, o "" """
+    if paths.root:
+        return ""
+    return next((n for n in ("systemd-networkd", "iwd", "dhcpcd", "connman", "netctl-auto@*", "wpa_supplicant@*") if out("systemctl", "list-units", "--no-legend", "--state=active", n + ".service").strip()), "").split("@")[0]
+
+
+def greeter_on():
+    """si al encender sale una pantalla de acceso, la que sea"""
+    return os.path.lexists("/etc/systemd/system/display-manager.service")
+
+
 OK, WARN, STOP = "ok", "warn", "stop"
 
 

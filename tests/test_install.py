@@ -367,6 +367,54 @@ class Plan(Base):
         for x in (f"{self.tmp}/.zshrc", f"{self.p.xdg}/mimeapps.list", f"{self.p.xdg}/nvim", f"{self.p.xdg}/strata"):
             self.assertFalse(os.path.lexists(x), x)
 
+    def test_una_lista_de_paquetes_vieja(self):
+        o = Options(self.p, have=set(), repo=set(), paru=True)
+        o.extras, o.apps = set(), set()
+        for yes in (False, True):
+            ran = []
+            i = actions.Install(o, say=self.said.append, ask=lambda q: yes, run=lambda c: ran.append(c) or c[2] == "-Syu" or len(ran) > 2)
+            with mock.patch.object(system, "packages", lambda: {n for n, _ in o.wanted()} | {"pipewire-jack"}):
+                if yes:
+                    i.do_packages()
+                else:
+                    self.assertRaisesRegex(actions.Failed, "-Syu", i.do_packages)
+            self.assertEqual([c[2] for c in ran if c[1] == "pacman"], ["-S", "-Syu", "-S"] if yes else ["-S"])
+            o.have = set()
+
+    def test_la_lista_de_paquetes_traidos_se_acumula(self):
+        for n in ("hyprland", "quickshell"):
+            o = Options(self.p, have=set(), repo=set(), paru=True)
+            o.have = {x for x, _ in o.wanted()} - {n}
+            with mock.patch.object(system, "packages", lambda: o.have | {n}):
+                actions.Install(o, say=self.said.append, run=lambda c: True).do_packages()
+        self.assertEqual(actions.brought(self.p), ["hyprland", "quickshell"])
+
+    def test_jack_no_le_cambia_el_suyo_a_nadie(self):
+        self.assertIn(("pipewire-jack", False), Options(self.p, have=set(), repo=set(), paru=True).wanted())
+        self.assertNotIn(("pipewire-jack", False), Options(self.p, have={"jack2"}, repo=set(), paru=True).wanted())
+
+    def test_la_red_solo_se_enciende_si_no_la_lleva_otro(self):
+        for other in ("", "iwd"):
+            did = []
+            i = actions.Install(self.opts(greeter=False, extras=set()), say=self.said.append, sudo=fake_root, run=lambda c: did.append(c) or True, skip_packages=True)
+            with mock.patch.object(system, "network", lambda p: other):
+                self.assertTrue(i.go(), i.failed)
+            self.assertEqual(["sudo", "systemctl", "enable", "--now", "NetworkManager.service"] in did, not other)
+            self.assertEqual(any("iwd" in t for t in i.todo), bool(other))
+
+    def test_zen_nace_al_instalar(self):
+        ini = f"{self.p.xdg}/zen/profiles.ini"
+        ran = []
+
+        def zen(cmd):
+            ran.append(cmd)
+            put(ini, "[Profile0]\nPath=a\nDefault=1\n")
+            os.makedirs(f"{self.p.xdg}/zen/a")
+        self.assertFalse(apps.zen_birth(self.p, lambda c: False))
+        self.assertTrue(apps.zen_birth(self.p, zen))
+        self.assertTrue(apps.zen_birth(self.p, zen))
+        self.assertEqual(len(ran), 1)       # con perfil no se vuelve a abrir
+
     def test_paquetes_que_no_existen(self):
         i = actions.Install(Options(self.p, have=set(), repo={"hyprland"}, paru=True), say=self.said.append)
         with self.assertRaises(actions.Failed):

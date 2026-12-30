@@ -18,6 +18,10 @@ from .paths import REPO
 SHIP = ("mosaiku", "shell", "config", "assets", "greeter", "LICENSE", "LICENSES", "VERSION", "README.md", "install.sh")
 
 
+# makepkg -i olvida la contraseña y la vuelve a pedir: lo instala pacman aparte
+GET_PARU = 'cd "$1" && makepkg -s --noconfirm --needed && makepkg --packagelist | grep -v -- "-debug-" | xargs -d "\\n" sudo pacman -U --noconfirm --needed --'
+
+
 class Failed(Exception):
     pass
 
@@ -35,7 +39,8 @@ def installed_version(paths):
 
 
 class Install:
-    def __init__(self, opts, say=print, sudo=journal.sudo, run=None, skip_packages=False):
+    def __init__(self, opts, say=print, sudo=journal.sudo, run=None, skip_packages=False, ask=None):
+        self.ask = ask or (lambda q: False)     # sin nadie delante, la respuesta es no
         self.o, self.p, self.say, self.skip_packages = opts, opts.p, say, skip_packages
         self.root_run = sudo
         self.run = run or (lambda cmd: subprocess.run(cmd).returncode == 0)
@@ -67,8 +72,14 @@ class Install:
         lost = [p for p, a in miss if not a and p not in repo]
         if lost:
             raise Failed(T("No están en tus repositorios: %1. Actualiza el sistema y vuelve a probar.", ", ".join(lost)))
-        if repo and not self.run(["sudo", "pacman", "-S", "--needed", "--noconfirm", *repo]):
-            raise Failed(T("pacman no pudo instalar los paquetes; el motivo está más arriba"))
+        get = ["sudo", "pacman", "-S", "--needed", "--noconfirm", *repo]
+        if repo and not self.run(get):
+            # lo normal: la lista de paquetes es vieja y pide versiones que ya no están. En Arch eso se arregla actualizando todo, y eso lo decide la persona
+            self.say("  " + T("Suele pasar cuando el sistema lleva días sin actualizarse."))
+            if not self.ask(T("¿Actualizar el sistema entero (sudo pacman -Syu) y seguir?")):
+                raise Failed(T("pacman no pudo instalar los paquetes. Actualiza con «%1» y vuelve a probar", "sudo pacman -Syu"))
+            if not self.run(["sudo", "pacman", "-Syu", "--noconfirm"]) or not self.run(get):
+                raise Failed(T("pacman no pudo instalar los paquetes; el motivo está más arriba"))
         if aur and not (self.o.paru or self.get_paru()):
             self.failed.append(("AUR", False, T("no se pudo instalar paru-bin; faltan %1", ", ".join(aur))))
         elif aur:
@@ -81,8 +92,9 @@ class Install:
         if added:
             # para decir al deshacer cuáles trajo Mosaiku; los que ya estaban no se nombran
             os.makedirs(self.p.data, exist_ok=True)
+            every = sorted({*brought(self.p), *added})      # antes de abrirlo: abrirlo lo vacía
             with open(f"{self.p.data}/packages.json", "w") as f:
-                json.dump(sorted({*brought(self.p), *added}), f)
+                json.dump(every, f)
         if "xdg-desktop-portal-gtk" in added:
             # el portal solo busca quién le dice si el modo es claro u oscuro al arrancar
             self.run(["systemctl", "--user", "try-restart", "xdg-desktop-portal.service"])
@@ -95,7 +107,7 @@ class Install:
         d = f"{self.p.cache}/paru-bin"
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(self.p.cache, exist_ok=True)
-        ok = self.run(["git", "clone", "-q", "--depth", "1", "https://aur.archlinux.org/paru-bin.git", d]) and self.run(["sh", "-c", 'cd "$1" && makepkg -si --noconfirm --needed', "sh", d])
+        ok = self.run(["git", "clone", "-q", "--depth", "1", "https://aur.archlinux.org/paru-bin.git", d]) and self.run(["sh", "-c", GET_PARU, "sh", d])
         shutil.rmtree(d, ignore_errors=True)
         return ok
 
@@ -107,6 +119,8 @@ class Install:
         self.say("  " + ", ".join(k for k in apps.APPS if k in ready))
         if "zsh" in ready:
             self.todo.append(T("Abre una terminal nueva para ver el prompt y las sugerencias."))
+        if "zen" in ready and not self.skip_packages and not apps.zen_birth(self.p, self.run):
+            self.todo.append(T("Zen aún no tiene perfil: ábrelo una vez y ejecuta «mosaiku update» para sus colores y las apps web."))
         lost = [k for k in apps.APPS if k in self.o.apps - ready]
         if lost:
             raise Failed(", ".join(lost))
@@ -242,6 +256,17 @@ class Install:
         if not all(ok):
             raise Failed(T("no se pudo encender el servicio: %1", "sudo systemctl enable --now bluetooth"))
 
+    def do_network(self):
+        """NetworkManager también llega apagado. Si la red ya la lleva otro, encender los dos la rompería"""
+        other = system.network(self.p)
+        if other:
+            self.todo.append(T("La red la lleva %1 y se queda así. Para elegir el wifi desde Mosaiku hace falta NetworkManager.", other))
+            return
+        ok = []
+        self.j.service("NetworkManager.service", True, False, run=lambda c: ok.append(self.run(["sudo", *c])), system=True)
+        if not all(ok):
+            raise Failed(T("no se pudo encender el servicio: %1", "sudo systemctl enable --now NetworkManager"))
+
     def do_greeter(self):
         import getpass
         s = settings.load(self.p)
@@ -347,8 +372,8 @@ def classics(p, say):
         works = {k: v for k, v in json.load(f)["obras"].items() if not os.path.exists(f"{p.walls}/{k}.jpg")}
     width = 3840 if max([m["width"] for m in hypr.monitors()] or [0]) > 2560 else 2560
     ask = "https://commons.wikimedia.org/w/api.php?format=json&action=query&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=" + str(width) + "&titles="
-    left = len(works)
-    for name, work in works.items():
+    left, line, again = len(works), list(works.items()), set()
+    for name, work in line:
         title, path = work[i18n.LANG], f"{p.walls}/{name}.jpg"
         try:
             with commons(ask + urllib.parse.quote("File:" + work["commons"])) as r:
@@ -362,6 +387,10 @@ def classics(p, say):
                 left -= 1
             time.sleep(1)
         except (OSError, ValueError, KeyError, IndexError, StopIteration) as e:
+            if isinstance(e, urllib.error.HTTPError) and e.code in (429, 503) and name not in again:
+                again.add(name)
+                line.append((name, work))       # otra vez, al final: para entonces suele haber pasado
+                continue
             say(f"  ! {title}: {e}")
             if isinstance(e, urllib.error.URLError) and not isinstance(e, urllib.error.HTTPError):
                 break       # sin red: el resto tampoco
