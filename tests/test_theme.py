@@ -258,10 +258,14 @@ class Theme(unittest.TestCase):
 
     @unittest.skipUnless(REAL and WALL, "necesita matugen, magick y MOSAIKU_TEST_WALL")
     def test_de_verdad(self):
+        # como foto de la persona: una de Mosaiku solo iría con su material
+        wall = f"{self.tmp}/Fotos/mia.jpg"
+        os.makedirs(os.path.dirname(wall), exist_ok=True)
+        shutil.copyfile(WALL, wall)
         before = snapshot(self.tmp, (".local/share/mosaiku", ".config/mosaiku", ".local/state", ".cache"))
         for kw in ({}, {"light": True}, {"palette": "plum"}, {"palette": "ash", "light": True}, {"scheme": "tonal"}, {"palette": "#ff0000", "tone": "original"}, {"material": "relief"}, {"material": "relief", "light": True, "palette": "sky"}, {"material": "brutal"}, {"material": "brutal", "light": True}):
             with self.subTest(**kw):
-                r = theme.apply(self.p, WALL, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
+                r = theme.apply(self.p, wall, **{"palette": "auto", "light": False, "scheme": "expressive", "tone": "duo", **kw})
                 c = r["colors"]
                 self.assertTrue(os.path.getsize(r["image"]) > 1000)
                 for a, b in (("on_primary", "primary"), ("on_surface", "surface"), ("on_surface", "surface_container_highest"), ("on_tertiary", "tertiary"),
