@@ -4,6 +4,7 @@ import os
 NAME = "mosaiku"
 TITLE = "Mosaiku"
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FONTS = ("GoogleSansFlex.ttf", "Rubik.ttf", "PlusJakartaSans.ttf", "KronaOne.ttf")     # la de cada material; Krona One, para los títulos de «brutal»
 
 
 class Paths:

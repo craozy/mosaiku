@@ -1,4 +1,40 @@
 {
+ "1.4.0": {
+  "es": [
+   {
+    "i": "format_paint",
+    "t": "Brutal",
+    "d": "Un tercer material: contorno negro, sombra dura y un color para cada panel. Ajustes → Estilo y fuentes"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Seis fondos con personajes",
+    "d": "Una tesela, un mate, un disco… Cada uno con su versión de noche"
+   },
+   {
+    "i": "schedule",
+    "t": "El reloj tiene cara",
+    "d": "En brutal, y el dock dice el nombre de la app en uso"
+   }
+  ],
+  "en": [
+   {
+    "i": "format_paint",
+    "t": "Brutal",
+    "d": "A third material: black outlines, hard shadows and a color for each panel. Settings → Style and fonts"
+   },
+   {
+    "i": "wallpaper",
+    "t": "Six wallpapers with characters",
+    "d": "A tile, a mate gourd, a record… Each with its night version"
+   },
+   {
+    "i": "schedule",
+    "t": "The clock has a face",
+    "d": "In brutal, and the dock names the app in use"
+   }
+  ]
+ },
  "1.3.0": {
   "es": [
    {

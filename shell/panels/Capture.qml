@@ -42,7 +42,7 @@ Scope {
         name: "capture"
         place: "bc"
         pad: 10
-        corner: Mat.on ? 22 : 40
+        corner: Mat.pick(40, 22, 36)
         color: Col.mid
         content: Component {
             Item {
@@ -72,10 +72,10 @@ Scope {
                     height: 48
                     width: text ? gr.implicitWidth + 30 : 48
                     color: main ? Col.p : Mat.on ? Col.sc : Col.top
-                    transform: Translate { y: Mat.on && area.pressed ? Mat.key : 0 }
+                    transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && area.pressed ? Mat.key : 0 }
                     Relief { down: area.pressed }
-                    topLeftRadius: Mat.on ? 14 : a ? 24 : r; bottomLeftRadius: topLeftRadius
-                    topRightRadius: Mat.on ? 14 : z_ ? 24 : r; bottomRightRadius: topRightRadius
+                    topLeftRadius: Mat.raw ? height / 2 : Mat.on ? 14 : a ? 24 : r; bottomLeftRadius: topLeftRadius
+                    topRightRadius: Mat.raw ? height / 2 : Mat.on ? 14 : z_ ? 24 : r; bottomRightRadius: topRightRadius
                     Behavior on topLeftRadius { AFast {} }
                     Behavior on topRightRadius { AFast {} }
                     activeFocusOnTab: true

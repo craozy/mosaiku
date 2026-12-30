@@ -32,7 +32,7 @@ Column {
                 x: (m.lead + index) % 7 * (m.cw + 2)
                 y: 30 + Math.floor((m.lead + index) / 7) * (m.ch + 2)
                 width: m.cw; height: m.ch
-                radius: Mat.on ? 11 : 16
+                radius: Mat.on && !Mat.raw ? 11 : 16
                 Relief { on: c.today; h: 2; line: c.some ? 2 : 0; ring: Col.t }
                 color: today ? Col.p : ma.containsMouse ? Col.top : "transparent"
                 border.width: some ? 2 : 0

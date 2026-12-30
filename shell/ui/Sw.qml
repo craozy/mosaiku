@@ -10,7 +10,7 @@ Rectangle {
     implicitWidth: 52; implicitHeight: 32
     radius: 16
     opacity: enabled ? 1 : 0.4
-    color: on ? Col.p : Mat.on ? Mat.rail : Col.top
+    color: Mat.raw ? (on ? "#6fdc8c" : Col.high) : on ? Col.p : Mat.on ? Mat.rail : Col.top
     border.width: on || Mat.on ? 0 : 2
     border.color: Col.line
     Behavior on color { ATint {} }
@@ -23,12 +23,12 @@ Rectangle {
     Rectangle { anchors.fill: parent; anchors.margins: -3; radius: 19; color: "transparent"; border.width: 3; border.color: Col.t; visible: s.activeFocus }
     Dent {}
     Rectangle {
-        readonly property real d: Mat.on ? 24 : area.pressed ? 28 : s.on ? 24 : 16
+        readonly property real d: Mat.raw ? 22 : Mat.on ? 24 : area.pressed ? 28 : s.on ? 24 : 16
         width: d; height: d; radius: d / 2
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: Mat.on ? -1 : 0
+        anchors.verticalCenterOffset: Mat.on && !Mat.raw ? -1 : 0
         x: s.on ? s.width - 16 - d / 2 : 16 - d / 2
-        color: Mat.on ? (s.on ? "#fbf2e8" : Col.sc) : s.on ? Col.inkP : Col.line
+        color: Mat.raw ? (s.on ? Mat.knob : Mat.rim) : Mat.on ? (s.on ? "#fbf2e8" : Col.sc) : s.on ? Col.inkP : Col.line
         Relief { h: 2 }
         Behavior on x { AFast {} }
         Behavior on width { AFast {} }

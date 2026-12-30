@@ -14,7 +14,7 @@ Scope {
             implicitWidth: Math.min(1000, (screen?.width ?? 1200) - 40)
             implicitHeight: Math.min(760, (screen?.height ?? 900) - 192)      // centrada, sin tocar la barra ni el dock
             minimumSize: Qt.size(480, 340)
-            color: Col.mid
+            color: Mat.paint("set", Col.mid)
             onClosed: Ui.settings = false
             // ya estaba abierta: se va a ella, esté en el espacio que esté
             Connections { target: Ui; function onSettingsAsked() { const w = Hypr.windows.find(w => w.title === win.title && /quickshell/i.test(w.class)); if (w) Hypr.focusWin(w.address); } }
@@ -59,7 +59,7 @@ Scope {
             // lo que encuentra el buscador: página, fila (con su título exacto), otras palabras y pestaña de la barra
             readonly property var index: [
                 ["look", Tr.t("Fondo de pantalla"), "wallpaper imagen"], ["look", Tr.t("Modo claro"), "oscuro dark light tema"], ["look", Tr.t("Estilo de color"), "expresiva suave esquema"], ["look", Tr.t("Imagen"), "dos tonos original"], ["look", Tr.t("Transición"), "mosaico fundido"], ["look", Tr.t("Colorear también las apps"), "kitty gtk qt terminal paleta"],
-                ["style", Tr.t("Material"), "relieve relief plano 3d losa arcilla"], ["style", Tr.t("Idioma"), "language español english"], ["style", Tr.t("Animaciones"), "movimiento motion"], ["style", Tr.t("Esquinas de las ventanas"), "redondeo radio"], ["style", Tr.t("Separación entre ventanas"), "hueco gap margen"], ["style", Tr.t("Fuente"), "letra tipografía font"], ["style", Tr.t("Iconos"), "llenos línea"],
+                ["style", Tr.t("Material"), "relieve relief plano brutal neobrutalismo 3d losa arcilla contorno"], ["style", Tr.t("Idioma"), "language español english"], ["style", Tr.t("Animaciones"), "movimiento motion"], ["style", Tr.t("Esquinas de las ventanas"), "redondeo radio"], ["style", Tr.t("Separación entre ventanas"), "hueco gap margen"], ["style", Tr.t("Fuente"), "letra tipografía font"], ["style", Tr.t("Iconos"), "llenos línea"],
                 ["bar", Tr.t("Orden de los módulos"), "arrastrar grupos izquierda centro derecha", "order"], ["bar", Tr.t("Diseño de los módulos"), "animado estático", "mods"], ["bar", Tr.t("Forma de la barra"), "grupos zonas entera notch", "shape"], ["bar", Tr.t("Posición de la barra"), "arriba abajo", "shape"], ["bar", Tr.t("Segundos"), "reloj hora", "shape"],
                 ["dock", Tr.t("Mostrar el dock"), ""], ["dock", Tr.t("Posición del dock"), "izquierda abajo derecha"], ["dock", Tr.t("Tamaño"), "dock iconos"], ["dock", Tr.t("Esconderse"), "ocultar dock"], ["dock", Tr.t("Ampliar al pasar"), "dock"], ["dock", Tr.t("Vista previa de ventanas"), "dock miniatura"], ["dock", Tr.t("Avisos sobre los iconos"), "dock insignia"],
                 ["desktop", Tr.t("Widgets en el escritorio"), ""], ["desktop", Tr.t("Editar widgets"), ""], ["desktop", Tr.t("Ajustar a la cuadrícula"), ""], ["desktop", Tr.t("Ciudad"), "tiempo clima weather"],
@@ -122,8 +122,8 @@ Scope {
                 Rectangle {
                     width: win.full ? 236 : 68
                     height: parent.height
-                    color: Mat.on ? Col.high : Col.low
-                    Rectangle { visible: Mat.on; anchors.right: parent.right; width: 1.5; height: parent.height; color: Mat.shade(Col.high) }
+                    color: Mat.raw ? Mat.paint("side", Col.high) : Mat.on ? Col.high : Col.low
+                    Rectangle { visible: Mat.on; anchors.right: parent.right; z: 1; width: Mat.raw ? 3 : 1.5; height: parent.height; color: Mat.raw ? Mat.rim : Mat.shade(Col.high) }
                     Behavior on width { AMed {} }
                     clip: true
                     IcBtn { visible: !win.full; x: 14; y: 18; icon: "search"; tip: Tr.t("Buscar"); onClicked: { win.wide = true; find.grab(); } }
@@ -219,10 +219,10 @@ Scope {
                     Component.onCompleted: if (on) fl.aim(n)
                     Component.onDestruction: if (fl.goal === n) fl.goal = null
                     width: parent?.width ?? 0; height: sub ? 54 : 44
-                    readonly property color ink: Mat.on ? Col.inkP : Col.inkSc
-                    radius: Mat.on ? 13 : on ? 22 : 16
-                    Relief { on: n.on }
-                    color: on ? (Mat.on ? Col.p : Col.sc) : lit ? Col.high : "transparent"
+                    readonly property color ink: Mat.raw ? Mat.paper : Mat.on ? Col.inkP : Col.inkSc
+                    radius: Mat.raw ? 22 : Mat.on ? 13 : on ? 22 : 16
+                    Relief { on: n.on && !Mat.raw }
+                    color: on ? (Mat.raw ? Mat.ink : Mat.on ? Col.p : Col.sc) : lit ? Col.high : "transparent"
                     Behavior on color { ATint {} }
                     Behavior on radius { AFast {} }
                     activeFocusOnTab: true

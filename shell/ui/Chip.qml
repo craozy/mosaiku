@@ -12,10 +12,10 @@ Rectangle {
     implicitHeight: 34
     implicitWidth: row.implicitWidth + 24
     readonly property color ink: on ? (Mat.on ? Col.inkP : Col.inkSc) : Col.on
-    radius: Mat.on ? 10 : on ? height / 2 : 9
+    radius: Mat.raw ? height / 2 : Mat.on ? 10 : on ? height / 2 : 9
     color: Mat.on ? (on ? Col.p : Col.sc) : on ? Col.sc : "transparent"
     border.width: on || Mat.on ? 0 : 1
-    transform: Translate { y: Mat.on && area.pressed ? Mat.key : 0 }
+    transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && area.pressed ? Mat.key : 0 }
     border.color: Col.thin
     Behavior on radius { AFast {} }
     Behavior on color { ATint {} }

@@ -57,13 +57,16 @@ The *Apps* step offers one for each everyday job. They come selected and you can
 
 AUR packages are always installed with paru; if it is missing, `paru-bin` is installed first. Without questions: `./install.sh --yes --apps strata,zsh`.
 
-## Flat or in relief
+## Flat, relief or brutal
 
 Settings → Style and fonts → Material. In relief, everything is made of thick pieces: panels are slabs, buttons are keys that sink when you press them, and lists are grooves. Windows get the same edge, and kitty, Zen, tmux and the rest of your apps take the same tones. Six wallpapers come made for it, each with its night version.
+
+Brutal goes the other way: black outlines, hard shadows, wide lettering and a flat color for each panel. The clock has a face, the dock names the app in use, and six wallpapers bring characters: a tile, a mate gourd, a record, a sun, a planet and a wall of eyes.
 
 | By day | By night |
 |---|---|
 | ![Mosaiku in relief, light](docs/img/relief.jpg) | ![Mosaiku in relief, dark](docs/img/relief-dark.jpg) |
+| ![Mosaiku brutal, light](docs/img/brutal.jpg) | ![Mosaiku brutal, dark](docs/img/brutal-dark.jpg) |
 
 ## Web apps
 
@@ -127,7 +130,7 @@ The same checks run on GitHub for every change. The design notes are in Spanish:
 ## Credits
 
 - [Quickshell](https://quickshell.org), [matugen](https://github.com/InioX/matugen), [Hyprland](https://hypr.land).
-- Google Sans Flex (OFL) and Material Symbols (Apache 2.0), by Google. Rubik (OFL), by its authors.
+- Google Sans Flex (OFL) and Material Symbols (Apache 2.0), by Google. Rubik, Plus Jakarta Sans and Krona One (OFL), by their authors.
 - Pointers are downloaded when you choose them and belong to their authors: Bibata, macOS and Google Dot (ful1e5), Phinger, Catppuccin, Nordzy, Rosé Pine and Graphite.
 - The big letters in the installer come from [Cozette](https://github.com/the-moonwitch/Cozette) (MIT).
 - The classic paintings and photographs are in the public domain, from Wikimedia Commons.

@@ -89,7 +89,7 @@ def roles(image, s):
         src = name
     else:
         # en relieve la arcilla ya pone los tonos de fondo: del dibujo interesa su color vivo
-        src = accent(image) if s.get("material") == "relief" else ""
+        src = accent(image) if s.get("material") in DRESS else ""
         c = matugen(["color", "hex", src] if src else ["image", image, "--source-color-index", "0"], light, scheme)
         src = src or c["source_color"]
         # tinta sobre papel, o casi negro: si lo que más ocupa apenas tiene color y hay un acento vivo, manda el acento
@@ -157,8 +157,56 @@ def clay(c, light):
     return {**out, "surface_tint": out["primary"], "inverse_primary": tint(h, .30, sat), "material": "relief"}
 
 
+# el material brutal: hojas blancas o de tinta, contorno negro (crema de noche) y un color plano para cada panel
+BRUTAL = {
+    True: {"surface": "#fffdf6", "background": "#fffdf6", "surface_dim": "#e4dee8", "surface_bright": "#fffdf6", "surface_container_lowest": "#ffffff", "surface_container_low": "#fffdf6",
+           "surface_container": "#fffdf6", "surface_container_high": "#fffdf6", "surface_container_highest": "#ebe4f0", "surface_variant": "#ebe4f0", "on_surface": "#151217", "on_background": "#151217",
+           "on_surface_variant": "#352f3a", "outline": "#5a5161", "outline_variant": "#b9b0c1", "inverse_surface": "#151217", "inverse_on_surface": "#fffdf6",
+           "secondary": "#151217", "on_secondary": "#fffdf6", "secondary_container": "#fffdf6", "on_secondary_container": "#151217",
+           "edge": "#151217", "error": "#b3261e", "on_error": "#fffdf6", "error_container": "#ff8674", "on_error_container": "#151217"},
+    False: {"surface": "#1d1824", "background": "#1d1824", "surface_dim": "#151217", "surface_bright": "#4a4256", "surface_container_lowest": "#151217", "surface_container_low": "#2a2433",
+            "surface_container": "#2a2433", "surface_container_high": "#1d1824", "surface_container_highest": "#3a3346", "surface_variant": "#4a4256", "on_surface": "#fff8e8", "on_background": "#fff8e8",
+            "on_surface_variant": "#e3dbe9", "outline": "#b5abbf", "outline_variant": "#5a5266", "inverse_surface": "#fff8e8", "inverse_on_surface": "#151217",
+            "secondary": "#fff4dc", "on_secondary": "#151217", "secondary_container": "#2a2433", "on_secondary_container": "#fff8e8",
+            "edge": "#fff4dc", "error": "#ff9c8b", "on_error": "#151217", "error_container": "#8c2a1e", "on_error_container": "#fff8e8"},
+}
+# naranja, lima, rosa, violeta, celeste y amarillo: de día y de noche
+PAINTS = (("#ffb454", "#7a4306"), ("#c3ee5f", "#42600f"), ("#ff9fe0", "#7d2a6c"), ("#a78bf5", "#4a35a0"), ("#7fd0fa", "#14567c"), ("#ffd93d", "#6b5207"))
+
+
+def hue(c):
+    return colorsys.rgb_to_hls(*(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)))[0]
+
+
+def brutal(c, light):
+    """los mismos roles, en colores planos con tinta encima. «paint_0» a «paint_4» son los de los paneles: el que más se parece al acento se queda fuera, para que lo encendido no se pierda"""
+    base, ink = BRUTAL[light], "#151217"
+    out = {**c, **base}
+    r, g, b = (int(c["primary"][i:i + 2], 16) / 255 for i in (1, 3, 5))
+    h, _, raw = colorsys.rgb_to_hls(r, g, b)
+    sat = .06 if raw < .08 else .88
+    near = raw >= .08 and abs((h - .02 + .5) % 1 - .5) < .035
+    for name, at, s in (("primary", h, sat), ("tertiary", .14 if near else .018, .90)):
+        main = reach(at, s, .62, .01, ink, 7.5 if name == "primary" else 6.5)
+        read = reach(at, min(.8, s), .40 if light else .68, -.01 if light else .01, base["surface_container_highest" if light else "surface_container"], 5)
+        out |= {name: main, "on_" + name: ink, name + "_fixed": tint(at, .86, s), name + "_fixed_dim": main, "on_" + name + "_fixed": ink, name + "_ink": read,
+                name + "_container": tint(at, .86, s) if light else reach(at, s * .6, .34, -.01, base["on_surface"], 6), "on_" + name + "_container": base["on_surface"]}
+    out_ = min(PAINTS, key=lambda p: abs((hue(p[0]) - h + .5) % 1 - .5)) if raw >= .08 else PAINTS[3]
+    paints = [p[0 if light else 1] for p in PAINTS if p is not out_]
+    return {**out, **{f"paint_{i}": p for i, p in enumerate(paints)}, "surface_tint": out["primary"], "inverse_primary": out["primary_ink"], "material": "brutal"}
+
+
+DRESS = {"relief": clay, "brutal": brutal}
+
+
+def dress(c, s):
+    """los colores tal como los pide el material; en plano, los de siempre"""
+    f = DRESS.get(s.get("material"))
+    return f(c, s["light"]) if f else c
+
+
 def plain(c):
-    """los colores para las apps: allí el acento también se usa de letra, así que va el que se lee sobre la arcilla"""
+    """los colores para las apps: allí el acento también se usa de letra, así que va el que se lee sobre el fondo"""
     if "primary_ink" not in c:
         return c
     light = contrast(c["surface"], "#000000") > contrast(c["surface"], "#ffffff")
@@ -306,13 +354,12 @@ def apply(paths, wall=None, apps=True, **changes):
     src = s["wall"] if os.path.isfile(s["wall"]) else default_wall(paths)
     if not src:
         raise ThemeError("no hay ningún fondo")
-    if os.path.basename(src).startswith("relieve-"):        # ya vienen con sus colores, los que piden su luz y su sombra
+    if os.path.basename(src).startswith(("relieve-", "personaje-")):        # ya vienen con sus colores
         s["tone"] = "original"
     pic = still(paths, night(src, s["light"]))
     c = roles(pic, s)
     raw = c
-    if s["material"] == "relief":
-        c = clay(c, s["light"])
+    c = dress(c, s)
     st = os.stat(night(src, s["light"]))
     key = hashlib.md5(f"{night(src, s['light'])}{st.st_size}{st.st_mtime_ns}{s['tone']}{raw['primary'] + 'b' if s['tone'] == 'duo' else ''}".encode()).hexdigest()[:12]
     out = f"{paths.cache}/wall/{key}.jpg"

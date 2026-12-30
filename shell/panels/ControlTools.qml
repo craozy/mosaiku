@@ -24,12 +24,12 @@ Grid {
             required property int index
             readonly property bool hot: index === 2 && g.rec
             readonly property bool main: index % 4 === 0
-            readonly property color ink: Mat.on ? (hot ? Col.inkT : Col.on) : hot ? Col.inkEc : main ? Col.inkPc : Col.on
+            readonly property color ink: Mat.on ? (hot ? Mat.inkRed : Col.on) : hot ? Col.inkEc : main ? Col.inkPc : Col.on
             width: (g.width - 2 * g.spacing) / 3; height: 88
             radius: Mat.on ? 16 : area.pressed ? 16 : main ? 44 : 24
-            transform: Translate { y: Mat.on && area.pressed ? Mat.key : 0 }
+            transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && area.pressed ? Mat.key : 0 }
             Relief { down: area.pressed }
-            color: Mat.on ? (hot ? Col.t : Col.sc) : hot ? Col.ec : main ? Col.pc : Col.high
+            color: Mat.on ? (hot ? Mat.red : Col.sc) : hot ? Col.ec : main ? Col.pc : Col.high
             Behavior on radius { AFast {} }
             Behavior on color { ATint {} }
             activeFocusOnTab: true

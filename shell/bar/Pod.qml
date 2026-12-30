@@ -9,7 +9,7 @@ Rectangle {
     property real thick: 0              // en relieve, lo que sobresale
     property bool inert: false          // vista previa: se ve, no se toca
     property real pad: 11
-    property color ink: on ? Col.inkPc : Col.on
+    property color ink: on ? Mat.raw ? Mat.paper : Col.inkPc : Col.on
     property string tip
     property alias hovered: area.containsMouse
     default property alias content: row.data
@@ -18,8 +18,8 @@ Rectangle {
     signal wheel(int dir)
     height: 40
     width: Math.max(40, row.implicitWidth + pad * 2)
-    radius: Mat.on ? 13 : on ? 13 : 20
-    color: on ? Col.pc : "transparent"
+    radius: Mat.raw ? 20 : Mat.on ? 13 : on ? 13 : 20
+    color: on ? Mat.raw ? Mat.ink : Col.pc : "transparent"
     Behavior on radius { AFast {} }
     Behavior on color { ATint {} }
     Accessible.role: Accessible.Button

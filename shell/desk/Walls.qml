@@ -149,6 +149,7 @@ Singleton {
                 for (const r of rows) all[r[1]] = true;
                 for (let i = rows.length - 1; i >= 0; i--) if (/-noche\.\w+$/.test(rows[i][1]) && all[rows[i][1].replace(/-noche(\.\w+)$/, "$1")]) rows.splice(i, 1);
                 const clay = { brujula: Tr.t("Brújula"), colinas: Tr.t("Colinas"), mosaico: Tr.t("Mosaico"), orbitas: Tr.t("Órbitas"), ventanas: Tr.t("Ventanas"), topografia: Tr.t("Archipiélago") };
+                const folk = { tesela: Tr.t("Tesela"), mate: "Mate", disco: Tr.t("Disco"), ojos: Tr.t("Ojos"), cerros: Tr.t("Cerros"), planeta: Tr.t("Planeta") };
                 const shipped = rows.filter(r => r[0] === "mosaiku").map(r => w.base(r[1]));
                 // los nuestros, primero: así uno que ya es de Mosaiku no sale también como de la persona
                 // (sin sort: el de QML desordena los iguales)
@@ -167,6 +168,7 @@ Singleton {
                     if (k === "mine") home.push({ path: p, kind: "mine", name: Tr.cap(n.replace(/[_-]+/g, " ").trim()), sub: p.replace(/\/[^/]*$/, "").replace(Env.home, "~") });
                     else if (c && !shipped.includes(n)) old.push({ path: p, kind: "classic", name: c[Tr.lang], sub: c.autor + ", " + c.fecha });
                     else if (clay[n.replace("relieve-", "")] && n.startsWith("relieve-")) ours.push({ path: p, kind: "mosaiku", name: clay[n.slice(8)], sub: Tr.t("En relieve, de día y de noche") });
+                    else if (folk[n.replace("personaje-", "")] && n.startsWith("personaje-")) ours.push({ path: p, kind: "mosaiku", name: folk[n.slice(10)], sub: Tr.t("Con personaje, de día y de noche") });
                     else ours.push({ path: p, kind: "mosaiku", name: Tr.cap(n.replace(/[_-]+/g, " ")), sub: "Mosaiku" });
                 }
                 const abc = (a, b) => a.name.localeCompare(b.name);

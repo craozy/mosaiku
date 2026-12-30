@@ -5,7 +5,7 @@ import qs.ui
 Page {
     LGroup {
         width: parent.width
-        OptSeg { key: "material"; title: Tr.t("Material"); sub: Tr.t("Plano, como siempre, o en relieve: piezas con grosor que se hunden al pulsarlas"); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }]; onPicked: Act.theme() }
+        OptSeg { key: "material"; title: Tr.t("Material"); sub: Tr.t("Plano, en relieve (piezas con grosor que se hunden) o brutal (contorno negro y colores planos)"); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }, { v: "brutal", t: Tr.t("Brutal") }]; onPicked: Act.theme() }
     }
     LGroup {
         width: parent.width

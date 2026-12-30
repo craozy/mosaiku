@@ -35,7 +35,7 @@ Layer {
             Connections { target: Wall; function onUrlChanged() { if (Walls.busy || late.running) fresh.source = Wall.url; } }
             Timer { id: late; interval: 1500 }
             Connections { target: Walls; function onBusyChanged() { late.restart(); } }
-            Rectangle { anchors.fill: parent; color: Col.bg }
+            Rectangle { anchors.fill: parent; color: Mat.paint("wall", Col.bg) }
             MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }      // ocupa toda la pantalla: un clic perdido no la cierra
             Image { id: fresh; anchors.fill: parent; visible: false; layer.enabled: tiles.visible; fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(width, height); asynchronous: true; onStatusChanged: if (status === Image.Ready && !Mo.off) { tiles.origin = g.at; tiles.opacity = 0.55; tiles.start(); melt.restart(); } }
             Mosaic { id: tiles; anchors.fill: parent; src: fresh; NumberAnimation on opacity { id: melt; running: false; from: 0.55; to: 0; duration: 1300; easing.type: Easing.InQuad } }
@@ -155,7 +155,7 @@ Layer {
                             Row {
                                 spacing: 8
                                 function set(o) { g.at = Qt.point(g.width / 2, g.height * 0.7); Walls.apply(car.pick || Wall.source, o); }
-                                Seg { value: Cfg.d.material; onPick: v => parent.set({ material: v }); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }] }
+                                Seg { value: Cfg.d.material; onPick: v => parent.set({ material: v }); options: [{ v: "flat", t: Tr.t("Plano") }, { v: "relief", t: Tr.t("Relieve") }, { v: "brutal", t: Tr.t("Brutal") }] }
                                 Seg { value: Cfg.d.scheme; onPick: v => parent.set({ scheme: v }); options: [{ v: "expressive", t: Tr.t("Expresiva") }, { v: "tonal", t: Tr.t("Suave") }] }
                                 Seg { value: Cfg.d.light; onPick: v => parent.set({ light: v }); options: [{ v: false, t: Tr.t("Oscuro"), i: "dark_mode" }, { v: true, t: Tr.t("Claro"), i: "light_mode" }] }
                                 Tx { height: 40; leftPadding: 8; text: Walls.failed; color: Col.e }

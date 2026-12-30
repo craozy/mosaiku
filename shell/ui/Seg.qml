@@ -24,9 +24,9 @@ Row {
             readonly property real in_: on ? height / 2 : area.pressed ? 5 : 8
             height: g.h
             width: g.fill ? (g.width - g.spacing * (rep.count - 1)) / rep.count : row.implicitWidth + (g.h < 38 ? 22 : 28) + (Mat.on ? 6 : 0)
-            color: Mat.on ? Col.high : on ? Col.p : Col.top
-            topLeftRadius: Mat.on ? (first ? 14 : 0) : first ? height / 2 : in_; bottomLeftRadius: topLeftRadius
-            topRightRadius: Mat.on ? (last ? 14 : 0) : last ? height / 2 : in_; bottomRightRadius: topRightRadius
+            color: Mat.raw ? Mat.ink : Mat.on ? Col.high : on ? Col.p : Col.top
+            topLeftRadius: Mat.on ? (first ? Mat.raw ? height / 2 : 14 : 0) : first ? height / 2 : in_; bottomLeftRadius: topLeftRadius
+            topRightRadius: Mat.on ? (last ? Mat.raw ? height / 2 : 14 : 0) : last ? height / 2 : in_; bottomRightRadius: topRightRadius
             Behavior on topLeftRadius { AFast {} }
             Behavior on topRightRadius { AFast {} }
             Behavior on color { ATint {} }
@@ -36,15 +36,18 @@ Row {
             Accessible.checked: on
             Keys.onReturnPressed: g.pick(modelData.v)
             Keys.onSpacePressed: g.pick(modelData.v)
-            Slot { flat: true; inset: 3; corner: 11; on: b.on }
-            Rectangle { anchors.fill: parent; topLeftRadius: b.topLeftRadius; bottomLeftRadius: topLeftRadius; topRightRadius: b.topRightRadius; bottomRightRadius: topRightRadius; color: Col.on; opacity: area.containsMouse && !b.on ? 0.07 : 0 }
+            // en brutal el grupo es una sola píldora de tinta
+            readonly property color ink: Mat.raw ? (on ? Mat.ink : Mat.paper) : on ? Col.inkP : Col.on
+            Rectangle { visible: Mat.raw && b.first; z: -1; x: -2; y: -2; width: g.width + 4; height: g.h + 4; radius: height / 2; color: Mat.rim }
+            Slot { flat: true; inset: Mat.raw ? 4 : 3; corner: 11; on: b.on; fill: Mat.raw ? Mat.paper : Col.p }
+            Rectangle { anchors.fill: parent; topLeftRadius: b.topLeftRadius; bottomLeftRadius: topLeftRadius; topRightRadius: b.topRightRadius; bottomRightRadius: topRightRadius; color: Mat.raw ? Mat.paper : Col.on; opacity: area.containsMouse && !b.on ? Mat.raw ? 0.16 : 0.07 : 0 }
             Rectangle { anchors.fill: parent; radius: height / 2; color: "transparent"; border.width: 3; border.color: Col.t; visible: b.activeFocus }
             Row {
                 id: row
                 anchors.centerIn: parent
                 spacing: 7
-                Ic { visible: !!b.modelData.i; name: b.modelData.i ?? ""; size: 19; color: b.on ? Col.inkP : Col.on; anchors.verticalCenter: parent.verticalCenter }
-                Tx { visible: !!b.modelData.t; text: b.modelData.t ?? ""; w: 600; size: g.size; color: b.on ? Col.inkP : Col.on; anchors.verticalCenter: parent.verticalCenter; width: g.fill ? Math.min(implicitWidth, b.width - 14 - (b.modelData.i ? 26 : 0)) : implicitWidth }
+                Ic { visible: !!b.modelData.i; name: b.modelData.i ?? ""; size: 19; color: b.ink; anchors.verticalCenter: parent.verticalCenter }
+                Tx { visible: !!b.modelData.t; text: b.modelData.t ?? ""; w: 600; size: g.size; color: b.ink; anchors.verticalCenter: parent.verticalCenter; width: g.fill ? Math.min(implicitWidth, b.width - 14 - (b.modelData.i ? 26 : 0)) : implicitWidth }
             }
             MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: g.pick(b.modelData.v) }
         }

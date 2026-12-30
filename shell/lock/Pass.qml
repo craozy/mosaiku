@@ -15,10 +15,10 @@ Rectangle {
     readonly property var kinds: ["c6", "clover", "tri", "sun", "c4", "c9", "c7", "c12"]
     implicitWidth: Math.max(300, Math.min(520, (echo ? plain.implicitWidth : row.implicitWidth) + 52))
     implicitHeight: 64
-    radius: Mat.on ? 20 : 32
+    radius: Mat.on && !Mat.raw ? 20 : 32
     color: Mat.on ? Col.high : Col.mid
     // en relieve, el campo es un surco dentro de su losa
-    Rectangle { visible: Mat.on; z: -2; anchors.fill: parent; anchors.margins: -8; radius: 26; color: Col.mid; Relief { h: Mat.slab } }
+    Rectangle { visible: Mat.on && !Mat.raw; z: -2; anchors.fill: parent; anchors.margins: -8; radius: 26; color: Col.mid; Relief { h: Mat.slab } }
     Dent { line: input.activeFocus ? 2 : 0 }
     border.width: input.activeFocus ? 2 : 0
     border.color: Col.p

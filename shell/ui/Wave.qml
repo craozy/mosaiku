@@ -24,7 +24,9 @@ Item {
         readonly property real dpr: Window.window?.devicePixelRatio ?? 1
         readonly property size size: Qt.size(width, height)
         readonly property color ink: w.ink
-        readonly property color rest: Mat.rail
+        readonly property color rest: Mat.raw ? Mat.rim : Mat.rail
+        readonly property real rim: Mat.raw ? 2.2 : 0
+        readonly property color edgeInk: Mat.rim
         fragmentShader: Qt.resolvedUrl("wave.frag.qsb")
     }
     MouseArea { anchors.fill: parent; enabled: w.canSeek; cursorShape: Qt.PointingHandCursor; onClicked: m => w.seek(m.x / width) }

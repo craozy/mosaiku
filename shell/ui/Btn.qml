@@ -13,15 +13,15 @@ Rectangle {
     property alias hovered: area.containsMouse
     property alias label: lab
     signal clicked(var mouse)
-    readonly property color ink: !enabled ? Col.line : kind === "filled" || on ? Col.inkP : kind === "text" ? Col.pi : kind === "danger" ? (Mat.on ? Col.inkT : Col.inkEc) : kind === "outline" ? Col.on : Col.inkSc
+    readonly property color ink: !enabled ? Col.line : kind === "filled" || on ? Col.inkP : kind === "text" ? Col.pi : kind === "danger" ? (Mat.on ? Mat.inkRed : Col.inkEc) : kind === "outline" ? Col.on : Col.inkSc
     implicitHeight: 40
     implicitWidth: row.implicitWidth + (text ? pad * 2 : 20)
     radius: Mat.on ? Mat.round(height) : area.pressed ? height * 0.28 : on ? height * 0.36 : height / 2
-    color: !enabled ? Col.a(Col.on, 0.08) : kind === "filled" || on ? Col.p : kind === "danger" ? (Mat.on ? Col.t : Col.ec) : kind === "tonal" ? Col.sc : "transparent"
-    border.width: kind === "outline" && !on ? 1 : 0
-    border.color: Col.line
+    color: !enabled ? Mat.raw ? "transparent" : Col.a(Col.on, 0.08) : kind === "filled" || on ? Col.p : kind === "danger" ? (Mat.on ? Mat.red : Col.ec) : kind === "tonal" ? Col.sc : "transparent"
+    border.width: Mat.raw && (kind === "outline" && !on || !enabled) ? 2 : kind === "outline" && !on ? 1 : 0
+    border.color: Mat.raw && enabled ? Mat.rim : Col.line
     scale: area.pressed && !Mat.on ? 0.97 : 1
-    transform: Translate { y: Mat.on && area.pressed && b.color.a > 0.99 ? Mat.key : 0 }
+    transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && area.pressed && b.color.a > 0.99 ? Mat.key : 0 }
     Behavior on radius { AFast {} }
     Behavior on color { ATint {} }
     Behavior on scale { AFast {} }

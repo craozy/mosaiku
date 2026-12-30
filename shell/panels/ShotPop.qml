@@ -60,7 +60,7 @@ Scope {
                 anchors.bottomMargin: 12
                 width: 360; height: col.height + 28
                 radius: Mat.on ? 24 : 32
-                color: Col.mid
+                color: Mat.paint("shot", Col.mid)
                 Relief { h: Mat.pod }
                 opacity: win.vis ? 1 : 0
                 Behavior on x { AMed {} }

@@ -23,7 +23,7 @@ Row {
             width: g.width; height: g.height
             visible: g.some
             radius: g.radius
-            color: g.color
+            color: g.fill
             readonly property real aim: g.aim
             Relief { h: Mat.pod }
         Rectangle {
@@ -34,8 +34,9 @@ Row {
             readonly property real aim: some ? row.width + 8 : 0
             width: aim
             visible: some
-            radius: Mat.on ? 17 : 24
-            color: zn.bare ? "transparent" : Col.mid
+            radius: Mat.on && !Mat.raw ? 17 : 24
+            readonly property color fill: zn.bare ? "transparent" : Col.mid
+            color: Mat.raw ? "transparent" : fill
             Behavior on width { enabled: zn.settled && !Mo.off; AFast {} }
             clip: true
             Row {

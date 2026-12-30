@@ -1,0 +1,58 @@
+// los seis fondos con personaje, de día y de noche: node assets/personajes.mjs los vuelve a crear (rsvg-convert y magick)
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync, writeFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const K='#151217',W='#fffdf6',C={v:'#a78bf5',o:'#ffb454',l:'#c3ee5f',p:'#ff9fe0',r:'#ff6b57',b:'#7fd0fa',y:'#ffd93d',g:'#6fdc8c'};
+const N={v:'#33246b',o:'#5c3308',l:'#2f420c',p:'#5a1c4e',r:'#6b1d14',b:'#123e57',y:'#55420a',g:'#144a28'};
+const s=(w=8)=>`stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const pa=(d,f='none',w=8)=>`<path d="${d}" fill="${f}" ${s(w)}/>`,ci=(x,y,r,f,w=8)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${s(w)}/>`,el=(x,y,a,b,f,w=8,t='')=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" ${s(w)} ${t}/>`;
+const G=(x,y,r,k,h)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k})">${h}</g>`;
+const mano=(x,y,r,k=1,m=1)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${k*m} ${k})">${pa('M-20 14C-36 6-42-8-34-14C-28-18-22-10-18-6C-26-30-26-50-14-51C-5-52-3-38-3-28C-4-46 0-60 10-59C20-58 18-40 16-28C20-44 28-52 36-46C44-38 32-10 26 10C20 28-10 30-20 14z',W,7)}${el(3,24,22,9,W,7)}</g>`;
+const pie=(x,y,m=1,c=C.r)=>`<g transform="translate(${x} ${y}) scale(${m} 1)">${pa('M-24-40H16C18-22 40-20 58-12C74-4 74 14 66 16H-28C-36 0-32-24-24-40z',W,8)}${pa('M-30 16H68C70 30 60 34 50 34H-20C-32 34-34 26-30 16z',c,8)}${pa('M14-28L30-32M22-18L38-22',"none",6)}</g>`;
+const tubo=d=>`<path d="${d}" fill="none" stroke="${K}" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"/>`;
+const ojo=(x,y,a=26,b=36,px=6,py=6)=>el(x,y,a,b,W,7)+`<path d="M${x+px} ${y+py}m-14 0a14 19 0 1 0 28 0a14 19 0 1 0-28 0" fill="${K}"/><path d="M${x+px} ${y+py}L${x+px+15} ${y+py-18}L${x+px+17} ${y+py-2}z" fill="${W}"/>`;
+const gafas=(x,y,c=C.r,k=1)=>G(x,y,0,k,pa('M-92-22C-60-34-20-30-8-18H8C20-30 60-34 92-22C96 20 74 44 48 42C22 40 12 18 6-2H-6C-12 18-22 40-48 42C-74 44-96 20-92-22z',c,8)+pa('M-80-14C-60-22-30-20-20-12C-22 14-32 30-48 30C-68 30-80 10-80-14zM80-14C60-22 30-20 20-12C22 14 32 30 48 30C68 30 80 10 80-14z',K,5)+`<path d="M-66-8L-50 10M38-8L54 10" stroke="${W}" stroke-width="8" stroke-linecap="round"/>`);
+const boca=(x,y,k=1)=>G(x,y,0,k,pa('M-46-10C-30 4 30 4 46-10C48 34 26 52 0 52S-48 34-46-10z',K,7)+`<path d="M-22 38C-14 20 14 20 22 38C10 50-10 50-22 38z" fill="${C.r}"/><path d="M-36 0C-20 8 20 8 36 0V10C20 18-20 18-36 10z" fill="${W}"/>`+pa('M-56-16C-52-6-44-6-40-10M56-16C52-6 44-6 40-10','none',7));
+const ch=(x,y,f,k=1)=>G(x,y,0,k,pa('M0-34C4-8 8-4 34 0C8 4 4 8 0 34C-4 8-8 4-34 0C-8-4-4-8 0-34z',f,6));
+const chs=a=>a.map(([x,y,k,f])=>ch(x,y,f||W,k)).join('');
+const pega=(x,y,k,h)=>`<g transform="translate(${x+14} ${y+16}) scale(${k})" class="so">${h}</g><g transform="translate(${x} ${y}) scale(${k})"><g class="ha">${h}</g>${h}</g>`;
+const svg=(bg,h)=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="3840" height="2160"><style>.ha *{stroke:${W}!important;fill:${W}!important;stroke-width:30px!important}.so *{stroke:${K}!important;fill:${K}!important;stroke-width:30px!important}</style><rect width="1600" height="900" fill="${bg}"/>${h}</svg>`;
+const puntos=(c,o=.35)=>`<defs><pattern id="d" width="34" height="34" patternUnits="userSpaceOnUse"><circle cx="9" cy="9" r="4.500" fill="${c}"/><circle cx="26" cy="26" r="4.500" fill="${c}"/></pattern></defs><rect width="1600" height="900" fill="url(#d)" opacity="${o}"/>`;
+const rayos=(x,y,c)=>{let d='';for(let i=0;i<18;i++){const a=i*Math.PI/9,b=a+Math.PI/18;d+=`M${x} ${y}L${x+1500*Math.cos(a)|0} ${y+1500*Math.sin(a)|0}L${x+1500*Math.cos(b)|0} ${y+1500*Math.sin(b)|0}z`}return`<path d="${d}" fill="${c}"/>`};
+const suelo=(y,f)=>`<path d="M-20 ${y}C300 ${y-40} 560 ${y+24} 860 ${y}S1400 ${y-34} 1620 ${y+6}V920H-20z" fill="${f}" ${s(9)}/>`;
+// personajes, con el centro del cuerpo en 0,0
+const tesela=()=>tubo('M-60 110C-70 170-110 190-96 232')+tubo('M60 110C60 160 104 170 92 232')+pie(-96,250,-1)+pie(92,250)+tubo('M-120 10C-190 20-210-40-196-96')+tubo('M120 20C180 60 220 50 196 100C186 118 160 112 146 96')+mano(-198,-118,-8,1.05)+mano(134,82,-60,.95,-1)
+ +`<g><path d="M-104-130H0V0H-130V-104Q-130-130-104-130z" fill="${C.y}"/><path d="M0-130H104Q130-130 130-104V0H0z" fill="${C.r}"/><path d="M-130 0H0V130H-104Q-130 130-130 104z" fill="${C.b}"/><path d="M0 0H130V104Q130 130 104 130H0z" fill="${C.g}"/></g>`+pa('M0-130V130M-130 0H130','none',7)+pa('M-104-130H104Q130-130 130-104V104Q130 130 104 130H-104Q-130 130-130 104V-104Q-130-130-104-130z','none',9)
+ +gafas(0,-34,C.p,1.12)+boca(0,38,1.1)+pa('M-112-126C-110-204 96-216 104-128z',C.v,9)+pa('M60-134C110-150 176-140 186-112C150-116 100-116 60-122z',C.v,9)+ci(-6,-190,10,W,7);
+const mate=()=>tubo('M-46 130C-60 180-96 196-80 236')+tubo('M46 130C40 180 92 190 78 236')+pie(-80,254,-1,C.g)+pie(78,254,1,C.g)+tubo('M-122 20C-180 60-214 44-200 96')+tubo('M122 10C190 0 206-60 190-108')+mano(-196,116,170,1)+mano(192,-130,10,1.05,-1)
+ +pa('M40-150L96-262C100-272 118-268 116-256L110-240','none',24)+`<path d="M40-150L96-262C100-272 118-268 116-256L110-240" fill="none" stroke="#d9dde8" stroke-width="10" stroke-linecap="round"/>`
+ +pa('M-92-128C-80-176-40-160-20-172C10-186 70-176 92-128z',C.g,9)+pa('M-100-124C-150-40-160 60-100 116C-56 154 56 154 100 116C160 60 150-40 100-124z','#d9793b',9)+pa('M-112-142H112Q124-142 124-128Q124-110 112-110H-112Q-124-110-124-128Q-124-142-112-142z','#e9ecf5',9)
+ +`<path d="M-118 20C-122 60-110 84-88 100" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="11" stroke-linecap="round"/>`+ojo(-36,-26)+ojo(36,-26)+boca(0,46,1)+`<ellipse cx="-88" cy="34" rx="17" ry="11" fill="${C.r}"/><ellipse cx="88" cy="34" rx="17" ry="11" fill="${C.r}"/>`+pa('M-66-80C-54-92-32-92-24-82M24-82C34-94 56-92 66-80','none',9);
+const disco=()=>tubo('M-60 130C-90 170-60 200-100 232')+tubo('M60 130C60 180 110 180 100 232')+pie(-100,250,-1,C.b)+pie(100,250,1,C.b)+tubo('M-140 0C-200-20-196-80-160-120')+tubo('M140 0C200-20 196-80 160-120')
+ +ci(0,0,152,K,9)+[136,122,108].map(r=>`<circle r="${r}" fill="none" stroke="#5b5566" stroke-width="3"/>`).join('')+`<path d="M-96-96A136 136 0 0 1-20-134M96 96A136 136 0 0 1 20 134" fill="none" stroke="${W}" stroke-width="9" stroke-linecap="round"/>`+ci(0,0,94,C.y,8)+ojo(-28,-24,21,29,4,4)+ojo(28,-24,21,29,4,4)+boca(0,30,.78)
+ +pa('M-158-20C-170-180 170-180 158-20','none',34)+`<path d="M-158-20C-170-180 170-180 158-20" fill="none" stroke="${C.r}" stroke-width="17"/>`+`<rect x="-190" y="-44" width="52" height="96" rx="24" fill="${C.r}" ${s(9)}/><rect x="138" y="-44" width="52" height="96" rx="24" fill="${C.r}" ${s(9)}/>`+mano(-172,-126,14,.95)+mano(172,-126,-14,.95,-1);
+const planeta=()=>pa('M-150 40C-260 90-250 130-150 104','none',9)+tubo('M-50 120C-70 180-120 170-116 220')+tubo('M50 120C60 170 110 160 120 206')+pie(-116,238,-1,C.y)+pie(120,224,1,C.y)+tubo('M-128-30C-200-60-190-130-210-150')+tubo('M130-10C190-10 220-60 200-110')+mano(-212,-166,-14,1.05)+mano(202,-130,14,1,-1)
+ +ci(0,0,140,C.v,9)+`<path d="M-134-40C-60-20 40-70 118-76A140 140 0 0 1 134-40C60-30-40 20-139 14z" fill="${C.p}"/><circle cx="-64" cy="86" r="17" fill="${C.p}"/><circle cx="78" cy="74" r="24" fill="${C.p}"/>`+ci(0,0,140,'none',9)+pa('M-136 34C-250 100-250 140-150 128C-20 116 190 40 226-20C240-50 196-52 138-30C170-26 166-8 128 16C60 58-60 92-136 34z',C.y,9)+ojo(-38,-44,27,37)+ojo(38,-44,27,37)+boca(0,14,.72);
+const sol=()=>{let r='';for(let i=0;i<14;i++){r+=`<path d="M-26-176L0-246L26-176z" transform="rotate(${i*360/14})" fill="${i%2?C.r:C.o}" ${s(9)}/>`}return r+ci(0,0,172,C.y,10)+gafas(0,-30,C.b,1.5)+boca(0,62,1.3)+`<ellipse cx="-116" cy="54" rx="24" ry="15" fill="${C.r}"/><ellipse cx="116" cy="54" rx="24" ry="15" fill="${C.r}"/>`};
+const luna=()=>pa('M60-170A172 172 0 1 0 150 90A150 150 0 0 1 60-170z','#fff3c4',10)+ci(-96,60,16,'#f0dc92',6)+ci(-60,-96,12,'#f0dc92',6)+pa('M-112-30C-100-18-76-18-66-30M-38-34C-28-22-6-22 2-36','none',9)+G(-52,22,0,.68,boca(0,0));
+const cerro=(d,f)=>pa(d,f,9);
+const mosaico=n=>{let h='',q=(a)=>{const x=Math.sin(a*91.7)*43758.5;return x-Math.floor(x)},P=n?[N.v,N.b,N.p,N.g,'#241f2c','#241f2c',C.v,C.r,C.y]:[C.v,C.o,C.l,C.p,C.r,C.b,C.y,W,C.g],z=100;
+ for(let y=0;y<9;y++)for(let x=0;x<16;x++){const j=y*16+x+1,a=P[q(j)*9|0],b=P[(q(j)*9+1+q(j+500)*7|0)%9],X=x*z,Y=y*z,t=q(j+900)*7|0,r=(q(j+77)*4|0)*90;
+  h+=`<g transform="translate(${X} ${Y})"><rect width="100" height="100" fill="${a}"/>`+(t===6?ojo(50,50,30,36,q(j+3)*12-6,q(j+4)*12-6):`<g transform="rotate(${r} 50 50)">`+[`<path d="M0 0H100A100 100 0 0 1 0 100z" fill="${b}" ${s(6)}/>`,ci(50,50,32,b,6),`<path d="M0 0L100 100H0z" fill="${b}" ${s(6)}/>`,`<path d="M0 50A50 50 0 0 1 100 50z" fill="${b}" ${s(6)}/>`,`<path d="M50 0A50 50 0 0 1 0 50V0zM100 50A50 50 0 0 0 50 100H100z" fill="${b}" ${s(6)}/>`,G(50,50,0,1.15,pa('M0-34C4-8 8-4 34 0C8 4 4 8 0 34C-4 8-8 4-34 0C-8-4-4-8 0-34z',b,5))][t]+'</g>')+`<rect width="100" height="100" fill="none" ${s(6)}/></g>`}return h};
+const est=[[660,120,1],[1180,250,.8],[640,520,.7],[1150,600,1.1],[720,680,.5],[1090,120,.6],[90,560,.7],[1500,650,.9]];
+const T={
+ tesela:n=>svg(n?N.v:C.v,puntos(n?'#6a4fd0':'#7a57e0')+suelo(812,n?N.l:C.l)+chs(est.map(e=>[...e,n?C.y:W]))+pega(900,440,1.12,tesela())),
+ mate:n=>svg(n?N.o:C.o,rayos(900,460,n?'#6f4110':'#ffc67d')+suelo(812,n?N.g:C.g)+chs(est.map(e=>[...e,n?C.o:C.y]))+pega(900,440,1.1,mate())),
+ disco:n=>svg(n?N.p:C.p,`<g fill="none" stroke="${n?'#7d3470':'#ffc4ee'}" stroke-width="34">${[250,350,450,550,650,750,850,950].map(r=>`<circle cx="900" cy="430" r="${r}"/>`).join('')}</g>`+suelo(818,n?N.b:C.b)+`<g>${[[650,260,-12],[1190,420,10],[1130,130,6],[700,610,-6]].map(([x,y,r])=>G(x,y,r,1,pa('M-22 34V-40L34-52V22','none',10)+el(-36,36,17,13,n?C.y:K,7)+el(20,24,17,13,n?C.y:K,7))).join('')}</g>`+pega(900,440,1.08,disco())),
+ mosaico:n=>svg(n?'#1b1622':W,mosaico(n)),
+ cerros:n=>svg(n?N.b:C.b,(n?chs(est.map(e=>[...e,C.y])):`<g>${[[620,170,1],[1190,130,.8],[1240,420,.7]].map(([x,y,k])=>G(x,y,0,k,pa('M-90 30C-130 26-124-24-82-22C-80-70-10-76 4-40C30-66 84-46 76-10C116-10 116 32 80 30z',W,9))).join('')}</g>`)+pega(900,n?330:370,1.05,n?luna():sol())+cerro('M-20 640C220 440 420 560 620 680S980 640 1140 560S1460 460 1620 600V920H-20z',n?'#33246b':C.v)+cerro('M-20 760C180 660 420 640 700 740S1240 780 1620 680V920H-20z',n?N.g:C.g)+cerro('M-20 850C300 780 700 830 940 850S1400 800 1620 830V920H-20z',n?N.l:C.l)+[[420,690,1],[1250,700,1.15],[1390,720,.8]].map(([x,y,k])=>G(x,y,0,k,pa('M-16 60V-60C-16-84 16-84 16-60V60z',n?'#1d6b3a':'#2fae5e',8)+pa('M-16 14H-34C-52 14-52 0-52-26','none',8)+pa('M-16 24H-40C-62 22-62 0-62-24C-62-38-42-38-42-24V-2H-16zM16 8H40V-18C40-34 60-34 60-18V4C58 26 46 28 16 28z',n?'#1d6b3a':'#2fae5e',8))).join('')),
+ cosmos:n=>svg(n?'#1b1622':C.y,puntos(n?'#5c4bb0':'#ffb91f',.6)+chs(est.map((e,j)=>[...e,[C.p,W,C.b][j%3]]))+[[610,560,44,C.r],[1200,700,34,C.b],[1160,420,24,C.g]].map(([x,y,r,f])=>ci(x,y,r,f,9)+`<path d="M${x-r*.45} ${y-r*.3}A${r*.6} ${r*.6} 0 0 1 ${x} ${y-r*.6}" fill="none" stroke="${W}" stroke-width="7" stroke-linecap="round"/>`).join('')+suelo(836,n?'#3d3550':W)+pega(900,450,1.12,planeta())),
+};
+const TO=join(import.meta.dirname,'wallpapers'),tmp=mkdtempSync(join(tmpdir(),'personajes-')),NAME={mosaico:'ojos',cosmos:'planeta'};
+for(const k in T)for(const n of[0,1]){
+ const f=join(tmp,'a.svg'),p=join(tmp,'a.png');
+ writeFileSync(f,T[k](n));
+ execFileSync('rsvg-convert',['-w','3840','-h','2160',f,'-o',p]);
+ execFileSync('magick',[p,'-define','webp:method=6','-quality','93',join(TO,`personaje-${NAME[k]??k}${n?'-noche':''}.webp`)]);
+}

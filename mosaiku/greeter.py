@@ -9,7 +9,7 @@ import shlex
 import shutil
 import tomllib
 
-from .paths import REPO
+from .paths import FONTS, REPO
 from .theme import GREETER
 
 SHARE = "/usr/local/share/mosaiku-greeter"
@@ -122,7 +122,7 @@ def install(paths, j, me, direct=False):
     for f in ("defaults.json", "en.json"):
         with open(f"{REPO}/shell/{f}", "rb") as h:
             j.root_write(f"{SHARE}/greeter/{f}", h.read(), 0o644)
-    for n in ("GoogleSansFlex.ttf", "Rubik.ttf"):
+    for n in FONTS:
         font = f"{REPO}/assets/fonts/{n}"
         if os.path.exists(font):
             with open(font, "rb") as h:

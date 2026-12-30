@@ -45,8 +45,8 @@ Scope {
                 transform: Translate { y: w.vis ? 0 : Notifs.low ? -24 : 24; Behavior on y { AMed {} } }
                 Behavior on opacity { AFade {} }
                 Behavior on scale { AMed {} }
-                RectangularShadow { anchors.fill: parent; radius: Mat.on ? 20 : 30; blur: 24; offset.y: Mat.on ? 12 : 5; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.36) }
-                Rectangle { anchors.fill: parent; radius: Mat.on ? 20 : 30; color: Col.mid; Relief { h: Mat.pod } }
+                RectangularShadow { anchors.fill: parent; radius: Mat.on && !Mat.raw ? 20 : 30; blur: 24; offset.y: Mat.on ? 12 : 5; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.36) }
+                Rectangle { anchors.fill: parent; radius: Mat.on && !Mat.raw ? 20 : 30; color: Mat.paint("osd", Col.mid); Relief { h: Mat.pod } }
                 Slid {
                     anchors { left: parent.left; leftMargin: 14; right: parent.right; rightMargin: 20; verticalCenter: parent.verticalCenter }
                     icon: o.kind === "mic" ? (Audio.micMuted ? "mic_off" : "mic") : o.kind === "bright" ? "brightness_6" : Audio.icon

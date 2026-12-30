@@ -228,6 +228,9 @@ def look_lines(s, c):
     # en relieve las ventanas también tienen canto: una sombra dura, justo debajo
     if c.get("material") == "relief":
         out.append(f"hl.config({{ decoration = {{ shadow = {{ enabled = true, sharp = true, range = 1, render_power = 4, offset = {{ 0, 7 }}, color = {rgb('edge')}, color_inactive = {rgb('edge')} }} }} }})")
+    # en brutal, contorno para todas y sombra dura en diagonal solo para la que se usa
+    if c.get("material") == "brutal":
+        out.append(f"hl.config({{ general = {{ col = {{ active_border = {rgb('edge')}, inactive_border = {rgb('edge')} }} }}, decoration = {{ shadow = {{ enabled = true, sharp = true, range = 1, render_power = 4, offset = {{ 7, 7 }}, color = {rgb('edge')}, color_inactive = \"rgba(00000000)\" }} }} }})")
     # el editor que usan git, sudoedit y los demás
     if s["apps"].get("editor") in ("mosaiku-nvim.desktop", "nvim.desktop"):
         out += ['hl.env("EDITOR", "nvim")', 'hl.env("VISUAL", "nvim")']

@@ -21,7 +21,7 @@ Item {
             width: 20; height: 18
             Rectangle {
                 anchors.centerIn: parent
-                width: 17; height: 17
+                width: 17; height: 17; border.width: Mat.raw && c.here ? 2 : 0; border.color: Mat.rim
                 radius: c.here ? 8.5 : 5
                 rotation: c.here ? 90 : 0
                 scale: c.here ? 1 : c.busy || c.hot ? 0.82 : 0.56

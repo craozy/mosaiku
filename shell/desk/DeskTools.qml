@@ -18,9 +18,9 @@ Item {
 
     component Card: Rectangle {
         radius: Mat.on ? 24 : 32
-        color: Col.mid
+        color: Mat.paint("tools", Col.mid)
         Relief { h: Mat.slab }
-        RectangularShadow { anchors.fill: parent; radius: parent.radius; blur: 26; offset.y: 5; color: Qt.rgba(0, 0, 0, 0.35); z: -1 }
+        RectangularShadow { visible: !Mat.raw; anchors.fill: parent; radius: parent.radius; blur: 26; offset.y: 5; color: Qt.rgba(0, 0, 0, 0.35); z: -1 }
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons }
     }
     component Opt: TextInput {
@@ -105,8 +105,8 @@ Item {
                         required property var modelData
                         required property int index
                         width: 176; height: 48
-                        radius: Mat.on ? 14 : ba.pressed ? 14 : 24
-                        transform: Translate { y: Mat.on && ba.pressed ? Mat.key : 0 }
+                        radius: Mat.raw ? height / 2 : Mat.on ? 14 : ba.pressed ? 14 : 24
+                        transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && ba.pressed ? Mat.key : 0 }
                         Relief { down: ba.pressed }
                         color: ba.containsMouse || Mat.on ? Col.sc : Col.high
                         Behavior on radius { AFast {} }

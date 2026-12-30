@@ -1309,11 +1309,17 @@
  "Para entrar, escribe en la consola: %1": "To start it, type in the console: %1",
  "Plano": "Flat",
  "Relieve": "Relief",
- "Plano, como siempre, o en relieve: piezas con grosor que se hunden al pulsarlas": "Flat, as always, or in relief: thick pieces that sink when you press them",
  "La del material": "The material's own",
  "Brújula": "Compass",
  "Colinas": "Hills",
  "Órbitas": "Orbits",
  "Archipiélago": "Archipelago",
- "En relieve, de día y de noche": "In relief, by day and by night"
+ "En relieve, de día y de noche": "In relief, by day and by night",
+ "Plano, en relieve (piezas con grosor que se hunden) o brutal (contorno negro y colores planos)": "Flat, relief (thick pieces that sink) or brutal (black outlines and flat colors)",
+ "Brutal": "Brutal",
+ "Tesela": "Tile",
+ "Ojos": "Eyes",
+ "Cerros": "Hills at noon",
+ "Planeta": "Planet",
+ "Con personaje, de día y de noche": "With a character, by day and by night"
 }

@@ -20,6 +20,7 @@ Item {
     Column {
         id: col
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: Mat.raw && v.width > v.height * 1.5 ? -v.width * 0.25 : 0
         spacing: Mat.on ? 24 : 18
         scale: v.k
         opacity: v.in_ ? 1 : 0
@@ -42,6 +43,7 @@ Item {
             activeFocusOnTab: true
             Accessible.role: Accessible.Button
             Accessible.name: Tr.t("Cambiar de usuario")
+            Rectangle { visible: Mat.raw; anchors.fill: parent; anchors.leftMargin: -20; anchors.rightMargin: -14; anchors.topMargin: -4; anchors.bottomMargin: -4; radius: height / 2; color: Col.mid; Relief { h: Mat.pod } }
             function open() { menu.value = v.g.user; menu.rows = [...v.g.users.map(u => ({ v: u.id, t: u.name, s: u.name === u.id ? "" : u.id, i: "person" })), { v: null, t: Tr.t("Otro usuario"), i: "person_add" }]; menu.act = x => x === null ? v.g.other() : v.g.pick(x); menu.show(name); }
             Keys.onReturnPressed: open()
             Keys.onSpacePressed: open()
@@ -51,8 +53,8 @@ Item {
                 id: nameRow
                 spacing: 4
                 anchors.verticalCenter: parent.verticalCenter
-                Tx { text: v.g.naming ? Tr.t("Otro usuario") : v.g.who.name; size: 30; w: 700; color: v.ink; width: Math.min(implicitWidth, 460) }
-                Ic { name: "expand_more"; size: 28; color: v.ink; anchors.verticalCenter: parent.verticalCenter }
+                Tx { text: v.g.naming ? Tr.t("Otro usuario") : v.g.who.name; size: 30; w: 700; color: Mat.raw ? Col.on : v.ink; width: Math.min(implicitWidth, 460) }
+                Ic { name: "expand_more"; size: 28; color: Mat.raw ? Col.on : v.ink; anchors.verticalCenter: parent.verticalCenter }
             }
             MouseArea { id: nameArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: name.open() }
         }

@@ -275,14 +275,14 @@ Item {
     // la caja mide lo que pide la lista; el hueco que sobra también cierra
     MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons; onPressed: Ui.close() }
     RectangularShadow { anchors.fill: card; radius: card.radius; blur: Mat.on ? 40 : 28; offset.y: Mat.on ? 22 : 6; offset.x: Mat.on ? 10 : 0; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.38) }
-    Rectangle { visible: Mat.on; x: card.x; y: card.y + Mat.slab; width: card.width; height: card.height; radius: card.radius; color: Mat.edge(card.color) }
+    Rectangle { visible: Mat.on; x: card.x + (Mat.raw ? Mat.slab : 0); y: card.y + Mat.slab; width: card.width; height: card.height; radius: card.radius; color: Mat.edge(card.color) }
     Rectangle {
         id: card
         width: parent.width
         height: b.deep ? b.height : list.y + list.height + 20
         y: b.up ? parent.height - height : 0
-        radius: Mat.on ? 24 : 32
-        color: Col.low
+        radius: Mat.pick(32, 24, 28)
+        color: Mat.paint("launcher", Col.low)
         clip: true
         Relief { h: 0 }
         Behavior on height { AMed {} }

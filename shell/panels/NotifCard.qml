@@ -73,10 +73,10 @@ Item {
         readonly property color ink: strong ? Col.inkP : c.pop || Mat.on ? Col.on : Col.inkSc
         height: c.pop ? 40 : 36
         implicitWidth: at.implicitWidth + 32
-        topLeftRadius: Mat.on ? 12 : strong || head ? height / 2 : 8; bottomLeftRadius: topLeftRadius
-        topRightRadius: Mat.on ? 12 : strong || tail ? height / 2 : 8; bottomRightRadius: topRightRadius
+        topLeftRadius: Mat.raw ? height / 2 : Mat.on ? 12 : strong || head ? height / 2 : 8; bottomLeftRadius: topLeftRadius
+        topRightRadius: Mat.raw ? height / 2 : Mat.on ? 12 : strong || tail ? height / 2 : 8; bottomRightRadius: topRightRadius
         color: strong ? Col.p : Mat.on ? Col.sc : c.pop ? Col.high : Col.sc
-        transform: Translate { y: Mat.on && aa.pressed ? Mat.key : 0 }
+        transform: Translate { x: Mat.raw ? y : 0; y: Mat.on && aa.pressed ? Mat.key : 0 }
         Relief { down: aa.pressed }
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
@@ -96,16 +96,16 @@ Item {
         implicitHeight: col.implicitHeight + 28 + (c.life >= 0 ? 4 : 0)
         opacity: Math.max(0.35, 1 - Math.abs(x) / width)
         readonly property bool loose: Math.abs(x) > 1
-        readonly property real big: Mat.on ? (c.pop ? 22 : 18) : c.pop || loose ? 28 : 20
+        readonly property real big: Mat.on ? (c.pop ? Mat.raw ? 26 : 22 : 18) : c.pop || loose ? 28 : 20
 
         RectangularShadow { visible: c.pop; anchors.fill: card; radius: card.radius; blur: 26; offset.y: Mat.on ? 14 : 6; color: Mat.on ? Mat.cast : Qt.rgba(0, 0, 0, 0.36) }
         Rectangle {
             id: card
             anchors.fill: parent
             radius: 28
-            color: Mat.on ? (c.pop ? Col.mid : Col.sc) : c.pop ? Col.top : Col.high
+            color: Mat.on ? (c.pop ? Mat.paint(c.e.app, Col.mid) : Col.sc) : c.pop ? Col.top : Col.high
             Relief { h: c.pop ? Mat.pod : Mat.key }
-            Rectangle { visible: Mat.on && c.pop && c.e.urgent; anchors.fill: parent; radius: main.big; color: "transparent"; border.width: 3; border.color: Col.t }
+            Rectangle { visible: Mat.on && c.pop && c.e.urgent; anchors.fill: parent; anchors.margins: Mat.raw ? 2.5 : 0; radius: main.big - anchors.margins; color: "transparent"; border.width: Mat.raw ? 4 : 3; border.color: Mat.red }
             topLeftRadius: c.pop || c.first || main.loose || Mat.on ? main.big : 6; topRightRadius: topLeftRadius
             bottomLeftRadius: c.pop || c.last || main.loose || Mat.on ? main.big : 6; bottomRightRadius: bottomLeftRadius
             border.width: c.pop && !Mat.on ? 2 : 0
