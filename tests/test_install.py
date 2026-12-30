@@ -577,6 +577,20 @@ class Plan(Base):
         actions.restore(self.p, say=self.said.append, sudo=lambda c, d=None: root.append(c), run=lambda c: True)
         self.assertIn(["systemctl", "disable", "--now", "bluetooth.service"], root)
 
+    def test_blueman_aporta_el_agente(self):
+        self.assertIn(("blueman", False), self.opts().wanted())
+        ran = []
+        with mock.patch.object(shellctl, "spawn", ran.append), mock.patch.object(shellctl.shutil, "which", lambda n: "/usr/bin/blueman-applet"):
+            with mock.patch.object(shellctl, "procs", lambda n: [(1, [])]):
+                shellctl.agent()
+            self.assertEqual(ran, [])
+            with mock.patch.object(shellctl, "procs", lambda n: []):
+                shellctl.agent()
+            self.assertEqual(ran, [["blueman-applet"]])
+        with mock.patch.object(shellctl, "spawn", ran.append), mock.patch.object(shellctl.shutil, "which", lambda n: None), mock.patch.object(shellctl, "procs", lambda n: []):
+            shellctl.agent()
+        self.assertEqual(ran, [["blueman-applet"]])
+
     def test_tmux_respeta_lo_que_habia(self):
         for name in (".tmux.conf", ".config/tmux/tmux.conf"):
             with self.subTest(name):
