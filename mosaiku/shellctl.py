@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import signal
 import subprocess
 import time
@@ -96,6 +97,16 @@ def bluetooth(sys="/sys/class/bluetooth", unit="/etc/systemd/system/dbus-org.blu
         pass
 
 
+def agent():
+    """sin un agente registrado, BlueZ no puede confirmar ningún emparejamiento («No agent available»): blueman-applet lo es"""
+    if procs("blueman-applet") or not shutil.which("blueman-applet"):
+        return
+    try:
+        spawn(["blueman-applet"])
+    except OSError:
+        pass
+
+
 def start(paths, quiet=False, intro=""):
     """cierra la otra barra (se apunta para volver a abrirla) y arranca Mosaiku"""
     if pids(paths):
@@ -117,6 +128,7 @@ def start(paths, quiet=False, intro=""):
         light = False
     env = {**os.environ, **SLIM, "QT_QPA_PLATFORM": "wayland", "QS_NO_RELOAD_POPUP": "1", "MOSAIKU_INTRO": intro, "QS_ICON_THEME": icon_theme(paths.home, light=light), "PATH": f"{paths.bin}:{os.environ.get('PATH', '/usr/bin')}"}
     bluetooth()
+    agent()
     os.makedirs(paths.state, exist_ok=True)
     with open(f"{paths.state}/shell.log", "w") as log:
         subprocess.Popen(["quickshell", "-p", qml(paths)], stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True, env=env)

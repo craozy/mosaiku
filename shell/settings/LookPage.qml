@@ -12,7 +12,7 @@ Page {
         ["ocean", Tr.t("Océano"), "#1f8a96"], ["rust", Tr.t("Óxido"), "#b2542a"], ["ash", Tr.t("Ceniza"), "#8b8d92"], ["forest", Tr.t("Bosque"), "#2f8f55"], ["dusk", Tr.t("Crepúsculo"), "#6a63c4"], ["amber", Tr.t("Ámbar"), "#d6962a"],
         ["coral", Tr.t("Coral"), "#e0614f"], ["teal", Tr.t("Turquesa"), "#24a69a"]
     ]
-    readonly property var apps: [["kitty", "kitty"], ["alacritty", "Alacritty"], ["foot", "foot"], ["btop", "btop"], ["cava", "cava"], ["spotify-player", "spotify-player"], ["vesktop", "Vesktop"], ["zen", "Zen Browser"], ["gtk", Tr.t("Apps de GTK")], ["qt", Tr.t("Apps de Qt")]]
+    readonly property var apps: [["kitty", "kitty"], ["alacritty", "Alacritty"], ["foot", "foot"], ["tmux", "tmux"], ["btop", "btop"], ["cava", "cava"], ["spotify-player", "spotify-player"], ["vesktop", "Vesktop"], ["zen", "Zen Browser"], ["gtk", Tr.t("Apps de GTK")], ["qt", Tr.t("Apps de Qt")]]
 
     ClippingRectangle {
         width: parent.width; height: 180

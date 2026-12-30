@@ -28,6 +28,20 @@ ROLE = {
                               "application/x-shellscript", "application/javascript", "application/xml"]),
     "kitty": ("terminal", "kitty.desktop", []),
 }
+BROWSER_OPEN = "mosaiku-browser"
+# Zen en primer plano no devuelve el control: quien abre el navegador (gh, xdg-open) espera a que salga y el login no sigue.
+# Este lanzador lo suelta en segundo plano y sale ya; BROWSER/GH_BROWSER apuntan a él (ver config/env.lua y config/zsh)
+BROWSER_OPEN_SCRIPT = """#!/bin/sh
+z=""
+for c in /opt/zen-browser-bin/zen-bin /usr/lib/zen-browser/zen-bin /opt/zen-browser/zen-bin; do
+    if [ -x "$c" ]; then z=$c; break; fi
+done
+[ -n "$z" ] || z=$(command -v zen-browser || true)
+[ -n "$z" ] || exit 1
+setsid "$z" "$@" </dev/null >/dev/null 2>&1 &
+exit 0
+"""
+
 ZSHRC = '[ -r "$HOME/.local/share/mosaiku/app/config/zsh/mosaiku.zsh" ] && source "$HOME/.local/share/mosaiku/app/config/zsh/mosaiku.zsh"'
 
 TMUX = "source-file -q ~/.local/share/mosaiku/app/config/tmux/tmux.conf"
@@ -83,6 +97,8 @@ def files(paths, chosen):
     if "kitty" in chosen and not has(f"{x}/kitty"):
         out.append(("create", f"{x}/kitty"))
     if "zen" in chosen:
+        w = f"{paths.bin}/{BROWSER_OPEN}"
+        out.append(("modify" if has(w) else "create", w))
         out += [("modify" if has(paths.sys(f)) else "create", f) for f, _ in zen_system(paths)]
     if "tmux" in chosen:
         out.append(("modify" if has(tmux_conf(paths)) else "create", tmux_conf(paths)))
@@ -198,5 +214,6 @@ def setup(paths, j, chosen):
         if needs_shell(paths):
             j.login_shell(getpass.getuser(), shell_of(paths, getpass.getuser()), "/usr/bin/zsh")
     if "zen" in chosen:
+        j.write(f"{paths.bin}/{BROWSER_OPEN}", BROWSER_OPEN_SCRIPT, 0o755)
         for f, t in zen_system(paths):
             j.root_write(f, t)
